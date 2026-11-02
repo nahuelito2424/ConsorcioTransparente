@@ -82,6 +82,9 @@ class CreateVoteActivity : BaseActivity() {
             val padV = (12 * resources.displayMetrics.density).toInt()
             setPadding(padH, padV, padH, padV)
             setTextColor(getColor(com.consorciotransparente.app.R.color.text_primary))
+            // Con el padding de bg_card el campo queda cerca de 45dp — por debajo
+            // del área táctil mínima de 48dp que sigue el resto de la app.
+            minimumHeight = (48 * resources.displayMetrics.density).toInt()
         }
         optionInputs.add(editText)
         binding.optionsContainer.addView(

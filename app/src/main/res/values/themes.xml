@@ -13,6 +13,7 @@
         <item name="android:windowBackground">@color/background</item>
         <item name="android:statusBarColor" tools:targetApi="l">@color/navy</item>
         <item name="colorTextSecondary">@color/text_secondary</item>
+        <item name="colorBentoLabel">@color/bento_label_normal</item>
     </style>
 
     <!--
@@ -23,6 +24,7 @@
     -->
     <style name="Theme.ConsorcioTransparente.Simple">
         <item name="colorTextSecondary">@color/text_primary</item>
+        <item name="colorBentoLabel">@color/text_primary</item>
     </style>
 
     <!--
@@ -31,12 +33,17 @@
       en vez de tarjetas blancas uniformes — usado en Inicio y Más, las dos pantallas
       de entrada a la app.
     -->
+    <!--
+      Sin clickable/focusable acá a propósito: no todo tile es accionable (en Inicio,
+      sólo "Expensas del mes" lo es — los otros tres son sólo lectura). Un tile sin
+      listener que de todos modos queda clickable muestra ripple al tocarlo y
+      TalkBack lo anuncia como un botón que no hace nada — hallazgo de la revisión
+      final. Cada uso que sí necesita acción pone clickable/focusable="true" él mismo.
+    -->
     <style name="BentoTile">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:background">@drawable/bg_bento_tile</item>
-        <item name="android:clickable">true</item>
-        <item name="android:focusable">true</item>
         <item name="android:orientation">vertical</item>
         <item name="android:padding">16dp</item>
     </style>
@@ -82,13 +89,26 @@
         <item name="android:textSize">30sp</item>
     </style>
 
+    <!--
+      Antes usaba android:alpha="0.72" sobre text_primary — ningún atributo de tema
+      puede pisar un alpha fijo, así que Modo Simple no tenía forma de llevarlo a
+      negro pleno (hallazgo de la revisión final). colorBentoLabel sí responde al
+      tema (ver attrs.xml/Theme.ConsorcioTransparente.Simple), igual que
+      colorTextSecondary en el resto de la app.
+    -->
     <style name="BentoLabel">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">2dp</item>
         <item name="android:textSize">12sp</item>
-        <item name="android:textColor">@color/text_primary</item>
-        <item name="android:alpha">0.72</item>
+        <item name="android:textColor">?attr/colorBentoLabel</item>
+    </style>
+
+    <!-- Las filas de Más eran 14sp/negro pleno (MasMenuLabel) antes del rediseño —
+         es la pantalla de navegación principal, más chico ahí se notaba más que en
+         las métricas de Inicio. -->
+    <style name="BentoLabel.Mas">
+        <item name="android:textSize">14sp</item>
     </style>
 
     <!--

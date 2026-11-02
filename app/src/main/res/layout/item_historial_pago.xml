@@ -17,7 +17,10 @@
             android:id="@+id/iconStatus"
             style="@style/MasMenuIconBadge"
             android:layout_marginEnd="12dp">
-            <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_card" />
+            <ImageView
+                android:id="@+id/iconStatusGlyph"
+                style="@style/MasMenuIcon"
+                android:src="@drawable/ic_menu_card" />
         </FrameLayout>
 
         <TextView

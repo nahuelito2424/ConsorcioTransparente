@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/swipeRefresh"
     android:layout_width="match_parent"
@@ -82,7 +83,9 @@
                         android:layout_width="0dp"
                         android:layout_weight="2"
                         android:layout_marginEnd="10dp"
-                        android:backgroundTint="@color/tag_blue_bg">
+                        android:backgroundTint="@color/tag_blue_bg"
+                        android:clickable="true"
+                        android:focusable="true">
 
                         <FrameLayout style="@style/BentoIconBadge.Hero">
                             <ImageView
@@ -117,7 +120,7 @@
                             android:id="@+id/metricDueDate"
                             style="@style/BentoValue"
                             tools:text="10" />
-                        <TextView style="@style/BentoLabel" android:text="Vencimiento" />
+                        <TextView style="@style/BentoLabel" android:text="Día de vencimiento" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -203,96 +206,74 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <LinearLayout
+                <!-- MaterialButton, no LinearLayout: un contenedor sin rol de botón no
+                     anuncia nada accionable a TalkBack, y backgroundTint sobre un
+                     bg_bento_tile sólo tiñe el ripple (navy translúcido), que
+                     desaparece sobre un fondo navy — ver revisión final. -->
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/buttonSimpleExpenses"
                     android:layout_width="match_parent"
                     android:layout_height="84dp"
-                    android:background="@drawable/bg_bento_tile"
                     android:backgroundTint="@color/navy"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="20dp">
+                    android:gravity="center_vertical|start"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="20dp"
+                    android:text="@string/dashboard_simple_expenses"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="22dp"
+                    app:icon="@drawable/ic_menu_card"
+                    app:iconTint="@color/white"
+                    app:iconSize="26dp"
+                    app:iconGravity="textStart"
+                    app:iconPadding="16dp" />
 
-                    <ImageView
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:layout_marginEnd="16dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_menu_card"
-                        android:tint="@color/white" />
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/dashboard_simple_expenses"
-                        android:textColor="@color/white"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/buttonSimpleTicket"
                     android:layout_width="match_parent"
                     android:layout_height="84dp"
                     android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_bento_tile"
                     android:backgroundTint="@color/navy"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="20dp">
+                    android:gravity="center_vertical|start"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="20dp"
+                    android:text="@string/dashboard_simple_ticket"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="22dp"
+                    app:icon="@drawable/ic_menu_wrench"
+                    app:iconTint="@color/white"
+                    app:iconSize="26dp"
+                    app:iconGravity="textStart"
+                    app:iconPadding="16dp" />
 
-                    <ImageView
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:layout_marginEnd="16dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_menu_wrench"
-                        android:tint="@color/white" />
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/dashboard_simple_ticket"
-                        android:textColor="@color/white"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/buttonSimpleNews"
                     android:layout_width="match_parent"
                     android:layout_height="84dp"
                     android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_bento_tile"
                     android:backgroundTint="@color/navy"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="20dp">
-
-                    <ImageView
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
-                        android:layout_marginEnd="16dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_menu_report"
-                        android:tint="@color/white" />
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/dashboard_simple_news"
-                        android:textColor="@color/white"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                    android:gravity="center_vertical|start"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingStart="20dp"
+                    android:text="@string/dashboard_simple_news"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="22dp"
+                    app:icon="@drawable/ic_menu_report"
+                    app:iconTint="@color/white"
+                    app:iconSize="26dp"
+                    app:iconGravity="textStart"
+                    app:iconPadding="16dp" />
             </LinearLayout>
 
         </LinearLayout>

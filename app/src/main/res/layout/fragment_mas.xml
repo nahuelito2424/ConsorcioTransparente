@@ -24,7 +24,11 @@
         <!-- Grilla bento de 2 columnas: cada fila es un par de módulos con
              layout_weight=1 — cuando uno de los dos está oculto (admin-only), el que
              queda pasa a ocupar el ancho completo de forma automática (LinearLayout ya
-             redistribuye el peso de un hijo GONE), sin lógica nueva en MasFragment.kt. -->
+             redistribuye el peso de un hijo GONE), sin lógica nueva en MasFragment.kt.
+             El margen entre cada par va en el segundo ítem (marginStart), nunca en el
+             primero: itemVecinos/itemPagar/itemProtocolos nunca aparecen solos en su
+             fila sin su par (ver MasFragment.kt.onResume), así que son los únicos para
+             los que un margen fijo nunca deja un hueco de más contra el borde. -->
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -35,31 +39,37 @@
                 android:id="@+id/itemBuildingConfig"
                 style="@style/BentoTile.Small"
                 android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:layout_marginEnd="10dp"
                 android:backgroundTint="@color/tag_blue_bg"
+                android:clickable="true"
+                android:focusable="true"
                 android:visibility="gone">
 
                 <FrameLayout style="@style/BentoIconBadge">
                     <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_settings" android:tint="@color/tag_blue_fg" />
                 </FrameLayout>
 
-                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/building_config_menu_item" />
+                <TextView style="@style/BentoLabel.Mas" android:layout_marginTop="10dp" android:text="@string/building_config_menu_item" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/itemVecinos"
                 style="@style/BentoTile.Small"
                 android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
+                android:layout_marginStart="10dp"
                 android:backgroundTint="@color/tag_blue_bg"
+                android:clickable="true"
+                android:focusable="true"
                 android:visibility="gone">
 
                 <FrameLayout style="@style/BentoIconBadge">
                     <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_people" android:tint="@color/tag_blue_fg" />
                 </FrameLayout>
 
-                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/vecinos_menu_item" />
+                <TextView style="@style/BentoLabel.Mas" android:layout_marginTop="10dp" android:text="@string/vecinos_menu_item" />
             </LinearLayout>
         </LinearLayout>
 
@@ -73,30 +83,36 @@
                 android:id="@+id/itemCobros"
                 style="@style/BentoTile.Small"
                 android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:layout_marginEnd="10dp"
                 android:backgroundTint="@color/tag_yellow_bg"
+                android:clickable="true"
+                android:focusable="true"
                 android:visibility="gone">
 
                 <FrameLayout style="@style/BentoIconBadge">
                     <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_clipboard" android:tint="@color/tag_yellow_fg" />
                 </FrameLayout>
 
-                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/cobros_menu_item" />
+                <TextView style="@style/BentoLabel.Mas" android:layout_marginTop="10dp" android:text="@string/cobros_menu_item" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/itemTickets"
                 style="@style/BentoTile.Small"
                 android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:backgroundTint="@color/tag_orange_bg">
+                android:layout_marginStart="10dp"
+                android:backgroundTint="@color/tag_orange_bg"
+                android:clickable="true"
+                android:focusable="true">
 
                 <FrameLayout style="@style/BentoIconBadge">
                     <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_wrench" android:tint="@color/tag_orange_fg" />
                 </FrameLayout>
 
-                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/tickets_menu_item" />
+                <TextView style="@style/BentoLabel.Mas" android:layout_marginTop="10dp" android:text="@string/tickets_menu_item" />
             </LinearLayout>
         </LinearLayout>
 
@@ -110,29 +126,35 @@
                 android:id="@+id/itemReservas"
                 style="@style/BentoTile.Small"
                 android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:layout_marginEnd="10dp"
-                android:backgroundTint="@color/tag_green_bg">
+                android:backgroundTint="@color/tag_green_bg"
+                android:clickable="true"
+                android:focusable="true">
 
                 <FrameLayout style="@style/BentoIconBadge">
                     <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_calendar" android:tint="@color/tag_green_fg" />
                 </FrameLayout>
 
-                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/reservas_menu_item" />
+                <TextView style="@style/BentoLabel.Mas" android:layout_marginTop="10dp" android:text="@string/reservas_menu_item" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/itemPagar"
                 style="@style/BentoTile.Small"
                 android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:backgroundTint="@color/tag_green_bg">
+                android:layout_marginStart="10dp"
+                android:backgroundTint="@color/tag_green_bg"
+                android:clickable="true"
+                android:focusable="true">
 
                 <FrameLayout style="@style/BentoIconBadge">
                     <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_card" android:tint="@color/tag_green_fg" />
                 </FrameLayout>
 
-                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/pagar_menu_item" />
+                <TextView style="@style/BentoLabel.Mas" android:layout_marginTop="10dp" android:text="@string/pagar_menu_item" />
             </LinearLayout>
         </LinearLayout>
 
@@ -146,29 +168,35 @@
                 android:id="@+id/itemProveedores"
                 style="@style/BentoTile.Small"
                 android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:layout_marginEnd="10dp"
-                android:backgroundTint="@color/tag_purple_bg">
+                android:backgroundTint="@color/tag_purple_bg"
+                android:clickable="true"
+                android:focusable="true">
 
                 <FrameLayout style="@style/BentoIconBadge">
                     <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_briefcase" android:tint="@color/tag_purple_fg" />
                 </FrameLayout>
 
-                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/providers_menu_item" />
+                <TextView style="@style/BentoLabel.Mas" android:layout_marginTop="10dp" android:text="@string/providers_menu_item" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/itemProtocolos"
                 style="@style/BentoTile.Small"
                 android:layout_width="0dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:backgroundTint="@color/tag_red_bg">
+                android:layout_marginStart="10dp"
+                android:backgroundTint="@color/tag_red_bg"
+                android:clickable="true"
+                android:focusable="true">
 
                 <FrameLayout style="@style/BentoIconBadge">
                     <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_alert" android:tint="@color/tag_red_fg" />
                 </FrameLayout>
 
-                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/protocols_menu_item" />
+                <TextView style="@style/BentoLabel.Mas" android:layout_marginTop="10dp" android:text="@string/protocols_menu_item" />
             </LinearLayout>
         </LinearLayout>
 
@@ -179,14 +207,16 @@
             android:layout_marginTop="10dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:backgroundTint="@color/tag_teal_bg">
+            android:backgroundTint="@color/tag_teal_bg"
+            android:clickable="true"
+            android:focusable="true">
 
             <FrameLayout style="@style/BentoIconBadge">
                 <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_report" android:tint="@color/tag_teal_fg" />
             </FrameLayout>
 
             <TextView
-                style="@style/BentoLabel"
+                style="@style/BentoLabel.Mas"
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_marginTop="0dp"

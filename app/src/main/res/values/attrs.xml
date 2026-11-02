@@ -4,4 +4,11 @@
          Theme.ConsorcioTransparente.Simple se redefine igual a text_primary (negro
          pleno) para el "modo simple" de accesibilidad — ver BaseActivity. -->
     <attr name="colorTextSecondary" format="color" />
+
+    <!-- Etiqueta de un módulo bento (Inicio/Más): negro a ~72% de opacidad en el tema
+         normal (mismo efecto visual que el alpha que reemplaza, pero como color en vez
+         de android:alpha — alpha no lo puede pisar el tema Simple). En
+         Theme.ConsorcioTransparente.Simple, negro pleno — mismo criterio que
+         colorTextSecondary, no un alpha fijo que ninguna variante de tema puede quitar. -->
+    <attr name="colorBentoLabel" format="color" />
 </resources>

@@ -71,7 +71,7 @@
 
         <!-- Formulario largo agrupado en módulos bento (datos básicos / cobro de pago /
              expensas / encargado y amenities) en vez de un único scroll continuo de
-             campos — más fácil de escanear, y marca con color cada bloque. -->
+             campos — más fácil de escanear. -->
 
         <LinearLayout
             android:layout_width="match_parent"

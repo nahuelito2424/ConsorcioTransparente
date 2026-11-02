@@ -35,4 +35,7 @@
     <!-- Feedback táctil (ripple) en tarjetas y links: navy translúcido, consistente
          con la marca en vez del gris genérico por defecto del sistema. -->
     <color name="ripple_overlay">#291A3A6B</color>
+
+    <!-- text_primary (#111827) a ~72% de opacidad — ver colorBentoLabel en attrs.xml. -->
+    <color name="bento_label_normal">#B8111827</color>
 </resources>
