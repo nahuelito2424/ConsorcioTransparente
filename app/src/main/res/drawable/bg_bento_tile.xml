@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Módulo del estilo "Bento Grid": radio más grande que bg_card (22dp contra 18dp) para
+  que el home/menú se note como la pieza "insignia" del rediseño, con tinte propio por
+  módulo vía android:backgroundTint (cada tile usa un color de @color/tag_*_bg) en vez
+  del blanco plano de una tarjeta común — así cada módulo se lee como un bloque de
+  color distinto, no una fila más de una lista.
+-->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/ripple_overlay">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/white" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <solid android:color="@color/tag_blue_bg" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+</ripple>

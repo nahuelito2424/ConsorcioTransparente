@@ -8,14 +8,26 @@
     android:orientation="vertical"
     android:padding="12dp">
 
-    <TextView
-        android:id="@+id/textPostTitle"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/text_primary"
-        android:textSize="13sp"
-        android:textStyle="bold"
-        tools:text="Corte de agua programado" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout style="@style/MasMenuIconBadge" android:backgroundTint="@color/tag_yellow_bg" android:layout_marginEnd="12dp">
+            <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_alert" android:tint="@color/tag_yellow_fg" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/textPostTitle"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            tools:text="Corte de agua programado" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/textPostMeta"

@@ -6,7 +6,12 @@
     android:layout_marginBottom="8dp"
     android:background="@drawable/bg_card"
     android:orientation="horizontal"
+    android:gravity="center_vertical"
     android:padding="12dp">
+
+    <FrameLayout style="@style/MasMenuIconBadge" android:backgroundTint="@color/tag_orange_bg" android:layout_marginEnd="12dp">
+        <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_wrench" android:tint="@color/tag_orange_fg" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"

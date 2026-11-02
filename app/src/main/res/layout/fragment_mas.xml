@@ -21,122 +21,177 @@
             android:textSize="20sp"
             android:textStyle="bold" />
 
+        <!-- Grilla bento de 2 columnas: cada fila es un par de módulos con
+             layout_weight=1 — cuando uno de los dos está oculto (admin-only), el que
+             queda pasa a ocupar el ancho completo de forma automática (LinearLayout ya
+             redistribuye el peso de un hijo GONE), sin lógica nueva en MasFragment.kt. -->
+
         <LinearLayout
-            android:id="@+id/itemBuildingConfig"
-            style="@style/MasMenuRow"
-            android:visibility="gone">
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
 
-            <FrameLayout style="@style/MasMenuIconBadge">
-                <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_settings" />
-            </FrameLayout>
+            <LinearLayout
+                android:id="@+id/itemBuildingConfig"
+                style="@style/BentoTile.Small"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="10dp"
+                android:backgroundTint="@color/tag_blue_bg"
+                android:visibility="gone">
 
-            <TextView style="@style/MasMenuLabel" android:text="@string/building_config_menu_item" />
+                <FrameLayout style="@style/BentoIconBadge">
+                    <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_settings" android:tint="@color/tag_blue_fg" />
+                </FrameLayout>
 
-            <ImageView style="@style/MasMenuChevron" />
+                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/building_config_menu_item" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/itemVecinos"
+                style="@style/BentoTile.Small"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/tag_blue_bg"
+                android:visibility="gone">
+
+                <FrameLayout style="@style/BentoIconBadge">
+                    <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_people" android:tint="@color/tag_blue_fg" />
+                </FrameLayout>
+
+                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/vecinos_menu_item" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/itemTickets"
-            style="@style/MasMenuRow">
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
 
-            <FrameLayout style="@style/MasMenuIconBadge" android:backgroundTint="@color/tag_orange_bg">
-                <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_wrench" android:tint="@color/tag_orange_fg" />
-            </FrameLayout>
+            <LinearLayout
+                android:id="@+id/itemCobros"
+                style="@style/BentoTile.Small"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="10dp"
+                android:backgroundTint="@color/tag_yellow_bg"
+                android:visibility="gone">
 
-            <TextView style="@style/MasMenuLabel" android:text="@string/tickets_menu_item" />
+                <FrameLayout style="@style/BentoIconBadge">
+                    <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_clipboard" android:tint="@color/tag_yellow_fg" />
+                </FrameLayout>
 
-            <ImageView style="@style/MasMenuChevron" />
+                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/cobros_menu_item" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/itemTickets"
+                style="@style/BentoTile.Small"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/tag_orange_bg">
+
+                <FrameLayout style="@style/BentoIconBadge">
+                    <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_wrench" android:tint="@color/tag_orange_fg" />
+                </FrameLayout>
+
+                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/tickets_menu_item" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/itemReservas"
-            style="@style/MasMenuRow">
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
 
-            <FrameLayout style="@style/MasMenuIconBadge" android:backgroundTint="@color/tag_green_bg">
-                <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_calendar" android:tint="@color/tag_green_fg" />
-            </FrameLayout>
+            <LinearLayout
+                android:id="@+id/itemReservas"
+                style="@style/BentoTile.Small"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="10dp"
+                android:backgroundTint="@color/tag_green_bg">
 
-            <TextView style="@style/MasMenuLabel" android:text="@string/reservas_menu_item" />
+                <FrameLayout style="@style/BentoIconBadge">
+                    <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_calendar" android:tint="@color/tag_green_fg" />
+                </FrameLayout>
 
-            <ImageView style="@style/MasMenuChevron" />
+                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/reservas_menu_item" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/itemPagar"
+                style="@style/BentoTile.Small"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/tag_green_bg">
+
+                <FrameLayout style="@style/BentoIconBadge">
+                    <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_card" android:tint="@color/tag_green_fg" />
+                </FrameLayout>
+
+                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/pagar_menu_item" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/itemVecinos"
-            style="@style/MasMenuRow"
-            android:visibility="gone">
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
 
-            <FrameLayout style="@style/MasMenuIconBadge">
-                <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_people" />
-            </FrameLayout>
+            <LinearLayout
+                android:id="@+id/itemProveedores"
+                style="@style/BentoTile.Small"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="10dp"
+                android:backgroundTint="@color/tag_purple_bg">
 
-            <TextView style="@style/MasMenuLabel" android:text="@string/vecinos_menu_item" />
+                <FrameLayout style="@style/BentoIconBadge">
+                    <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_briefcase" android:tint="@color/tag_purple_fg" />
+                </FrameLayout>
 
-            <ImageView style="@style/MasMenuChevron" />
-        </LinearLayout>
+                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/providers_menu_item" />
+            </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/itemPagar"
-            style="@style/MasMenuRow">
+            <LinearLayout
+                android:id="@+id/itemProtocolos"
+                style="@style/BentoTile.Small"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="@color/tag_red_bg">
 
-            <FrameLayout style="@style/MasMenuIconBadge" android:backgroundTint="@color/tag_green_bg">
-                <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_card" android:tint="@color/tag_green_fg" />
-            </FrameLayout>
+                <FrameLayout style="@style/BentoIconBadge">
+                    <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_alert" android:tint="@color/tag_red_fg" />
+                </FrameLayout>
 
-            <TextView style="@style/MasMenuLabel" android:text="@string/pagar_menu_item" />
-
-            <ImageView style="@style/MasMenuChevron" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/itemCobros"
-            style="@style/MasMenuRow"
-            android:visibility="gone">
-
-            <FrameLayout style="@style/MasMenuIconBadge" android:backgroundTint="@color/tag_yellow_bg">
-                <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_clipboard" android:tint="@color/tag_yellow_fg" />
-            </FrameLayout>
-
-            <TextView style="@style/MasMenuLabel" android:text="@string/cobros_menu_item" />
-
-            <ImageView style="@style/MasMenuChevron" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/itemProveedores"
-            style="@style/MasMenuRow">
-
-            <FrameLayout style="@style/MasMenuIconBadge" android:backgroundTint="@color/tag_orange_bg">
-                <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_briefcase" android:tint="@color/tag_orange_fg" />
-            </FrameLayout>
-
-            <TextView style="@style/MasMenuLabel" android:text="@string/providers_menu_item" />
-
-            <ImageView style="@style/MasMenuChevron" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/itemProtocolos"
-            style="@style/MasMenuRow">
-
-            <FrameLayout style="@style/MasMenuIconBadge" android:backgroundTint="@color/tag_red_bg">
-                <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_alert" android:tint="@color/tag_red_fg" />
-            </FrameLayout>
-
-            <TextView style="@style/MasMenuLabel" android:text="@string/protocols_menu_item" />
-
-            <ImageView style="@style/MasMenuChevron" />
+                <TextView style="@style/BentoLabel" android:layout_marginTop="10dp" android:text="@string/protocols_menu_item" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/itemRendicion"
-            style="@style/MasMenuRow">
+            style="@style/BentoTile.Small"
+            android:layout_width="match_parent"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:backgroundTint="@color/tag_teal_bg">
 
-            <FrameLayout style="@style/MasMenuIconBadge">
-                <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_report" />
+            <FrameLayout style="@style/BentoIconBadge">
+                <ImageView style="@style/BentoIcon" android:src="@drawable/ic_menu_report" android:tint="@color/tag_teal_fg" />
             </FrameLayout>
 
-            <TextView style="@style/MasMenuLabel" android:text="@string/rendicion_menu_item" />
+            <TextView
+                style="@style/BentoLabel"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="0dp"
+                android:layout_marginStart="14dp"
+                android:text="@string/rendicion_menu_item" />
 
             <ImageView style="@style/MasMenuChevron" />
         </LinearLayout>
@@ -145,7 +200,7 @@
             android:id="@+id/rowSimpleMode"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="16dp"
             android:layout_marginBottom="10dp"
             android:background="@drawable/bg_card"
             android:clickable="true"

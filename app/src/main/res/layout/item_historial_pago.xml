@@ -13,6 +13,13 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <FrameLayout
+            android:id="@+id/iconStatus"
+            style="@style/MasMenuIconBadge"
+            android:layout_marginEnd="12dp">
+            <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_card" />
+        </FrameLayout>
+
         <TextView
             android:id="@+id/textPeriod"
             android:layout_width="0dp"

@@ -25,29 +25,70 @@
         <item name="colorTextSecondary">@color/text_primary</item>
     </style>
 
-    <style name="MetricCard">
-        <item name="android:layout_width">0dp</item>
+    <!--
+      Rediseño "Bento Grid": módulos de tamaño asimétrico (uno grande "hero" + varios
+      chicos) con fondo de color propio (backgroundTint por tile, ver bg_bento_tile.xml)
+      en vez de tarjetas blancas uniformes — usado en Inicio y Más, las dos pantallas
+      de entrada a la app.
+    -->
+    <style name="BentoTile">
+        <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_bento_tile</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
         <item name="android:orientation">vertical</item>
-        <item name="android:background">@drawable/bg_metric_card</item>
-        <item name="android:padding">12dp</item>
+        <item name="android:padding">16dp</item>
     </style>
 
-    <style name="MetricValue">
+    <style name="BentoTile.Hero">
+        <item name="android:minHeight">150dp</item>
+    </style>
+
+    <style name="BentoTile.Small">
+        <item name="android:minHeight">108dp</item>
+        <item name="android:padding">14dp</item>
+    </style>
+
+    <style name="BentoIconBadge">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:background">@drawable/bg_icon_badge</item>
+        <item name="android:backgroundTint">#66FFFFFF</item>
+    </style>
+
+    <style name="BentoIconBadge.Hero">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+    </style>
+
+    <style name="BentoIcon">
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="BentoValue">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">20sp</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:textSize">22sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/navy</item>
+        <item name="android:textColor">@color/text_primary</item>
     </style>
 
-    <style name="MetricLabel">
+    <style name="BentoValue.Hero">
+        <item name="android:textSize">30sp</item>
+    </style>
+
+    <style name="BentoLabel">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">2dp</item>
-        <item name="android:textSize">10sp</item>
-        <item name="android:textColor">?attr/colorTextSecondary</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:alpha">0.72</item>
     </style>
 
     <!--

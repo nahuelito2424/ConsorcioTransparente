@@ -14,6 +14,10 @@
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
+        <FrameLayout style="@style/MasMenuIconBadge" android:backgroundTint="@color/tag_yellow_bg" android:layout_marginEnd="12dp">
+            <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_clipboard" android:tint="@color/tag_yellow_fg" />
+        </FrameLayout>
+
         <TextView
             android:id="@+id/textName"
             android:layout_width="0dp"

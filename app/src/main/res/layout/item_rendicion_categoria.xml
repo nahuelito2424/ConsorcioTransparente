@@ -11,6 +11,10 @@
     android:orientation="horizontal"
     android:padding="14dp">
 
+    <FrameLayout style="@style/MasMenuIconBadge" android:backgroundTint="@color/tag_teal_bg" android:layout_marginEnd="12dp">
+        <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_report" android:tint="@color/tag_teal_fg" />
+    </FrameLayout>
+
     <TextView
         android:id="@+id/textLabel"
         android:layout_width="0dp"

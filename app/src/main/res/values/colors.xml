@@ -24,6 +24,10 @@
     <color name="tag_red_fg">#991B1B</color>
     <color name="tag_yellow_bg">#FEF9C3</color>
     <color name="tag_yellow_fg">#854D0E</color>
+    <color name="tag_purple_bg">#EDE9FE</color>
+    <color name="tag_purple_fg">#5B21B6</color>
+    <color name="tag_teal_bg">#CCFBF1</color>
+    <color name="tag_teal_fg">#115E59</color>
 
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>

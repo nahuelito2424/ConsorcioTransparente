@@ -54,6 +54,7 @@ class HistorialPagosAdapter(
                 binding.textStatus.setText(R.string.historial_status_missing)
                 binding.textStatus.background.setTint(context.getColor(R.color.surface_secondary))
                 binding.textStatus.setTextColor(context.getColor(R.color.text_secondary))
+                binding.iconStatus.background.setTint(context.getColor(R.color.surface_secondary))
                 binding.textAmountMethod.visibility = View.GONE
                 binding.textDate.visibility = View.GONE
                 binding.textMotivo.visibility = View.GONE
@@ -72,6 +73,7 @@ class HistorialPagosAdapter(
             binding.textStatus.setText(label)
             binding.textStatus.background.setTint(context.getColor(bg))
             binding.textStatus.setTextColor(context.getColor(fg))
+            binding.iconStatus.background.setTint(context.getColor(bg))
 
             val methodLabel = if (payment.method == PaymentMethod.MERCADO_PAGO.name) {
                 context.getString(R.string.pagar_method_mercado_pago)

@@ -49,12 +49,14 @@ class ExpenseAdapter(private var items: List<Expense> = emptyList()) :
                 binding.textStatusTag.text = "Verificado"
                 binding.textStatusTag.background.setTint(context.getColor(R.color.tag_green_bg))
                 binding.textStatusTag.setTextColor(context.getColor(R.color.tag_green_fg))
+                binding.iconStatus.background.setTint(context.getColor(R.color.tag_green_bg))
             } else {
                 binding.textProofStatus.text = "⚠️ Sin comprobante — bloqueado"
                 binding.textProofStatus.setTextColor(context.getColor(R.color.tag_red_fg))
                 binding.textStatusTag.text = "Bloqueado"
                 binding.textStatusTag.background.setTint(context.getColor(R.color.tag_red_bg))
                 binding.textStatusTag.setTextColor(context.getColor(R.color.tag_red_fg))
+                binding.iconStatus.background.setTint(context.getColor(R.color.tag_red_bg))
             }
         }
     }

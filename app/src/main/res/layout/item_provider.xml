@@ -7,26 +7,37 @@
     android:background="@drawable/bg_card"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground"
-    android:orientation="vertical"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
     android:padding="12dp">
 
-    <TextView
-        android:id="@+id/textName"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="@color/text_primary"
-        android:textSize="13sp"
-        android:textStyle="bold"
-        tools:text="Plomería del Sur" />
+    <FrameLayout style="@style/MasMenuIconBadge" android:backgroundTint="@color/tag_purple_bg" android:layout_marginEnd="12dp">
+        <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_briefcase" android:tint="@color/tag_purple_fg" />
+    </FrameLayout>
 
-    <TextView
-        android:id="@+id/textCategory"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:textColor="?attr/colorTextSecondary"
-        android:textSize="11sp"
-        tools:text="Plomería · 11-4444-5555" />
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/textName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            tools:text="Plomería del Sur" />
+
+        <TextView
+            android:id="@+id/textCategory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="?attr/colorTextSecondary"
+            android:textSize="11sp"
+            tools:text="Plomería · 11-4444-5555" />
+    </LinearLayout>
 
 </LinearLayout>

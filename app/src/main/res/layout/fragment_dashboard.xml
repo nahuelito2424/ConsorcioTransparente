@@ -60,6 +60,10 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- Grid bento: un módulo "hero" (expensas, 2 columnas) + uno angosto a su
+                 lado con la misma altura, y una segunda fila de dos módulos chicos
+                 parejos — la asimetría es la firma visual del estilo, no una grilla
+                 pareja de 2x2 como antes. -->
             <LinearLayout
                 android:id="@+id/normalModeContent"
                 android:layout_width="match_parent"
@@ -74,47 +78,94 @@
 
                     <LinearLayout
                         android:id="@+id/cardExpenses"
-                        style="@style/MetricCard"
-                        android:layout_marginEnd="4dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground">
+                        style="@style/BentoTile.Hero"
+                        android:layout_width="0dp"
+                        android:layout_weight="2"
+                        android:layout_marginEnd="10dp"
+                        android:backgroundTint="@color/tag_blue_bg">
+
+                        <FrameLayout style="@style/BentoIconBadge.Hero">
+                            <ImageView
+                                style="@style/BentoIcon"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:src="@drawable/ic_menu_card"
+                                android:tint="@color/tag_blue_fg" />
+                        </FrameLayout>
+
                         <TextView
                             android:id="@+id/metricExpensesValue"
-                            style="@style/MetricValue"
+                            style="@style/BentoValue.Hero"
                             tools:text="$0" />
-                        <TextView style="@style/MetricLabel" android:text="Expensas del mes" />
+                        <TextView style="@style/BentoLabel" android:text="Expensas del mes" />
                     </LinearLayout>
 
-                    <LinearLayout style="@style/MetricCard" android:layout_marginStart="4dp">
+                    <LinearLayout
+                        style="@style/BentoTile.Hero"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/tag_yellow_bg">
+
+                        <FrameLayout style="@style/BentoIconBadge">
+                            <ImageView
+                                style="@style/BentoIcon"
+                                android:src="@drawable/ic_menu_calendar"
+                                android:tint="@color/tag_yellow_fg" />
+                        </FrameLayout>
+
                         <TextView
                             android:id="@+id/metricDueDate"
-                            style="@style/MetricValue"
+                            style="@style/BentoValue"
                             tools:text="10" />
-                        <TextView style="@style/MetricLabel" android:text="Día de vencimiento" />
+                        <TextView style="@style/BentoLabel" android:text="Vencimiento" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
                     android:orientation="horizontal">
 
-                    <LinearLayout style="@style/MetricCard" android:layout_marginEnd="4dp">
+                    <LinearLayout
+                        style="@style/BentoTile.Small"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="10dp"
+                        android:backgroundTint="@color/tag_purple_bg">
+
+                        <FrameLayout style="@style/BentoIconBadge">
+                            <ImageView
+                                style="@style/BentoIcon"
+                                android:src="@drawable/ic_nav_votar"
+                                android:tint="@color/tag_purple_fg" />
+                        </FrameLayout>
+
                         <TextView
                             android:id="@+id/metricVotes"
-                            style="@style/MetricValue"
+                            style="@style/BentoValue"
                             tools:text="0" />
-                        <TextView style="@style/MetricLabel" android:text="Votaciones activas" />
+                        <TextView style="@style/BentoLabel" android:text="Votaciones activas" />
                     </LinearLayout>
 
-                    <LinearLayout style="@style/MetricCard" android:layout_marginStart="4dp">
+                    <LinearLayout
+                        style="@style/BentoTile.Small"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/tag_teal_bg">
+
+                        <FrameLayout style="@style/BentoIconBadge">
+                            <ImageView
+                                style="@style/BentoIcon"
+                                android:src="@drawable/ic_menu_clipboard"
+                                android:tint="@color/tag_teal_fg" />
+                        </FrameLayout>
+
                         <TextView
                             android:id="@+id/metricExpensesAudited"
-                            style="@style/MetricValue"
+                            style="@style/BentoValue"
                             tools:text="0" />
-                        <TextView style="@style/MetricLabel" android:text="Facturas auditadas" />
+                        <TextView style="@style/BentoLabel" android:text="Facturas auditadas" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -140,6 +191,10 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
+            <!-- Modo simple: mismos 3 módulos grandes de siempre (ya son "bento" por
+                 tamaño), con el radio grande del estilo nuevo y un ícono — el alto
+                 contraste navy/blanco se mantiene a propósito, es un requisito de
+                 accesibilidad, no algo que el rediseño deba tocar. -->
             <LinearLayout
                 android:id="@+id/simpleModeContent"
                 android:layout_width="match_parent"
@@ -148,34 +203,96 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <Button
+                <LinearLayout
                     android:id="@+id/buttonSimpleExpenses"
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="84dp"
+                    android:background="@drawable/bg_bento_tile"
                     android:backgroundTint="@color/navy"
-                    android:text="@string/dashboard_simple_expenses"
-                    android:textAllCaps="false"
-                    android:textSize="18sp" />
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="20dp">
 
-                <Button
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_marginEnd="16dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_menu_card"
+                        android:tint="@color/white" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/dashboard_simple_expenses"
+                        android:textColor="@color/white"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/buttonSimpleTicket"
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="84dp"
                     android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_bento_tile"
                     android:backgroundTint="@color/navy"
-                    android:text="@string/dashboard_simple_ticket"
-                    android:textAllCaps="false"
-                    android:textSize="18sp" />
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="20dp">
 
-                <Button
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_marginEnd="16dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_menu_wrench"
+                        android:tint="@color/white" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/dashboard_simple_ticket"
+                        android:textColor="@color/white"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/buttonSimpleNews"
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="84dp"
                     android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_bento_tile"
                     android:backgroundTint="@color/navy"
-                    android:text="@string/dashboard_simple_news"
-                    android:textAllCaps="false"
-                    android:textSize="18sp" />
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="20dp">
+
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:layout_marginEnd="16dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_menu_report"
+                        android:tint="@color/white" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/dashboard_simple_news"
+                        android:textColor="@color/white"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
 
         </LinearLayout>
