@@ -27,15 +27,23 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="20dp"
             android:text="@string/register_title"
             android:textColor="@color/navy"
             android:textSize="22sp"
             android:textStyle="bold" />
 
+        <!-- Mismo módulo bento que activity_login.xml. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="20dp">
+
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -112,6 +120,8 @@
             android:paddingVertical="12dp"
             android:text="@string/register_button"
             android:textAllCaps="false" />
+
+        </LinearLayout>
 
         <TextView
             android:id="@+id/textGoLogin"

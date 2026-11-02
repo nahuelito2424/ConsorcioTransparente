@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.os.Bundle
 import android.view.View
 import android.widget.EditText
+import android.widget.LinearLayout
 import com.consorciotransparente.app.ui.BaseActivity
 import androidx.lifecycle.ViewModelProvider
 import com.consorciotransparente.app.databinding.ActivityCreateVoteBinding
@@ -72,9 +73,24 @@ class CreateVoteActivity : BaseActivity() {
         val index = optionInputs.size + 1
         val editText = EditText(this).apply {
             hint = getString(com.consorciotransparente.app.R.string.vote_option_hint, index)
+            // Mismo radio que el resto de los módulos del rediseño "Bento Grid" — sin
+            // esto quedaba con el fondo por defecto del sistema, único campo de toda
+            // la pantalla sin el estilo de la app (es un EditText agregado a mano,
+            // no un TextInputLayout como el resto del formulario).
+            setBackgroundResource(com.consorciotransparente.app.R.drawable.bg_card)
+            val padH = (14 * resources.displayMetrics.density).toInt()
+            val padV = (12 * resources.displayMetrics.density).toInt()
+            setPadding(padH, padV, padH, padV)
+            setTextColor(getColor(com.consorciotransparente.app.R.color.text_primary))
         }
         optionInputs.add(editText)
-        binding.optionsContainer.addView(editText)
+        binding.optionsContainer.addView(
+            editText,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (8 * resources.displayMetrics.density).toInt() }
+        )
     }
 
     private fun showDatePicker() {

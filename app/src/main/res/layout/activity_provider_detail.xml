@@ -23,6 +23,13 @@
             android:src="@drawable/ic_back"
             android:tint="@color/navy" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="16dp">
+
         <TextView
             android:id="@+id/textName"
             android:layout_width="match_parent"
@@ -97,6 +104,8 @@
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
         </LinearLayout>
 
+        </LinearLayout>
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -137,6 +146,13 @@
             android:textSize="11sp"
             android:textStyle="bold" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="16dp">
+
         <RatingBar
             android:id="@+id/ratingInput"
             android:layout_width="wrap_content"
@@ -171,6 +187,8 @@
             android:paddingVertical="12dp"
             android:text="@string/providers_add_review"
             android:textAllCaps="false" />
+
+        </LinearLayout>
 
         <ProgressBar
             android:id="@+id/progressBar"

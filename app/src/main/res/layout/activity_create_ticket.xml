@@ -22,18 +22,36 @@
             android:src="@drawable/ic_back"
             android:tint="@color/navy" />
 
-        <TextView
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/tickets_new"
-            android:textColor="@color/navy"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout style="@style/MasMenuIconBadge" android:backgroundTint="@color/tag_orange_bg" android:layout_marginEnd="10dp">
+                <ImageView style="@style/MasMenuIcon" android:src="@drawable/ic_menu_wrench" android:tint="@color/tag_orange_fg" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tickets_new"
+                android:textColor="@color/navy"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="16dp">
 
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -76,6 +94,8 @@
             android:text="@string/ticket_attach_photo"
             android:textAllCaps="false"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+
+        </LinearLayout>
 
         <ProgressBar
             android:id="@+id/progressBar"

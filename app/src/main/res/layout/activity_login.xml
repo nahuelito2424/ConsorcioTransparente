@@ -11,12 +11,12 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="center"
-        android:padding="32dp">
+        android:padding="20dp">
 
         <TextView
             android:layout_width="64dp"
             android:layout_height="64dp"
-            android:background="@drawable/bg_metric_card"
+            android:background="@drawable/bg_bento_tile"
             android:backgroundTint="@color/blue_accent"
             android:gravity="center"
             android:text="CT"
@@ -37,14 +37,23 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
+            android:layout_marginBottom="20dp"
             android:text="@string/login_subtitle"
             android:textColor="?attr/colorTextSecondary"
             android:textSize="13sp" />
 
+        <!-- Todo el formulario como un único módulo bento (igual que el login de la
+             web, mismo rediseño) en vez de flotar directo sobre el fondo. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="20dp">
+
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -94,6 +103,8 @@
             android:paddingVertical="12dp"
             android:text="@string/login_button"
             android:textAllCaps="false" />
+
+        </LinearLayout>
 
         <TextView
             android:id="@+id/textGoRegister"

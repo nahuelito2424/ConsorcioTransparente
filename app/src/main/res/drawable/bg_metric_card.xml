@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Mismo radio que bg_card.xml (18dp) para que combine con el resto del rediseño
+     "Bento Grid" — se usa como caja secundaria (desglose de montos, placeholder de
+     imagen) en varias pantallas. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <solid android:color="@color/surface_secondary" />
-    <corners android:radius="10dp" />
+    <corners android:radius="18dp" />
 </shape>
