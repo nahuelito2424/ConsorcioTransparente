@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "000000000000",
-    "project_id": "REEMPLAZAR-CON-TU-PROYECTO-FIREBASE",
-    "storage_bucket": "REEMPLAZAR-CON-TU-PROYECTO-FIREBASE.firebasestorage.app"
+    "project_number": "332624866497",
+    "project_id": "consorcio-transparente",
+    "storage_bucket": "consorcio-transparente.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+        "mobilesdk_app_id": "1:332624866497:android:8386c663fcbcd7e2d77840",
         "android_client_info": {
           "package_name": "com.consorciotransparente.app"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "REEMPLAZAR-CON-TU-API-KEY"
+          "current_key": "AIzaSyANeByTaTx7MOaQOjEJZ-Z-SXdbh_gzzUY"
         }
       ],
       "services": {
