@@ -98,7 +98,10 @@ export function Layout({ user, children }: { user: UserProfile; children: ReactN
   return (
     <div className="min-h-screen flex bg-background">
       <header className="print:hidden md:hidden fixed top-0 inset-x-0 h-14 bg-white border-b border-border flex items-center justify-between px-4 z-30">
-        <span className="font-serif font-bold text-lg text-navy">Consorcio Transparente</span>
+        <div className="flex items-center gap-2 min-w-0">
+          <img src="/logo.png" alt="" className="w-7 h-7 rounded-lg object-cover shrink-0" />
+          <span className="font-serif font-bold text-lg text-navy truncate">Consorcio Transparente</span>
+        </div>
         <div className="flex items-center gap-1">
           <BellButton total={total} />
           <button
@@ -128,9 +131,12 @@ export function Layout({ user, children }: { user: UserProfile; children: ReactN
           ${navOpen ? "translate-x-0 visible" : "-translate-x-full invisible"} md:translate-x-0 md:visible`}
       >
         <div className="mb-6 px-1 flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="font-serif text-lg font-bold text-navy leading-tight">Consorcio Transparente</h2>
-            <p className="text-xs text-text-secondary mt-1 truncate">{user.fullName}</p>
+          <div className="min-w-0 flex items-center gap-2">
+            <img src="/logo.png" alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
+            <div className="min-w-0">
+              <h2 className="font-serif text-lg font-bold text-navy leading-tight truncate">Consorcio Transparente</h2>
+              <p className="text-xs text-text-secondary mt-1 truncate">{user.fullName}</p>
+            </div>
           </div>
           <BellButton total={total} />
         </div>

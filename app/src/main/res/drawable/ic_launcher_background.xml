@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Sin efecto visual real: ic_launcher_foreground.png (el logo real, ver
+     docs/assets/logo.jpeg) ya cubre el canvas completo sin transparencia. Este
+     color sólo importa si algún día el foreground deja de ser full-bleed. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#1A3A6B" />
+    <solid android:color="#F5F6F8" />
 </shape>

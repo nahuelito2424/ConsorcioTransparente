@@ -13,16 +13,12 @@
         android:gravity="center"
         android:padding="20dp">
 
-        <TextView
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:background="@drawable/bg_bento_tile"
-            android:backgroundTint="@color/blue_accent"
-            android:gravity="center"
-            android:text="CT"
-            android:textColor="@color/white"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:src="@drawable/logo_mark"
+            android:contentDescription="@string/app_name"
+            android:background="@drawable/bg_bento_tile" />
 
         <TextView
             android:layout_width="wrap_content"

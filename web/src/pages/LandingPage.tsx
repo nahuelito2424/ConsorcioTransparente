@@ -143,9 +143,7 @@ export function LandingPage() {
     <div className="min-h-screen bg-background">
       <header className="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-navy flex items-center justify-center text-white font-serif font-bold">
-            CT
-          </div>
+          <img src="/logo.png" alt="" className="w-10 h-10 rounded-xl object-cover" />
           <span className="font-serif font-bold text-lg text-navy">Consorcio Transparente</span>
         </div>
         <div className="flex items-center gap-2">

@@ -22,3 +22,7 @@ node_modules/
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# Caché local de `firebase deploy` (historial de versiones de Hosting) — se
+# regenera solo, no forma parte del repo.
+.firebase/

@@ -38,9 +38,7 @@ export function LoginPage() {
         className="w-full max-w-sm bg-white border border-border rounded-2xl shadow-bento p-8"
       >
         <div className="flex justify-center mb-5">
-          <div className="w-12 h-12 rounded-2xl bg-navy flex items-center justify-center text-white font-serif font-bold text-lg">
-            CT
-          </div>
+          <img src="/logo.png" alt="Consorcio Transparente" className="w-16 h-16 rounded-2xl shadow-bento object-cover" />
         </div>
         <h1 className="font-serif text-xl font-bold text-center text-text-primary mb-1">
           Consorcio Transparente
