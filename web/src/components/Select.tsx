@@ -157,10 +157,10 @@ export function Select({
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={handleKeyDown}
         onBlur={() => setOpen(false)}
-        className="w-full flex items-center justify-between gap-2 border border-border-soft rounded px-3 py-2 bg-white text-left"
+        className="w-full flex items-center justify-between gap-2 border border-border rounded-xl px-3 py-2.5 bg-white text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy focus-visible:outline-offset-2"
       >
-        <span className={selected ? "" : "text-pending"}>{selected?.label ?? placeholder}</span>
-        <span className={`text-pending transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
+        <span className={selected ? "" : "text-text-secondary"}>{selected?.label ?? placeholder}</span>
+        <span className={`text-text-secondary transition-transform ${open ? "rotate-180" : ""}`}>▾</span>
       </button>
 
       {open &&
@@ -171,7 +171,7 @@ export function Select({
             id={`${baseId}-listbox`}
             role="listbox"
             style={{ position: "fixed", top: position.top, left: position.left, minWidth: position.width }}
-            className="z-50 w-max max-h-64 overflow-auto bg-white border border-border-soft rounded shadow-lg"
+            className="z-50 w-max max-h-64 overflow-auto bg-white border border-border rounded-xl shadow-bento-hover"
           >
             {options.map((option, index) => (
               <div
@@ -185,8 +185,8 @@ export function Select({
                   setOpen(false);
                   buttonRef.current?.focus();
                 }}
-                className={`px-3 py-2 text-sm border-t border-dashed border-border-soft first:border-t-0 cursor-pointer ${
-                  index === highlighted ? "bg-cream" : ""
+                className={`px-3 py-2 text-sm border-t border-border first:border-t-0 cursor-pointer ${
+                  index === highlighted ? "bg-background" : ""
                 } ${option.value === value ? "font-semibold" : ""}`}
               >
                 {option.label}

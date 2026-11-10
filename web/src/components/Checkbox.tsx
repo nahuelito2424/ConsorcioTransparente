@@ -24,7 +24,7 @@ export function Checkbox({
         onChange={(e) => onChange(e.target.checked)}
         className="peer sr-only"
       />
-      <span className="w-5 h-5 shrink-0 flex items-center justify-center rounded border-2 border-border-dashed bg-white text-white text-xs font-mono leading-none transition-colors peer-checked:bg-terracota peer-checked:border-terracota peer-focus-visible:ring-2 peer-focus-visible:ring-terracota/40">
+      <span className="w-5 h-5 shrink-0 flex items-center justify-center rounded-md border-2 border-border bg-white text-white text-xs leading-none transition-colors peer-checked:bg-navy peer-checked:border-navy peer-focus-visible:ring-2 peer-focus-visible:ring-navy/40">
         {checked && "✓"}
       </span>
       <span className="text-sm">{label}</span>

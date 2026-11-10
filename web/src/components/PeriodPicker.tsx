@@ -31,22 +31,22 @@ export function PeriodPicker({
     <div
       role="group"
       aria-labelledby={labelledBy}
-      className="inline-flex items-center border border-border-soft rounded overflow-hidden bg-white"
+      className="inline-flex items-center border border-border rounded-xl overflow-hidden bg-white"
     >
       <button
         type="button"
         onClick={() => onChange(shiftPeriod(value, -1))}
         aria-label="Mes anterior"
-        className="px-3 py-2 text-pending hover:bg-cream hover:text-stone-900"
+        className="px-3 py-2 text-text-secondary hover:bg-background hover:text-text-primary"
       >
         ‹
       </button>
-      <span className="font-serif px-2 w-40 text-center select-none">{label}</span>
+      <span className="font-serif font-semibold px-2 w-40 text-center select-none">{label}</span>
       <button
         type="button"
         onClick={() => onChange(shiftPeriod(value, 1))}
         aria-label="Mes siguiente"
-        className="px-3 py-2 text-pending hover:bg-cream hover:text-stone-900"
+        className="px-3 py-2 text-text-secondary hover:bg-background hover:text-text-primary"
       >
         ›
       </button>

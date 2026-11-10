@@ -32,9 +32,9 @@ export function RadioGroup<T extends string>({
             onChange={() => onChange(option.value)}
             className="peer sr-only"
           />
-          <span className="w-4 h-4 shrink-0 rounded-full border-2 border-border-dashed bg-white flex items-center justify-center transition-colors peer-checked:border-terracota peer-focus-visible:ring-2 peer-focus-visible:ring-terracota/40">
+          <span className="w-4 h-4 shrink-0 rounded-full border-2 border-border bg-white flex items-center justify-center transition-colors peer-checked:border-navy peer-focus-visible:ring-2 peer-focus-visible:ring-navy/40">
             <span
-              className={`w-2 h-2 rounded-full bg-terracota transition-opacity ${
+              className={`w-2 h-2 rounded-full bg-navy transition-opacity ${
                 value === option.value ? "opacity-100" : "opacity-0"
               }`}
             />

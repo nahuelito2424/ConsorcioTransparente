@@ -28,12 +28,12 @@ export function Dropzone({
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
-      className={`cursor-pointer rounded border-2 border-dashed px-4 py-6 text-center text-sm transition-colors ${
-        dragging ? "border-terracota bg-terracota/5" : "border-border-dashed"
+      className={`cursor-pointer rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm transition-colors ${
+        dragging ? "border-navy bg-navy/5" : "border-border"
       }`}
     >
       {file ? (
-        <p className="text-stone-700">
+        <p className="text-text-primary">
           📎 {file.name}{" "}
           <button
             type="button"
@@ -41,13 +41,13 @@ export function Dropzone({
               e.stopPropagation();
               onChange(null);
             }}
-            className="text-warn underline"
+            className="text-tag-red-fg underline"
           >
             quitar
           </button>
         </p>
       ) : (
-        <p className="text-pending">Arrastrá una imagen acá, o hacé clic para elegirla</p>
+        <p className="text-text-secondary">Arrastrá una imagen acá, o hacé clic para elegirla</p>
       )}
       <input
         ref={inputRef}

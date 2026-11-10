@@ -1,8 +1,10 @@
 import { lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { LoginPage } from "./auth/LoginPage";
+import { RegisterPage } from "./auth/RegisterPage";
 import { RequireRole } from "./auth/RequireRole";
 import { useAuth } from "./auth/useAuth";
+import { LandingPage } from "./pages/LandingPage";
 
 // Una por ruta autenticada: el código de cada pantalla sólo se descarga la primera
 // vez que se navega a ella, no en la carga inicial (que hoy es sólo /login).
@@ -32,8 +34,38 @@ const ProtocolosPage = lazy(() =>
 const RendicionPage = lazy(() =>
   import("./pages/RendicionPage").then((m) => ({ default: m.RendicionPage }))
 );
+const VotacionesPage = lazy(() =>
+  import("./pages/VotacionesPage").then((m) => ({ default: m.VotacionesPage }))
+);
+const ModeracionMuroPage = lazy(() =>
+  import("./pages/ModeracionMuroPage").then((m) => ({ default: m.ModeracionMuroPage }))
+);
+const TicketsAdminPage = lazy(() =>
+  import("./pages/TicketsAdminPage").then((m) => ({ default: m.TicketsAdminPage }))
+);
+const ProveedoresAdminPage = lazy(() =>
+  import("./pages/ProveedoresAdminPage").then((m) => ({ default: m.ProveedoresAdminPage }))
+);
 
 const adminRoles = ["ADMINISTRADOR", "ENCARGADO"] as const;
+
+// /muro, /tickets y /proveedores los ven los tres roles, pero con una pantalla
+// distinta según el rol (moderación/gestión para Administrador y Encargado, la
+// pantalla de siempre para Inquilino) — mismo criterio que Home() para "/".
+function MuroRoute() {
+  const { user } = useAuth();
+  return user?.role === "INQUILINO" ? <MuroPage /> : <ModeracionMuroPage />;
+}
+
+function TicketsRoute() {
+  const { user } = useAuth();
+  return user?.role === "INQUILINO" ? <TicketsPage /> : <TicketsAdminPage />;
+}
+
+function ProveedoresRoute() {
+  const { user } = useAuth();
+  return user?.role === "INQUILINO" ? <ProveedoresPage /> : <ProveedoresAdminPage />;
+}
 
 // "/" no tiene una sola pantalla: para Administrador/Encargado es el dashboard de
 // liquidación, para Inquilino es directamente Mis facturas (no hay todavía un hub
@@ -45,19 +77,29 @@ function Home() {
   return <InicioPage />;
 }
 
+// Sin sesión iniciada, "/" muestra la landing pública (logo + qué hace cada función)
+// en vez de mandar directo a /login — los tres roles entran por el mismo botón
+// "Iniciar sesión" de ahí. Con sesión, se comporta exactamente como antes (Home).
+function RootRoute() {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center bg-background text-text-secondary">Cargando…</div>;
+  }
+  if (!user) return <LandingPage />;
+  return (
+    <RequireRole roles={[...adminRoles, "INQUILINO"]}>
+      <Home />
+    </RequireRole>
+  );
+}
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route
-          path="/"
-          element={
-            <RequireRole roles={[...adminRoles, "INQUILINO"]}>
-              <Home />
-            </RequireRole>
-          }
-        />
+        <Route path="/registro" element={<RegisterPage />} />
+        <Route path="/" element={<RootRoute />} />
         <Route
           path="/unidades"
           element={
@@ -93,8 +135,8 @@ function App() {
         <Route
           path="/muro"
           element={
-            <RequireRole roles={["INQUILINO"]}>
-              <MuroPage />
+            <RequireRole roles={[...adminRoles, "INQUILINO"]}>
+              <MuroRoute />
             </RequireRole>
           }
         />
@@ -107,10 +149,18 @@ function App() {
           }
         />
         <Route
+          path="/votaciones"
+          element={
+            <RequireRole roles={[...adminRoles]}>
+              <VotacionesPage />
+            </RequireRole>
+          }
+        />
+        <Route
           path="/tickets"
           element={
-            <RequireRole roles={["INQUILINO"]}>
-              <TicketsPage />
+            <RequireRole roles={[...adminRoles, "INQUILINO"]}>
+              <TicketsRoute />
             </RequireRole>
           }
         />
@@ -125,8 +175,8 @@ function App() {
         <Route
           path="/proveedores"
           element={
-            <RequireRole roles={["INQUILINO"]}>
-              <ProveedoresPage />
+            <RequireRole roles={[...adminRoles, "INQUILINO"]}>
+              <ProveedoresRoute />
             </RequireRole>
           }
         />

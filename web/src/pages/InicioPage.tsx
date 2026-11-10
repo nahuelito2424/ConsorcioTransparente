@@ -8,6 +8,9 @@ import { useBuildingResidents } from "../hooks/useBuildingResidents";
 import { KpiCard } from "../components/KpiCard";
 import { StatusStamp } from "../components/StatusStamp";
 import { RadioGroup } from "../components/RadioGroup";
+import { Card } from "../components/Card";
+import { PageHeader } from "../components/PageHeader";
+import { IconExpenses, IconUsers, IconSettlement, IconTicket } from "../components/icons";
 import { toPeriod } from "../lib/period";
 import { paymentFilterStatus, type PaymentFilterStatus } from "../lib/paymentFilter";
 
@@ -60,32 +63,50 @@ export function InicioPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-2xl mb-1">Hola, {user?.fullName}</h1>
-      <p className="text-sm text-pending mb-8">{currentPeriod}</p>
+      <PageHeader title={`Hola, ${user?.fullName}`} subtitle={currentPeriod} />
 
       {loading ? (
-        <p className="text-sm text-pending">Cargando…</p>
+        <p className="text-sm text-text-secondary">Cargando…</p>
       ) : error ? (
-        <p className="text-warn text-sm">{error}</p>
+        <p className="text-tag-red-fg text-sm">{error}</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 mb-10">
-            <KpiCard value={`${pctCobrado}%`} label="Expensas cobradas" />
-            <KpiCard value={String(morosos)} label="Unidades morosas" />
-            <KpiCard value={currency.format(gastosDelMes)} label="Gastos verificados del mes" />
-            <KpiCard value={String(ticketsACobrar)} label="Tickets a cobrar" />
+          {/* Grid asimétrico: el módulo "hero" (cobrado del mes) en 2 columnas junto a
+              morosos con la misma altura, y una segunda fila de dos chicos parejos —
+              mismo criterio que fragment_dashboard.xml en Android. */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+            <div className="sm:col-span-2">
+              <KpiCard
+                value={`${pctCobrado}%`}
+                label="Expensas cobradas este mes"
+                tone="blue"
+                icon={<IconExpenses />}
+              />
+            </div>
+            <KpiCard value={String(morosos)} label="Unidades morosas" tone="yellow" icon={<IconUsers />} />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+            <KpiCard
+              value={currency.format(gastosDelMes)}
+              label="Gastos verificados del mes"
+              tone="teal"
+              icon={<IconSettlement />}
+            />
+            <KpiCard value={String(ticketsACobrar)} label="Tickets a cobrar" tone="purple" icon={<IconTicket />} />
           </div>
 
-          <h2 className="font-serif text-lg mb-3">Estado de pagos — {currentPeriod}</h2>
+          <h2 className="font-serif text-lg font-bold text-text-primary mb-3">
+            Estado de pagos — {currentPeriod}
+          </h2>
 
           <div className="mb-4">
             <RadioGroup name="payment-filter" value={filter} onChange={setFilter} options={filterOptions} />
           </div>
 
-          <div className="overflow-x-auto">
+          <Card className="p-5 overflow-x-auto">
           <table className="w-full text-sm min-w-[480px]">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-pending">
+              <tr className="text-left text-xs uppercase tracking-wide text-text-secondary">
                 <th className="pb-2 pr-4">Unidad</th>
                 <th className="pb-2 pr-4">Inquilino</th>
                 <th className="pb-2">Estado</th>
@@ -95,10 +116,10 @@ export function InicioPage() {
               {filteredUnits.map((unit) => {
                 const payment = payments.find((p) => p.uid === unit.tenantUid);
                 return (
-                  <tr key={unit.id} className="border-t border-dashed border-border-soft">
-                    <td className="py-2 pr-4">{unit.label}</td>
-                    <td className="py-2 pr-4">{residentName(unit.tenantUid)}</td>
-                    <td className="py-2">
+                  <tr key={unit.id} className="border-t border-border">
+                    <td className="py-2.5 pr-4">{unit.label}</td>
+                    <td className="py-2.5 pr-4">{residentName(unit.tenantUid)}</td>
+                    <td className="py-2.5">
                       {payment?.status === "PAGADO" && <StatusStamp status="ok">Pagado</StatusStamp>}
                       {payment?.status === "A_VERIFICAR" && (
                         <StatusStamp status="pending">A verificar</StatusStamp>
@@ -113,21 +134,21 @@ export function InicioPage() {
               })}
               {assignedUnits.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="py-4 text-pending text-sm">
+                  <td colSpan={3} className="py-4 text-text-secondary text-sm">
                     Todavía no hay unidades con inquilino asignado — cargalas en Unidades.
                   </td>
                 </tr>
               )}
               {assignedUnits.length > 0 && filteredUnits.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="py-4 text-pending text-sm">
+                  <td colSpan={3} className="py-4 text-text-secondary text-sm">
                     Ninguna unidad coincide con este filtro.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
-          </div>
+          </Card>
         </>
       )}
     </div>

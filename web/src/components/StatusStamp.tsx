@@ -1,12 +1,14 @@
 type StampStatus = "ok" | "warn" | "pending";
 
-const colorClass: Record<StampStatus, string> = {
-  ok: "border-ok text-ok",
-  warn: "border-warn text-warn",
-  pending: "border-pending text-pending",
+/** Pill de estado plana — mismo criterio que bg_tag_pill en Android (colores
+ * pastel por estado, sin el "sello" rotado de la dirección anterior). API sin
+ * cambios (status/children) para no tocar cada página que ya la usa. */
+const toneClass: Record<StampStatus, string> = {
+  ok: "bg-tag-green-bg text-tag-green-fg",
+  warn: "bg-tag-red-bg text-tag-red-fg",
+  pending: "bg-tag-yellow-bg text-tag-yellow-fg",
 };
 
-/** El "sello" rotado de la dirección visual validada (ver dashboard-mock-v2.html). */
 export function StatusStamp({
   status,
   children,
@@ -16,8 +18,7 @@ export function StatusStamp({
 }) {
   return (
     <span
-      className={`text-xs font-mono font-bold uppercase px-2 py-0.5 rounded border inline-block ${colorClass[status]}`}
-      style={{ transform: "rotate(-4deg)" }}
+      className={`text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-full inline-block ${toneClass[status]}`}
     >
       {children}
     </span>
