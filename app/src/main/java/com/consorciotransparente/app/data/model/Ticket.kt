@@ -22,6 +22,6 @@ data class Ticket(
     val paymentReceiptUrl: String = "",  // comprobante de pago manual (Escenario 3), vacío si se pagó por Mercado Pago
     val mercadoPagoPaymentId: String = "", // id del pago en Mercado Pago (Escenario 3), vacío si se pagó a mano
     val reportedByUid: String = "",
-    val assignedToUid: String = "",      // Encargado o Administrador
+    val assignedToUid: String = "",      // Administrador
     @ServerTimestamp val createdAt: Date? = null
 )

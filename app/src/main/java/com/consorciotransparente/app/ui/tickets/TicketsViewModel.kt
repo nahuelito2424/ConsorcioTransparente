@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 
 data class TicketsUiState(val tickets: List<Ticket>, val buildingId: String, val authorName: String)
 
-/** El Encargado/Administrador ven la cola completa; el Inquilino, sólo sus propios reportes. */
+/** El Administrador ve la cola completa; el Inquilino, sólo sus propios reportes. */
 class TicketsViewModel(
     private val ticketRepo: TicketRepository = RepositoryProvider.ticket,
     private val authRepo: AuthRepository = RepositoryProvider.auth
@@ -33,7 +33,7 @@ class TicketsViewModel(
                     _state.value = Resource.Success(TicketsUiState(emptyList(), "", ""))
                     return@launch
                 }
-                val canSeeAll = user.roleEnum() == Role.ADMINISTRADOR || user.roleEnum() == Role.ENCARGADO
+                val canSeeAll = user.roleEnum() == Role.ADMINISTRADOR
                 val tickets = if (canSeeAll) ticketRepo.listTickets(buildingId) else ticketRepo.listMyTickets(buildingId, user.uid)
                 _state.value = Resource.Success(TicketsUiState(tickets, buildingId, user.fullName))
             } catch (e: Exception) {

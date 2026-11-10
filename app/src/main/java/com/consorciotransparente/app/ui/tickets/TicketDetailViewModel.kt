@@ -35,7 +35,7 @@ class TicketDetailViewModel(
             try {
                 val user = authRepo.fetchCurrentUserProfile() ?: error("Tenés que iniciar sesión de nuevo.")
                 val ticket = ticketRepo.getTicket(buildingId, ticketId) ?: error("El ticket ya no existe.")
-                val canManage = user.roleEnum() == Role.ADMINISTRADOR || user.roleEnum() == Role.ENCARGADO
+                val canManage = user.roleEnum() == Role.ADMINISTRADOR
                 _state.value = Resource.Success(TicketDetailUiState(ticket, user.uid, canManage))
             } catch (e: Exception) {
                 _state.value = Resource.Error(e.message ?: "No se pudo cargar el ticket.")

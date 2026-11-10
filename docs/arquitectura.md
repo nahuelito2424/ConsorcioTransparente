@@ -135,7 +135,7 @@ pública (`onRequest`):
   exactamente `reminderDaysBefore` días. Simplificación consciente: compara solo el
   número de día del mes, sin ajustar meses de 28-31 días (ver comentario en el archivo).
 - `onTicketCreated` — notifica al tópico `building_{buildingId}_staff` (sólo
-  Encargado/Administrador) cuando se reporta un ticket nuevo (HU-10).
+  Administrador) cuando se reporta un ticket nuevo (HU-10).
 - `onTicketStatusChanged` — notifica al tópico `user_{uid}` (el inquilino que lo
   reportó) cuando cambia el `status` de su ticket.
 - `createMercadoPagoPreference` (HU-04, callable) — el cliente Android la invoca para

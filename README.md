@@ -28,8 +28,8 @@ historias de punta a punta:
   Administrador (regla de "bootstrap" en `firestore.rules`). El envío diario del
   recordatorio corre en una Cloud Function (`sendDueDateReminders`).
 - **HU-10 (Gestión de Incidentes de Mantenimiento):** ciclo completo del ticket
-  — Reportado (inquilino, con foto opcional) → En Presupuesto (Encargado/Admin
-  cargan el monto, o lo dejan "a cotizar") → A Cobrar (se sube el comprobante de
+  — Reportado (inquilino, con foto opcional) → En Presupuesto (el Administrador
+  carga el monto, o lo deja "a cotizar") → A Cobrar (se sube el comprobante de
   compra) → Resuelto (se adjunta el comprobante de pago y queda archivado). El
   Escenario 3 de la historia pide cobrar por Mercado Pago; esa parte es HU-04 y
   todavía no está — hoy "A Cobrar" se salda subiendo un comprobante de pago
@@ -77,17 +77,16 @@ flavor **mock** en vez de **prod**:
 ./gradlew installMockDebug
 ```
 
-Se loguea con una de estas 3 credenciales fijas (cualquier contraseña, no se valida),
+Se loguea con una de estas 2 credenciales fijas (cualquier contraseña, no se valida),
 una por rol:
 
 | Email | Rol |
 |---|---|
 | `admin@mock.com` | Administrador |
-| `encargado@mock.com` | Encargado |
 | `inquilino@mock.com` | Inquilino |
 
 Todos comparten un mismo edificio de ejemplo con datos precargados (gastos, votación,
-publicaciones, ticket, reserva). Los tres roles no hablan con Firebase para nada — los
+publicaciones, ticket, reserva). Los dos roles no hablan con Firebase para nada — los
 datos viven en memoria mientras la app esté abierta (se reinician al matar el proceso).
 Ver `RepositoryProvider` y `data/repository/mock/` para el detalle.
 

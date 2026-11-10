@@ -57,7 +57,7 @@ app). No queda ningún ítem priorizado — lo que sigue es el backlog de abajo 
 el usuario deje para el final (canal WhatsApp/PWA, una integración de IA gratuita).
 
 ✅ **Rendición de cuentas descargable** (backlog, ítem 1) resuelta: pantalla nueva
-`RendicionCuentasActivity`, de solo lectura para los tres roles, con desglose por
+`RendicionCuentasActivity`, de solo lectura para los dos roles, con desglose por
 categoría de los gastos `VERIFICADO` del período (mes a mes, igual que `/liquidacion`
 en la web), detalle por gasto al tocar una categoría (con vista del comprobante, mismo
 patrón que `CobrosActivity`), y un aviso aparte cuando hay gastos `BLOQUEADO` que por
@@ -81,7 +81,7 @@ muestran como "Sin pago registrado" en gris neutro (no rojo, para no insinuar
 morosidad sin confirmar), y "Ver comprobante" queda disponible aun para pagos ya
 resueltos (Pagado/Rechazado). Reemplaza el diálogo viejo de historial en "Pagar"
 (ahora muestra el propio historial del inquilino) y agrega un link "Ver historial" en
-cada fila del Panel de cobros (cualquier vecino, para Administrador/Encargado) — sin
+cada fila del Panel de cobros (cualquier vecino, para Administrador) — sin
 cambios en `PaymentRepository`, `firestore.rules` ni `storage.rules`, que ya
 alcanzaban. Ver `docs/superpowers/specs/2026-10-26-historial-pagos-design.md` y
 `docs/superpowers/plans/2026-10-26-historial-pagos.md`. Probado a mano en el emulador
@@ -96,9 +96,9 @@ prefijo de `external_reference` entre `resolveRentPayment` y la `resolveTicketPa
 nueva. A diferencia del flujo de alquiler/expensas, acá no hace falta escribir ningún
 estado especulativo al generar la preferencia (el ticket ya existe en `A_COBRAR`), así
 que cerrar el checkout sin pagar y reintentar es seguro sin la lógica de transacción
-que hizo falta para HU-03. El Admin/Encargado sigue con el pago manual de siempre
+que hizo falta para HU-03. El Administrador sigue con el pago manual de siempre
 (`markPaid`) — no se le agregó el botón de Mercado Pago, sólo al inquilino que
-reportó el ticket. Probado a mano en el emulador (mock): Encargado confirma la
+reportó el ticket. Probado a mano en el emulador (mock): el Administrador confirma la
 compra (pasa a A_COBRAR), no ve el botón de Mercado Pago; el inquilino que reportó sí
 lo ve, lo usa, y el ticket pasa a "Resuelto" mostrando "Pagado por Mercado Pago." Las
 Cloud Functions, como en HU-04 original, sólo se validaron con `node --check` +
@@ -128,7 +128,7 @@ el alta en sí.
 
 ✅ **Notificaciones de tickets** resuelta: `functions/index.js` suma
 `onTicketCreated` (avisa a `building_{buildingId}_staff`, tópico sólo para
-Encargado/Administrador) y `onTicketStatusChanged` (avisa a `user_{uid}`, tópico
+Administrador) y `onTicketStatusChanged` (avisa a `user_{uid}`, tópico
 personal del inquilino que reportó el ticket) cuando cambia `status`. La app se
 suscribe a ambos tópicos (además del general `building_{buildingId}`) en
 `MainActivity.onResume`, según el rol del usuario, y se desuscribe en el logout de

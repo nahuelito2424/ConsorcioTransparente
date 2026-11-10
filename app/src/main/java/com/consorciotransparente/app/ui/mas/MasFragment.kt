@@ -91,7 +91,7 @@ class MasFragment : Fragment() {
                 val buildingId = user?.buildingId.orEmpty()
                 RepositoryProvider.notification.unsubscribeFromBuilding(buildingId)
                 RepositoryProvider.notification.unsubscribeFromUser(user?.uid.orEmpty())
-                if (user?.roleEnum() == Role.ADMINISTRADOR || user?.roleEnum() == Role.ENCARGADO) {
+                if (user?.roleEnum() == Role.ADMINISTRADOR) {
                     RepositoryProvider.notification.unsubscribeFromBuildingStaff(buildingId)
                 }
                 RepositoryProvider.auth.logout()

@@ -17,8 +17,8 @@ interface AuthRepository {
 
     /**
      * Crea la cuenta y su perfil. El rol por defecto es INQUILINO; subir a
-     * ADMINISTRADOR o ENCARGADO es una acción que hace otro Administrador
-     * (no algo que uno se auto-asigne en el alta).
+     * ADMINISTRADOR es una acción que hace otro Administrador (no algo que uno se
+     * auto-asigne en el alta).
      *
      * [buildingCode] es el "código para invitar vecinos" que un Administrador comparte
      * desde BuildingConfigActivity — hoy es directamente el id del edificio, sin un

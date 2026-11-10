@@ -10,10 +10,10 @@ no un reemplazo de esos documentos.
 Seminario Final): una app para la gestión de propiedades horizontales
 (edificios/consorcios) en **CABA, Argentina**: pago de alquiler/expensas, votaciones
 vinculantes, muro con moderación, reserva de espacios comunes, gestión de incidentes de
-mantenimiento, directorio de proveedores y protocolos de emergencia. Tres roles:
-Administrador, Encargado (opcional) y Inquilino. Dos plataformas, mismo backend de
-Firebase: la app Android (Kotlin, `app/`, los tres roles) y, desde esta v1, una web
-(React, `web/`) que también cubre los tres roles — ver "Web" más abajo.
+mantenimiento, directorio de proveedores y protocolos de emergencia. Dos roles:
+Administrador e Inquilino. Dos plataformas, mismo backend de
+Firebase: la app Android (Kotlin, `app/`, los dos roles) y, desde esta v1, una web
+(React, `web/`) que también cubre los dos roles — ver "Web" más abajo.
 
 El trabajo está organizado en 10 Historias de Usuario (HU-01 a HU-10). Antes de tocar
 una pantalla o agregar una funcionalidad, leer:
@@ -51,7 +51,7 @@ Dos detalles a tener en cuenta al tocar código relacionado:
   `BuildConfig.USE_MOCK_DATA`, que fija el product flavor (`prod`/`mock`, ver
   `app/build.gradle.kts`). Cada `ViewModel` sigue tomando el repo como default value en
   su constructor (`= RepositoryProvider.foo`), no un contenedor de DI. El flavor `mock`
-  se loguea con `admin@mock.com` / `encargado@mock.com` / `inquilino@mock.com`
+  se loguea con `admin@mock.com` / `inquilino@mock.com`
   (cualquier contraseña) — ver README para el detalle.
 - **Modo simple** (accesibilidad): toggle en Más que guarda `SimpleModePrefs`
   (`SharedPreferences` del dispositivo). Todas las Activity heredan de `ui/BaseActivity`

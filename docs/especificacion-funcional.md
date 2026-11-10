@@ -27,8 +27,7 @@ manejo de fondos comunes (expensas) — de ahí que la primera historia implemen
 
 | Rol | Quién lo usa | Permisos clave |
 |---|---|---|
-| **Administrador** | El consorcio / administración profesional (Ley 941) o quien haga sus veces | Configura el edificio (cobros, vencimientos, espacios comunes), crea votaciones, modera el muro, gestiona proveedores, resuelve tickets, es el único que puede cargar gastos como `VERIFICADO` sin restricciones adicionales de rol |
-| **Encargado** *(opcional)* | Personal de mantenimiento del edificio, si existe | Gestiona el ciclo de tickets de mantenimiento (presupuesto, comprobante de compra); mismo nivel que Administrador sobre gastos y tickets, pero no sobre configuración del edificio ni moderación del muro |
+| **Administrador** | El consorcio / administración profesional (Ley 941) o quien haga sus veces | Configura el edificio (cobros, vencimientos, espacios comunes), crea votaciones, modera el muro, gestiona proveedores, resuelve tickets (ciclo completo: presupuesto, comprobante de compra), es el único que puede cargar gastos como `VERIFICADO` sin restricciones adicionales de rol |
 | **Inquilino** *(incluye propietarios que habitan la unidad)* | Vecinos del edificio | Paga alquiler/expensas, vota, publica en el muro (sujeto a moderación), reserva espacios comunes, reporta tickets, consulta proveedores |
 
 El primer usuario que da de alta un edificio se auto-promueve a Administrador de ese
@@ -79,7 +78,7 @@ ticket), y un único webhook compartido recibe la confirmación y rutea según e
 app (fecha, monto, método) — no un PDF descargable; HU-07 terminó siendo una guía de
 texto, no infraestructura de generación de PDFs, así que esto queda como backlog sin
 una historia que lo cubra todavía (ver "Sugerencias para versiones futuras"). El
-Admin/Encargado sigue teniendo el pago manual como alternativa en ambos flujos, para
+Administrador sigue teniendo el pago manual como alternativa en ambos flujos, para
 los casos donde el pago no lo hace el propio inquilino por Mercado Pago.
 
 ### HU-05 — Muro con moderación previa ✅ implementada
@@ -128,14 +127,14 @@ Ciclo completo de un ticket de reparación:
 
 1. **Reportado** — el inquilino describe el problema, con foto opcional (no
    obligatoria), eligiendo una categoría (Plomería, Electricidad, Gas, Albañilería,
-   Otro). El Encargado/Administrador recibe notificación del nuevo ticket
+   Otro). El Administrador recibe notificación del nuevo ticket
    (`onTicketCreated`, tópico `building_{buildingId}_staff`).
-2. **En Presupuesto** — el Encargado/Administrador revisa el problema con el inquilino
+2. **En Presupuesto** — el Administrador revisa el problema con el inquilino
    y carga un monto, o lo deja "a cotizar" si todavía no hay precio.
 3. **A Cobrar** — se sube el comprobante de compra de materiales (ferretería u otro
    proveedor). El Escenario 3 de esta historia ("generar un cobro a través de Mercado
    Pago", = HU-04) se salda de dos formas: el inquilino que reportó el ticket paga con
-   Mercado Pago, o el Encargado/Administrador sube un comprobante de pago manual —
+   Mercado Pago, o el Administrador sube un comprobante de pago manual —
    pensado para reparaciones de áreas comunes que no le corresponden a un vecino
    puntual, no como reemplazo del flujo del inquilino.
 4. **Resuelto** — queda archivado con el comprobante de pago adjunto (o, si se pagó por
@@ -185,7 +184,7 @@ Ideas evaluadas contra el contexto de CABA y la propuesta de valor ("transparenc
 para considerar más allá de las 10 HU ya definidas:
 
 1. ~~**Rendición de cuentas / balance descargable**~~ — ✅ implementado, en la app
-   Android: pantalla de solo lectura para los tres roles con el desglose mensual de
+   Android: pantalla de solo lectura para los dos roles con el desglose mensual de
    `Expense` `VERIFICADO` por categoría (más aviso de `BLOQUEADO`s excluidos del
    total), detalle por gasto con su comprobante, y exportación a PDF nativo
    (`android.graphics.pdf.PdfDocument`) compartible por fuera de la app. Ver
@@ -208,7 +207,7 @@ para considerar más allá de las 10 HU ya definidas:
    funcional, que Android no modela como entidad propia — eso es sólo de la web):
    pantalla `HistorialPagosActivity` con los últimos 12 meses, reutilizada desde
    "Pagar" (el propio inquilino) y desde un link nuevo en cada fila del Panel de
-   cobros (cualquier vecino, para el Administrador/Encargado). Ver
+   cobros (cualquier vecino, para el Administrador). Ver
    `docs/superpowers/specs/2026-10-26-historial-pagos-design.md`.
 7. **Notificación de nuevo ticket / cambio de estado** (ya anotado como pendiente en
    `roadmap.md`): hoy hay que entrar a la app para enterarse.

@@ -26,7 +26,7 @@ import java.util.UUID
 /**
  * Estado en memoria compartido por todos los MockXRepository del flavor "mock": permite
  * probar la app entera sin un proyecto Firebase real. Un solo edificio de ejemplo,
- * compartido por los tres usuarios fijos (ver MockAuthRepository), para poder probar
+ * compartido por los dos usuarios fijos (ver MockAuthRepository), para poder probar
  * interacciones entre roles en la misma sesión (ej. el inquilino reporta un ticket, el
  * administrador le pone presupuesto). No persiste a disco: se reinicia con el proceso.
  */
@@ -40,13 +40,6 @@ object MockDataStore {
         role = Role.ADMINISTRADOR.name,
         buildingId = BUILDING_ID
     )
-    val encargadoUser = User(
-        uid = "mock-encargado-uid",
-        fullName = "Carlos Encargado",
-        email = "encargado@mock.com",
-        role = Role.ENCARGADO.name,
-        buildingId = BUILDING_ID
-    )
     val inquilinoUser = User(
         uid = "mock-inquilino-uid",
         fullName = "Inés Inquilina",
@@ -56,7 +49,7 @@ object MockDataStore {
         unitId = "4B"
     )
 
-    val users = mutableListOf(adminUser, encargadoUser, inquilinoUser)
+    val users = mutableListOf(adminUser, inquilinoUser)
 
     var currentUser: User? = null
 
@@ -93,7 +86,7 @@ object MockDataStore {
             id = "exp-2", description = "Foco de palier quemado",
             category = ExpenseCategory.ELECTRICIDAD.name, providerName = "",
             amount = 3000.0, receiptUrl = "", status = ExpenseStatus.BLOQUEADO.name,
-            createdByUid = encargadoUser.uid, createdAt = Date()
+            createdByUid = adminUser.uid, createdAt = Date()
         )
     )
 

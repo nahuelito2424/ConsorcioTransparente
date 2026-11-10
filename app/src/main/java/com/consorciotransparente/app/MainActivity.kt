@@ -51,7 +51,7 @@ class MainActivity : BaseActivity() {
             val buildingId = user?.buildingId.orEmpty()
             RepositoryProvider.notification.subscribeToBuilding(buildingId)
             RepositoryProvider.notification.subscribeToUser(user?.uid.orEmpty())
-            if (user?.roleEnum() == Role.ADMINISTRADOR || user?.roleEnum() == Role.ENCARGADO) {
+            if (user?.roleEnum() == Role.ADMINISTRADOR) {
                 RepositoryProvider.notification.subscribeToBuildingStaff(buildingId)
             }
         }

@@ -9,7 +9,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.consorciotransparente.app.databinding.ActivityTicketsBinding
 import com.consorciotransparente.app.util.Resource
 
-/** HU-10: cola de tickets (Encargado/Administrador) o mis reportes (Inquilino). */
+/** HU-10: cola de tickets (Administrador) o mis reportes (Inquilino). */
 class TicketsActivity : BaseActivity() {
 
     private lateinit var binding: ActivityTicketsBinding

@@ -60,7 +60,7 @@
             android:scaleType="centerCrop"
             android:visibility="gone" />
 
-        <!-- Bloque: Administrador/Encargado carga el presupuesto (Escenario 2) -->
+        <!-- Bloque: Administrador carga el presupuesto (Escenario 2) -->
         <LinearLayout
             android:id="@+id/budgetSection"
             android:layout_width="match_parent"
@@ -105,7 +105,7 @@
             android:visibility="gone"
             tools:text="Presupuesto: A cotizar" />
 
-        <!-- Bloque: Administrador/Encargado sube comprobante de compra (Escenario 3) -->
+        <!-- Bloque: Administrador sube comprobante de compra (Escenario 3) -->
         <LinearLayout
             android:id="@+id/purchaseSection"
             android:layout_width="match_parent"
