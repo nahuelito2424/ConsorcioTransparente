@@ -235,3 +235,111 @@ describe("users/{uid}.expensesAmount — la escritura real que mueve plata", () 
     await assertFails(updateDoc(doc(encargadoB.firestore(), "users/inquilino-a"), { expensesAmount: 999 }));
   });
 });
+
+// Paridad nueva del rediseño "Bento Grid" de la web: el Encargado gana permisos que
+// antes eran sólo de isAdmin() en 3 colecciones, para que pueda crear votaciones,
+// moderar el muro y cargar proveedores desde su propio panel (ver VotacionesPage,
+// ModeracionMuroPage y ProveedoresAdminPage).
+describe("buildings/{buildingId}/votes — paridad de Encargado", () => {
+  test("un Encargado puede crear una votación con 2+ opciones", async () => {
+    const encargadoA = testEnv.authenticatedContext("encargado-a");
+    await assertSucceeds(
+      setDoc(doc(encargadoA.firestore(), "buildings/building-a/votes/v1"), {
+        title: "Pintura del palier",
+        description: "",
+        options: ["Sí", "No"],
+        closesAt: null,
+        isClosed: false,
+        createdByUid: "encargado-a",
+      })
+    );
+  });
+
+  test("una votación con menos de 2 opciones se rechaza", async () => {
+    const adminA = testEnv.authenticatedContext("admin-a");
+    await assertFails(
+      setDoc(doc(adminA.firestore(), "buildings/building-a/votes/v2"), {
+        title: "Tema único",
+        description: "",
+        options: ["Sí"],
+        closesAt: null,
+        isClosed: false,
+        createdByUid: "admin-a",
+      })
+    );
+  });
+
+  test("un Inquilino no puede crear una votación", async () => {
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertFails(
+      setDoc(doc(inquilinoA.firestore(), "buildings/building-a/votes/v3"), {
+        title: "Tema",
+        description: "",
+        options: ["Sí", "No"],
+        closesAt: null,
+        isClosed: false,
+        createdByUid: "inquilino-a",
+      })
+    );
+  });
+});
+
+describe("buildings/{buildingId}/posts — moderación por Encargado", () => {
+  test("un Encargado puede aprobar una publicación pendiente", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/posts/p1"), {
+        title: "Aviso",
+        body: "...",
+        imageUrl: "",
+        status: "PENDIENTE",
+        authorUid: "inquilino-a",
+        authorName: "Inquilino A",
+      });
+    });
+    const encargadoA = testEnv.authenticatedContext("encargado-a");
+    await assertSucceeds(
+      updateDoc(doc(encargadoA.firestore(), "buildings/building-a/posts/p1"), { status: "APROBADO" })
+    );
+  });
+
+  test("un Inquilino no puede aprobar una publicación", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/posts/p2"), {
+        title: "Aviso",
+        body: "...",
+        imageUrl: "",
+        status: "PENDIENTE",
+        authorUid: "inquilino-a",
+        authorName: "Inquilino A",
+      });
+    });
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertFails(
+      updateDoc(doc(inquilinoA.firestore(), "buildings/building-a/posts/p2"), { status: "APROBADO" })
+    );
+  });
+});
+
+describe("providers/{providerId} — alta por Encargado", () => {
+  test("un Encargado puede dar de alta un proveedor", async () => {
+    const encargadoA = testEnv.authenticatedContext("encargado-a");
+    await assertSucceeds(
+      setDoc(doc(encargadoA.firestore(), "providers/prov1"), {
+        name: "Plomería Rodríguez",
+        phone: "11-5555-5555",
+        category: "PLOMERIA",
+      })
+    );
+  });
+
+  test("un Inquilino no puede dar de alta un proveedor", async () => {
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertFails(
+      setDoc(doc(inquilinoA.firestore(), "providers/prov2"), {
+        name: "Plomería Rodríguez",
+        phone: "11-5555-5555",
+        category: "PLOMERIA",
+      })
+    );
+  });
+});

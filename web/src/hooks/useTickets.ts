@@ -93,6 +93,9 @@ export function useMyTickets(buildingId: string, uid: string) {
       mercadoPagoPaymentId: "",
       reportedByUid: uid,
       assignedToUid: "",
+      routing: null,
+      routedProviderId: "",
+      routedProviderName: "",
       createdAt: serverTimestamp(),
     });
   }
@@ -125,4 +128,59 @@ export function useMyTickets(buildingId: string, uid: string) {
   }
 
   return { tickets, loading, error, createTicket, markPaid, createMercadoPagoPreference };
+}
+
+/** Todos los tickets del edificio — para la bandeja de derivación del
+ * Administrador/Encargado (TicketsAdminPage.tsx). Mismo truco sin orderBy que
+ * useMyTickets, para no necesitar un índice compuesto nuevo. */
+export function useAllTickets(buildingId: string) {
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!buildingId) return;
+    const q = query(collection(db, "buildings", buildingId, "tickets"));
+    const unsubscribe = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            ...(data as Omit<Ticket, "id" | "createdAt">),
+            id: d.id,
+            createdAt: data.createdAt?.toDate() ?? null,
+          };
+        });
+        list.sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+        setTickets(list);
+        setError(null);
+        setLoading(false);
+      },
+      () => {
+        setError("No se pudieron cargar los tickets. Recargá la página.");
+        setLoading(false);
+      }
+    );
+    return unsubscribe;
+  }, [buildingId]);
+
+  return { tickets, loading, error };
+}
+
+/** Derivar un reclamo recién reportado: a un proveedor del directorio, o a que lo
+ * resuelva el propio Encargado/Administración. Campo nuevo sólo de la web (ver
+ * TicketRouting en types.ts) — no reemplaza el flujo de presupuesto/pago existente,
+ * que sigue intacto en Android y en markPaid/createMercadoPagoPreference acá arriba. */
+export async function routeTicket(
+  buildingId: string,
+  ticketId: string,
+  routing: "PROVEEDOR" | "ENCARGADO",
+  provider?: { id: string; name: string }
+) {
+  await updateDoc(doc(db, "buildings", buildingId, "tickets", ticketId), {
+    routing,
+    routedProviderId: routing === "PROVEEDOR" ? provider?.id ?? "" : "",
+    routedProviderName: routing === "PROVEEDOR" ? provider?.name ?? "" : "",
+  });
 }

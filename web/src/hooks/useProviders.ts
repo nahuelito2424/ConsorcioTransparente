@@ -51,3 +51,11 @@ export async function addReview(providerId: string, authorUid: string, comment: 
   const ref = doc(collection(db, "providers", providerId, "reviews"));
   await setDoc(ref, { authorUid, comment, stars, expenseId: "" });
 }
+
+/** Alta de proveedor — Administrador o Encargado (ver isEncargadoOrAdmin() en
+ * firestore.rules). El promedio/conteo nace en 0, igual que FirebaseProviderRepository.kt;
+ * los recalcula una Cloud Function al llegar la primera reseña. */
+export async function createProvider(name: string, category: string, phone: string) {
+  const ref = doc(collection(db, "providers"));
+  await setDoc(ref, { name, category, phone, averageRating: 0, ratingCount: 0 });
+}

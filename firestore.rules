@@ -75,12 +75,14 @@ service cloud.firestore {
         allow update, delete: if isEncargadoOrAdmin() && belongsToBuilding(buildingId);
       }
 
-      // HU-02: sólo el Administrador crea votaciones, y sólo con 2+ opciones.
+      // HU-02: el Administrador o Encargado crean votaciones (paridad nueva pedida para
+      // el panel de seguimiento de la web — ver VotacionesPage.tsx), y sólo con 2+
+      // opciones.
       match /votes/{voteId} {
         allow read: if belongsToBuilding(buildingId);
-        allow create: if isAdmin() && belongsToBuilding(buildingId) &&
+        allow create: if isEncargadoOrAdmin() && belongsToBuilding(buildingId) &&
           request.resource.data.options.size() >= 2;
-        allow update: if isAdmin() && belongsToBuilding(buildingId);
+        allow update: if isEncargadoOrAdmin() && belongsToBuilding(buildingId);
 
         // Un voto por usuario: el id del documento es su propio uid, así Firestore
         // rechaza un segundo intento de "create" sobre el mismo documento.
@@ -91,12 +93,13 @@ service cloud.firestore {
         }
       }
 
-      // HU-05: toda publicación nace PENDIENTE; sólo el Administrador puede aprobarla
-      // (moderación previa) o borrarla.
+      // HU-05: toda publicación nace PENDIENTE; el Administrador o Encargado puede
+      // aprobarla (moderación previa) o borrarla — paridad nueva pedida para que el
+      // Encargado también modere el muro desde la web (ver ModeracionMuroPage.tsx).
       match /posts/{postId} {
         allow read: if belongsToBuilding(buildingId);
         allow create: if belongsToBuilding(buildingId) && request.resource.data.status == "PENDIENTE";
-        allow update, delete: if isAdmin() && belongsToBuilding(buildingId);
+        allow update, delete: if isEncargadoOrAdmin() && belongsToBuilding(buildingId);
       }
 
       match /reservations/{reservationId} {
@@ -194,10 +197,12 @@ service cloud.firestore {
       }
     }
 
-    // Directorio global de proveedores (HU-08): sólo el Administrador da de alta/edita/borra.
+    // Directorio global de proveedores (HU-08): Administrador o Encargado da de
+    // alta/edita/borra (paridad nueva pedida para que el Encargado cargue proveedores
+    // desde la web — ver ProveedoresAdminPage.tsx).
     match /providers/{providerId} {
       allow read: if isSignedIn();
-      allow write: if isAdmin();
+      allow write: if isEncargadoOrAdmin();
 
       match /reviews/{reviewId} {
         allow read: if isSignedIn();

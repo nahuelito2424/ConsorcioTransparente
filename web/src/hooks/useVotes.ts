@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
-import { collection, doc, getDoc, getDocs, onSnapshot, orderBy, query, setDoc } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+} from "firebase/firestore";
 import { db } from "../firebase";
 import type { VoteResponse, VoteTopic } from "../types";
 
@@ -67,4 +77,37 @@ export async function getResultCounts(buildingId: string, voteId: string, option
 export async function submitVote(buildingId: string, vote: VoteTopic, uid: string, optionIndex: number) {
   if (isVoteClosed(vote)) throw new Error("Esta votación ya cerró.");
   await setDoc(doc(db, "buildings", buildingId, "votes", vote.id, "responses", uid), { uid, optionIndex });
+}
+
+/** Uids de quienes ya votaron — para el panel de seguimiento del Administrador/Encargado
+ * (VotacionesPage.tsx: "quién falta votar" cruzando esto con useBuildingResidents). */
+export async function getResponseUids(buildingId: string, voteId: string): Promise<string[]> {
+  const snap = await getDocs(collection(db, "buildings", buildingId, "votes", voteId, "responses"));
+  return snap.docs.map((d) => d.id);
+}
+
+// Misma lógica que FirebaseVoteRepository.createVote (Android, CreateVoteActivity):
+// el rol que puede crear ahora es isEncargadoOrAdmin() también en la web (ver
+// firestore.rules) — antes esta pantalla no existía en la web, sólo en Android.
+export async function createVote(
+  buildingId: string,
+  title: string,
+  description: string,
+  options: string[],
+  closesAt: Date | null,
+  createdByUid: string
+) {
+  if (options.filter((o) => o.trim().length > 0).length < 2) {
+    throw new Error("Una votación necesita al menos 2 opciones.");
+  }
+  const ref = doc(collection(db, "buildings", buildingId, "votes"));
+  await setDoc(ref, {
+    title,
+    description,
+    options: options.filter((o) => o.trim().length > 0),
+    closesAt,
+    isClosed: false,
+    createdByUid,
+    createdAt: serverTimestamp(),
+  });
 }

@@ -82,21 +82,50 @@ Dos detalles a tener en cuenta al tocar código relacionado:
 
 `web/` — React 19 + TypeScript + Vite + Tailwind CSS v4 (sin librería de componentes:
 estaban haciendo que todo este tipo de producto se vea igual), `react-router-dom`,
-Firebase JS SDK contra el **mismo proyecto de Firebase** que la app Android. Los tres
-roles de Android pueden loguearse (`src/auth/useAuth.ts`); qué pantallas ve cada uno lo
-decide el ruteo (`src/App.tsx`, `src/auth/RequireRole.tsx`, `src/auth/homeForRole.ts`),
-no el login. Administrador y Encargado comparten el mismo panel con paridad total de
-permisos (ver `isEncargadoOrAdmin()` en `firestore.rules`, igual que en Android):
-liquidación automática de expensas por alícuota (`buildings/{id}/units`), reemplazando
-la carga manual de `VecinosActivity` — al emitir, escribe `users/{uid}.expensesAmount`,
-el mismo campo que ya lee todo el flujo de pagos de Android. El Inquilino tiene su
-propio set de pantallas con paridad de funciones con la app: Mis facturas (pagar y ver
-historial), Votar, Muro, Reclamar un problema (tickets), Reservar espacios, Proveedores,
-Protocolos de emergencia y Rendición de cuentas (esta última visible para los tres
-roles, no sólo Inquilino — ver `src/pages/RendicionPage.tsx`). Cada pantalla nueva se
-construye leyendo el repositorio Kotlin equivalente (`data/repository/Firebase*.kt`) y
-replicando su misma colección/forma de documento/ruta de Storage, para que los dos
-clientes cumplan las mismas `firestore.rules`/`storage.rules`.
+Firebase JS SDK contra el **mismo proyecto de Firebase** que la app Android. Dirección
+visual: **"Bento Grid"** (tarjetas modulares redondeadas, paleta navy/pastel — ver
+`src/styles/index.css` y los componentes compartidos `Card`/`Button`/`KpiCard`/
+`StatusStamp`/`PageHeader`/`EmptyState`/`icons.tsx`), la misma que usa la app Android
+(`app/src/main/res/values/themes.xml`) y la que reemplazó a la dirección anterior
+("libro contable", ver `docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`,
+hoy sólo histórico). Cualquier pantalla nueva se construye con esos componentes
+compartidos, no con clases de Tailwind repetidas a mano.
+
+Sin sesión iniciada, `/` muestra una landing pública (`src/pages/LandingPage.tsx`: logo,
+vista previa de cada función, botones a `/login` y `/registro`) en vez de mandar directo
+al login — ver `RootRoute` en `src/App.tsx`. `/registro` (`src/auth/RegisterPage.tsx`) da
+de alta inquilinos nuevos con un código de edificio opcional, misma lógica que
+`RegisterViewModel`/`FirebaseAuthRepository.register` de Android (rol siempre
+INQUILINO, sin edificio válido el perfil queda sin `buildingId` hasta que alguien se lo
+asigne — mismo mensaje que ya mostraba `RequireRole.tsx`).
+
+Los tres roles de Android pueden loguearse (`src/auth/useAuth.ts`); qué pantallas ve
+cada uno lo decide el ruteo (`src/App.tsx`, `src/auth/RequireRole.tsx`,
+`src/auth/homeForRole.ts`), no el login. Administrador y Encargado comparten el mismo
+panel con paridad total de permisos (ver `isEncargadoOrAdmin()` en `firestore.rules`,
+igual que en Android — esta función ahora también cubre `votes`, `posts` y `providers`,
+antes sólo `isAdmin()`): liquidación automática de expensas por alícuota
+(`buildings/{id}/units`), reemplazando la carga manual de `VecinosActivity` — al emitir,
+escribe `users/{uid}.expensesAmount`, el mismo campo que ya lee todo el flujo de pagos
+de Android; seguimiento de votaciones (`src/pages/VotacionesPage.tsx`: progreso,
+quién falta votar, creación de convocatorias con 2+ opciones y fecha de cierre
+opcional); moderación del muro (`src/pages/ModeracionMuroPage.tsx`: aprobar/rechazar
+publicaciones, antes sólo disponible en Android); derivación de reclamos
+(`src/pages/TicketsAdminPage.tsx`: cada ticket se deriva a un proveedor del directorio
+o queda con Encargado/Administración — campo nuevo `Ticket.routing`, sin equivalente en
+Android todavía, no reemplaza el flujo de presupuesto/pago existente); y alta de
+proveedores (`src/pages/ProveedoresAdminPage.tsx`, antes sólo editable desde Android y
+sólo por Administrador). `/muro`, `/tickets` y `/proveedores` muestran una pantalla u
+otra según el rol en la misma ruta (ver `MuroRoute`/`TicketsRoute`/`ProveedoresRoute` en
+`App.tsx`), mismo criterio que ya usaba `Home()` para `/`.
+
+El Inquilino tiene su propio set de pantallas con paridad de funciones con la app: Mis
+facturas (pagar y ver historial), Votar, Muro, Reclamar un problema (tickets), Reservar
+espacios, Proveedores, Protocolos de emergencia y Rendición de cuentas (esta última
+visible para los tres roles, no sólo Inquilino — ver `src/pages/RendicionPage.tsx`).
+Cada pantalla nueva se construye leyendo el repositorio Kotlin equivalente
+(`data/repository/Firebase*.kt`) y replicando su misma colección/forma de documento/ruta
+de Storage, para que los dos clientes cumplan las mismas `firestore.rules`/`storage.rules`.
 Detalle de la v1 de liquidación: `docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`.
 
 Para desarrollar sin un proyecto de Firebase real: Firebase Local Emulator Suite

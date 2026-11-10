@@ -16,3 +16,9 @@ node_modules/
 # Workspaces de superpowers (planes SDD, mockups del companion visual) — scratch local,
 # no forma parte del repo.
 .superpowers/
+
+# Logs del Firebase Local Emulator Suite (se regeneran cada vez que se corre
+# `firebase emulators:start`/`emulators:exec` — ver web/README.md).
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

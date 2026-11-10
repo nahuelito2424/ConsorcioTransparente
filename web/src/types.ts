@@ -128,6 +128,12 @@ export interface Reservation {
 
 export type TicketStatus = "REPORTADO" | "EN_PRESUPUESTO" | "A_COBRAR" | "RESUELTO";
 
+/** A quién deriva el Encargado/Administrador un reclamo recién reportado — nuevo campo
+ * sólo de la web (sin equivalente en Android todavía): o se lo pasa a un proveedor del
+ * directorio (`routedProviderId`/`routedProviderName`), o lo resuelve el propio
+ * Encargado/Administración. `null` = todavía sin derivar. */
+export type TicketRouting = "PROVEEDOR" | "ENCARGADO" | null;
+
 /** buildings/{buildingId}/tickets/{ticketId} — espejo de Ticket.kt (Android, HU-10). */
 export interface Ticket {
   id: string;
@@ -141,6 +147,9 @@ export interface Ticket {
   mercadoPagoPaymentId: string;
   reportedByUid: string;
   assignedToUid: string;
+  routing: TicketRouting;
+  routedProviderId: string;
+  routedProviderName: string;
   createdAt: Date | null;
 }
 

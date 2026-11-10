@@ -30,6 +30,7 @@ había quedado explícitamente fuera de alcance hasta terminar las 10 HU.
 |---|---|---|
 | v1 — Liquidación de expensas por alícuota | ✅ Implementada | `/`, `/unidades`, `/gastos`, `/liquidacion` |
 | v2 — Paridad Encargado/Inquilino | ✅ Implementada | Encargado: mismo panel que Admin. Inquilino: `/facturas`, `/votar`, `/muro`, `/tickets`, `/reservas`, `/proveedores`, `/protocolos`, `/rendicion` |
+| v3 — Rediseño "Bento Grid" + panel de gestión Encargado/Admin | ✅ Implementada | Landing (`/`) y `/registro` públicos; `/votaciones`, `/muro` (moderación), `/tickets` (derivación), `/proveedores` (alta) para Encargado/Admin |
 
 Detalle completo de v1 en
 [`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](./superpowers/specs/2026-10-23-web-admin-liquidacion-design.md)
@@ -37,10 +38,15 @@ y la sección 8 de [`arquitectura.md`](./arquitectura.md#8-web-web).
 El pago de tickets por Mercado Pago (`/tickets`, el mismo callable
 `createTicketMercadoPagoPreference` que ya usaba Android) se agregó después de la v2,
 cerrando el único hueco que había quedado marcado como "deferido" en la revisión final
-de esa feature. Deliberadamente fuera de ambas versiones: gestión de alquiler desde la
-web, aprobar/rechazar comprobantes de pago desde la web (sigue siendo sólo Android),
-exportar a PDF/Excel, moderación de Muro/alta de proveedores desde la web (sigue
-siendo sólo Android).
+de esa feature. La v3 (rediseño visual "Bento Grid", igual criterio que la app Android,
+más el panel de gestión de Encargado/Admin) agregó moderación de Muro y alta de
+proveedores desde la web — dejaban de ser "sólo Android" — y un panel de seguimiento de
+votaciones (progreso, quién falta votar, creación) y de derivación de reclamos
+(proveedor vs. Encargado/Administración) que no existían en ningún cliente. Sigue
+deliberadamente fuera de alcance: gestión de alquiler desde la web, aprobar/rechazar
+comprobantes de pago desde la web (sigue siendo sólo Android), exportar a PDF/Excel, y
+el flujo completo de presupuesto/comprobante de un ticket (la derivación nueva decide
+quién se hace cargo, no reemplaza ese flujo).
 
 ## Próximos pasos (orden sugerido)
 
