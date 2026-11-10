@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../../auth/useAuth";
 import { useMyTickets } from "../../hooks/useTickets";
+import { useProviders } from "../../hooks/useProviders";
+import { ticketCategoryOptions } from "../../lib/categories";
 import { Select } from "../../components/Select";
 import { Dropzone } from "../../components/Dropzone";
 import { Card } from "../../components/Card";
@@ -11,8 +13,6 @@ import { IconTicket } from "../../components/icons";
 import type { Ticket, TicketStatus } from "../../types";
 
 const currency = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
-const categories = ["Plomería", "Electricidad", "Gas", "Albañilería", "Otro"];
-const categoryOptions = categories.map((c) => ({ value: c, label: c }));
 
 const statusBadge: Record<TicketStatus, string> = {
   REPORTADO: "Reportado",
@@ -104,7 +104,12 @@ function TicketCard({
         <TicketStatusPill status={ticket.status} />
       </div>
       <p className="text-sm text-text-primary mb-2">{ticket.description}</p>
-      <p className="text-xs text-text-secondary mb-3">{statusLabel[ticket.status]}</p>
+      <p className="text-xs text-text-secondary mb-1">{statusLabel[ticket.status]}</p>
+      <p className="text-xs text-text-secondary mb-3">
+        {ticket.routing === "PROVEEDOR"
+          ? `Derivado a ${ticket.routedProviderName || "un proveedor"}`
+          : "Lo ve Administración"}
+      </p>
 
       {ticket.budgetAmount > 0 && (
         <p className="text-sm text-text-primary mb-2">Presupuesto: {currency.format(ticket.budgetAmount)}</p>
@@ -146,24 +151,47 @@ export function TicketsPage() {
     buildingId,
     user?.uid ?? ""
   );
+  const { providers } = useProviders();
 
   const [showForm, setShowForm] = useState(false);
   const [category, setCategory] = useState("Otro");
   const [description, setDescription] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
+  // A quién le corresponde el reclamo lo decide el propio Inquilino al reportar, no
+  // el Administrador después (ver firestore.rules y useTickets.ts) — por defecto
+  // "ADMINISTRACION" porque la mayoría de los edificios no tiene un proveedor fijo
+  // para cada categoría.
+  const [routing, setRouting] = useState<"ADMINISTRACION" | "PROVEEDOR">("ADMINISTRACION");
+  const [providerId, setProviderId] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const matchingProviders = providers.filter((p) => p.category === category);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!description.trim() || !user) return;
+    const provider = matchingProviders.find((p) => p.id === providerId);
+    if (routing === "PROVEEDOR" && !provider) {
+      setError("Elegí un proveedor de la lista, o dejalo para Administración.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
-      await createTicket(category, description.trim(), user.uid, photo);
+      await createTicket(
+        category,
+        description.trim(),
+        user.uid,
+        photo,
+        routing,
+        provider ? { id: provider.id, name: provider.name } : undefined
+      );
       setCategory("Otro");
       setDescription("");
       setPhoto(null);
+      setRouting("ADMINISTRACION");
+      setProviderId("");
       setShowForm(false);
     } catch {
       setError("No se pudo reportar el problema. Probá de nuevo.");
@@ -191,7 +219,60 @@ export function TicketsPage() {
               Categoría
             </label>
             <div className="mb-3">
-              <Select id="ticket-categoria" value={category} onChange={setCategory} options={categoryOptions} className="w-full" />
+              <Select
+                id="ticket-categoria"
+                value={category}
+                onChange={(v) => {
+                  setCategory(v);
+                  setProviderId("");
+                }}
+                options={ticketCategoryOptions}
+                className="w-full"
+              />
+            </div>
+
+            <label className="block text-xs uppercase tracking-wide text-text-secondary mb-1">
+              ¿Quién lo resuelve?
+            </label>
+            <div className="flex flex-col gap-2 mb-3">
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input
+                  type="radio"
+                  name="ticket-routing"
+                  checked={routing === "ADMINISTRACION"}
+                  onChange={() => {
+                    setRouting("ADMINISTRACION");
+                    setProviderId("");
+                  }}
+                  className="accent-navy"
+                />
+                Lo ve Administración
+              </label>
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input
+                  type="radio"
+                  name="ticket-routing"
+                  checked={routing === "PROVEEDOR"}
+                  onChange={() => setRouting("PROVEEDOR")}
+                  disabled={matchingProviders.length === 0}
+                  className="accent-navy"
+                />
+                Un proveedor de {category} ya registrado
+                {matchingProviders.length === 0 && (
+                  <span className="text-text-secondary"> (no hay ninguno todavía)</span>
+                )}
+              </label>
+              {routing === "PROVEEDOR" && matchingProviders.length > 0 && (
+                <div className="pl-6">
+                  <Select
+                    value={providerId}
+                    onChange={setProviderId}
+                    options={matchingProviders.map((p) => ({ value: p.id, label: p.name }))}
+                    placeholder="Elegir proveedor…"
+                    className="w-full"
+                  />
+                </div>
+              )}
             </div>
 
             <label htmlFor="ticket-descripcion" className="block text-xs uppercase tracking-wide text-text-secondary mb-1">

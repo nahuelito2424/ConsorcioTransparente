@@ -29,7 +29,6 @@ async function seed() {
   const buildingId = "building-demo";
 
   const adminUid = await createAuthUser("admin@test.com", "test1234");
-  const encargadoUid = await createAuthUser("encargado@test.com", "test1234");
   const tenant1Uid = await createAuthUser("inquilino1@test.com", "test1234");
   const tenant2Uid = await createAuthUser("inquilino2@test.com", "test1234");
   const tenant3Uid = await createAuthUser("inquilino3@test.com", "test1234");
@@ -39,18 +38,6 @@ async function seed() {
     fullName: "Marta Gómez (Admin)",
     email: "admin@test.com",
     role: "ADMINISTRADOR",
-    buildingId,
-    unitId: "",
-    phone: "",
-    rentAmount: 0,
-    expensesAmount: 0,
-  });
-
-  await db.doc(`users/${encargadoUid}`).set({
-    uid: encargadoUid,
-    fullName: "Carlos Encargado",
-    email: "encargado@test.com",
-    role: "ENCARGADO",
     buildingId,
     unitId: "",
     phone: "",
@@ -196,10 +183,45 @@ async function seed() {
     ratingCount: 2,
   });
 
+  // Un ticket ya derivado a ese mismo proveedor (ver TicketsPage.tsx: el Inquilino
+  // elige esto al reportar) y otro que quedó para Administración, para probar
+  // TicketsAdminPage.tsx de punta a punta sin tener que reportar uno a mano primero.
+  await db.doc(`buildings/${buildingId}/tickets/ticket-perdida-agua`).set({
+    category: "Plomería",
+    description: "Pérdida de agua en el baño de la unidad 4B.",
+    photoUrl: "",
+    status: "REPORTADO",
+    budgetAmount: 0,
+    purchaseReceiptUrl: "",
+    paymentReceiptUrl: "",
+    mercadoPagoPaymentId: "",
+    reportedByUid: tenant1Uid,
+    assignedToUid: "",
+    routing: "PROVEEDOR",
+    routedProviderId: "provider-plomero",
+    routedProviderName: "Plomería Rodríguez",
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  await db.doc(`buildings/${buildingId}/tickets/ticket-luz-palier`).set({
+    category: "Electricidad",
+    description: "La luz del palier del 3er piso parpadea.",
+    photoUrl: "",
+    status: "REPORTADO",
+    budgetAmount: 0,
+    purchaseReceiptUrl: "",
+    paymentReceiptUrl: "",
+    mercadoPagoPaymentId: "",
+    reportedByUid: tenant2Uid,
+    assignedToUid: "",
+    routing: "ADMINISTRACION",
+    routedProviderId: "",
+    routedProviderName: "",
+    createdAt: FieldValue.serverTimestamp(),
+  });
+
   console.log("Semilla cargada:");
   console.log(`  Edificio: ${buildingId}`);
   console.log(`  Admin: admin@test.com / test1234`);
-  console.log(`  Encargado: encargado@test.com / test1234 (misma paridad que el Admin en la web)`);
   console.log(`  Inquilinos: inquilino1@test.com (expensas $25.000, con pago PAGADO el mes pasado), inquilino2@test.com, inquilino3@test.com / test1234`);
   console.log(`  Unidades: 4B (alícuota 50%, con inquilino), 7C (alícuota 30%, sin inquilino)`);
   console.log(`  Gastos: 1 VERIFICADO ($50.000), 1 BLOQUEADO ($12.000)`);

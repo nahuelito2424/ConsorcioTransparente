@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "../firebase";
 import type { Expense, ExpenseCategory } from "../types";
@@ -11,6 +11,14 @@ interface CreateExpenseParams {
   amount: number;
   createdByUid: string;
   file: File | null;
+}
+
+interface UpdateExpenseParams {
+  description: string;
+  category: ExpenseCategory;
+  providerName: string;
+  amount: number;
+  file: File | null; // sólo si se quiere reemplazar/agregar el comprobante
 }
 
 /**
@@ -72,5 +80,30 @@ export function useExpenses(buildingId: string) {
     });
   }
 
-  return { expenses, loading, error, createExpense };
+  // Editar un gasto ya publicado (por si se cargó con un error) — si se adjunta un
+  // comprobante nuevo, el gasto pasa a VERIFICADO aunque antes estuviera BLOQUEADO
+  // (misma regla que createExpense: sólo VERIFICADO si hay receiptUrl).
+  async function updateExpense(expenseId: string, params: UpdateExpenseParams, currentReceiptUrl: string) {
+    let receiptUrl = currentReceiptUrl;
+    if (params.file) {
+      const fileName = `receipts/${buildingId}/${crypto.randomUUID()}.jpg`;
+      const storageRef = ref(storage, fileName);
+      await uploadBytes(storageRef, params.file);
+      receiptUrl = await getDownloadURL(storageRef);
+    }
+    await updateDoc(doc(db, "buildings", buildingId, "expenses", expenseId), {
+      description: params.description,
+      category: params.category,
+      providerName: params.providerName,
+      amount: params.amount,
+      receiptUrl,
+      status: receiptUrl ? "VERIFICADO" : "BLOQUEADO",
+    });
+  }
+
+  async function deleteExpense(expenseId: string) {
+    await deleteDoc(doc(db, "buildings", buildingId, "expenses", expenseId));
+  }
+
+  return { expenses, loading, error, createExpense, updateExpense, deleteExpense };
 }

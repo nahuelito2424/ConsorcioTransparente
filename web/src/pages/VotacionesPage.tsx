@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/useAuth";
 import { useBuildingResidents } from "../hooks/useBuildingResidents";
-import { createVote, getResponseUids, isVoteClosed, useVotes } from "../hooks/useVotes";
+import { createVote, deleteVote, getResponseUids, isVoteClosed, updateVote, useVotes } from "../hooks/useVotes";
 import type { VoteTopic } from "../types";
 import { Card } from "../components/Card";
 import { Button } from "../components/Button";
@@ -12,119 +12,30 @@ import { IconVote, IconCheck } from "../components/icons";
 const MAX_OPTIONS = 6;
 const dateTime = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" });
 
-/**
- * Panel de seguimiento de votaciones para Administrador/Encargado — no existía en la
- * web (sólo CreateVoteActivity.kt en Android, y sin panel de progreso en ninguno de
- * los dos clientes). Mismo criterio de creación que Android (2+ opciones, fecha de
- * cierre opcional); el progreso (quién votó, quién falta) es una vista nueva, sólo web.
- */
-function VoteProgress({ vote, buildingId, residentUids, residentName }: {
-  vote: VoteTopic;
-  buildingId: string;
-  residentUids: string[];
-  residentName: (uid: string) => string;
-}) {
-  const [votedUids, setVotedUids] = useState<string[] | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  async function load() {
-    setLoading(true);
-    const uids = await getResponseUids(buildingId, vote.id);
-    setVotedUids(uids);
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [buildingId, vote.id]);
-
-  const closed = isVoteClosed(vote);
-  const votedSet = new Set(votedUids ?? []);
-  const missing = residentUids.filter((uid) => !votedSet.has(uid));
-  const total = residentUids.length;
-  const pct = total > 0 && votedUids ? Math.round((votedUids.length / total) * 100) : 0;
-
-  return (
-    <Card className="p-5">
-      <div className="flex items-start justify-between gap-3 mb-1">
-        <div>
-          <h3 className="font-serif font-bold text-text-primary">{vote.title}</h3>
-          {vote.description && <p className="text-sm text-text-secondary mt-0.5">{vote.description}</p>}
-        </div>
-        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-tag-purple-bg text-tag-purple-fg shrink-0">
-          {closed ? "Cerrada" : "Abierta"}
-        </span>
-      </div>
-      <p className="text-xs text-text-secondary mb-3">
-        {vote.closesAt ? `Cierra ${dateTime.format(vote.closesAt)}` : "Sin fecha de cierre"}
-      </p>
-
-      {loading ? (
-        <p className="text-sm text-text-secondary">Cargando progreso…</p>
-      ) : (
-        <>
-          <div className="flex items-center justify-between text-sm mb-1">
-            <span className="text-text-primary font-medium">
-              {votedUids?.length ?? 0} de {total} votaron
-            </span>
-            <span className="text-text-secondary">{pct}%</span>
-          </div>
-          <div className="h-2 rounded-full bg-background overflow-hidden mb-3">
-            <div className="h-full rounded-full bg-tag-purple-fg transition-all" style={{ width: `${pct}%` }} />
-          </div>
-
-          {missing.length > 0 ? (
-            <details className="text-sm">
-              <summary className="cursor-pointer text-navy font-medium">
-                Falta votar ({missing.length})
-              </summary>
-              <ul className="mt-2 flex flex-wrap gap-1.5">
-                {missing.map((uid) => (
-                  <li key={uid} className="px-2 py-0.5 rounded-full bg-tag-yellow-bg text-tag-yellow-fg text-xs">
-                    {residentName(uid)}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : (
-            <p className="text-sm text-tag-green-fg flex items-center gap-1.5">
-              <IconCheck width={16} height={16} /> Todos los vecinos con unidad asignada ya votaron.
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={load}
-            className="text-xs text-text-secondary hover:text-navy underline mt-3"
-          >
-            Actualizar
-          </button>
-        </>
-      )}
-    </Card>
-  );
+function toDateInputValue(d: Date | null): string {
+  if (!d) return "";
+  return d.toISOString().slice(0, 10);
 }
 
-function CreateVoteForm({ buildingId, createdByUid, onCreated }: {
-  buildingId: string;
-  createdByUid: string;
-  onCreated: () => void;
+/** Formulario de tema/descripción/opciones/fecha de cierre — compartido entre crear
+ * una votación nueva y editar una existente (mismos campos en los dos casos). */
+function VoteFormCard({
+  initial,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  initial: { title: string; description: string; options: string[]; closesAt: Date | null };
+  submitLabel: string;
+  onSubmit: (data: { title: string; description: string; options: string[]; closesAt: Date | null }) => Promise<void>;
+  onCancel: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [options, setOptions] = useState<string[]>(["", ""]);
-  const [closesAt, setClosesAt] = useState("");
+  const [title, setTitle] = useState(initial.title);
+  const [description, setDescription] = useState(initial.description);
+  const [options, setOptions] = useState<string[]>(initial.options.length >= 2 ? initial.options : ["", ""]);
+  const [closesAt, setClosesAt] = useState(toDateInputValue(initial.closesAt));
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-
-  function reset() {
-    setTitle("");
-    setDescription("");
-    setOptions(["", ""]);
-    setClosesAt("");
-    setError(null);
-  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -136,29 +47,16 @@ function CreateVoteForm({ buildingId, createdByUid, onCreated }: {
     setSubmitting(true);
     try {
       const deadline = closesAt ? new Date(`${closesAt}T23:59:59`) : null;
-      await createVote(buildingId, title.trim(), description.trim(), options, deadline, createdByUid);
-      reset();
-      setOpen(false);
-      onCreated();
+      await onSubmit({ title: title.trim(), description: description.trim(), options, closesAt: deadline });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo crear la votación.");
+      setError(err instanceof Error ? err.message : "No se pudo guardar la votación.");
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (!open) {
-    return (
-      <Button variant="primary" onClick={() => setOpen(true)}>
-        + Nueva votación
-      </Button>
-    );
-  }
-
   return (
     <Card as="form" onSubmit={handleSubmit} className="p-6 max-w-lg">
-      <h3 className="font-serif font-bold text-text-primary mb-4">Nueva votación</h3>
-
       <label htmlFor="vote-title" className="block text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">
         Tema a tratar
       </label>
@@ -229,19 +127,150 @@ function CreateVoteForm({ buildingId, createdByUid, onCreated }: {
 
       <div className="flex gap-2">
         <Button type="submit" variant="primary" disabled={submitting}>
-          {submitting ? "Creando…" : "Crear votación"}
+          {submitting ? "Guardando…" : submitLabel}
         </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => {
-            reset();
-            setOpen(false);
-          }}
-        >
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
       </div>
+    </Card>
+  );
+}
+
+/**
+ * Panel de seguimiento de votaciones para Administrador — no existía en la web (sólo
+ * CreateVoteActivity.kt en Android, y sin panel de progreso, edición ni borrado en
+ * ninguno de los dos clientes). El progreso (quién votó, quién falta) es una vista
+ * nueva, sólo web.
+ */
+function VoteCard({ vote, buildingId, residentUids, residentName }: {
+  vote: VoteTopic;
+  buildingId: string;
+  residentUids: string[];
+  residentName: (uid: string) => string;
+}) {
+  const [votedUids, setVotedUids] = useState<string[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function load() {
+    setLoading(true);
+    const uids = await getResponseUids(buildingId, vote.id);
+    setVotedUids(uids);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildingId, vote.id]);
+
+  async function handleDelete() {
+    setDeleteError(null);
+    try {
+      await deleteVote(buildingId, vote.id);
+    } catch {
+      setDeleteError("No se pudo borrar la votación. Probá de nuevo.");
+      setConfirmingDelete(false);
+    }
+  }
+
+  if (editing) {
+    return (
+      <VoteFormCard
+        initial={{ title: vote.title, description: vote.description, options: vote.options, closesAt: vote.closesAt }}
+        submitLabel="Guardar cambios"
+        onCancel={() => setEditing(false)}
+        onSubmit={async (data) => {
+          await updateVote(buildingId, vote.id, data.title, data.description, data.options, data.closesAt);
+          setEditing(false);
+        }}
+      />
+    );
+  }
+
+  const closed = isVoteClosed(vote);
+  const votedSet = new Set(votedUids ?? []);
+  const missing = residentUids.filter((uid) => !votedSet.has(uid));
+  const total = residentUids.length;
+  const pct = total > 0 && votedUids ? Math.round((votedUids.length / total) * 100) : 0;
+
+  return (
+    <Card className="p-5">
+      <div className="flex items-start justify-between gap-3 mb-1">
+        <div>
+          <h3 className="font-serif font-bold text-text-primary">{vote.title}</h3>
+          {vote.description && <p className="text-sm text-text-secondary mt-0.5">{vote.description}</p>}
+        </div>
+        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-tag-purple-bg text-tag-purple-fg shrink-0">
+          {closed ? "Cerrada" : "Abierta"}
+        </span>
+      </div>
+      <p className="text-xs text-text-secondary mb-3">
+        {vote.closesAt ? `Cierra ${dateTime.format(vote.closesAt)}` : "Sin fecha de cierre"}
+      </p>
+
+      {loading ? (
+        <p className="text-sm text-text-secondary">Cargando progreso…</p>
+      ) : (
+        <>
+          <div className="flex items-center justify-between text-sm mb-1">
+            <span className="text-text-primary font-medium">
+              {votedUids?.length ?? 0} de {total} votaron
+            </span>
+            <span className="text-text-secondary">{pct}%</span>
+          </div>
+          <div className="h-2 rounded-full bg-background overflow-hidden mb-3">
+            <div className="h-full rounded-full bg-tag-purple-fg transition-all" style={{ width: `${pct}%` }} />
+          </div>
+
+          {missing.length > 0 ? (
+            <details className="text-sm mb-3">
+              <summary className="cursor-pointer text-navy font-medium">
+                Falta votar ({missing.length})
+              </summary>
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {missing.map((uid) => (
+                  <li key={uid} className="px-2 py-0.5 rounded-full bg-tag-yellow-bg text-tag-yellow-fg text-xs">
+                    {residentName(uid)}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : (
+            <p className="text-sm text-tag-green-fg flex items-center gap-1.5 mb-3">
+              <IconCheck width={16} height={16} /> Todos los vecinos con unidad asignada ya votaron.
+            </p>
+          )}
+        </>
+      )}
+
+      {deleteError && <p className="text-tag-red-fg text-xs mb-2">{deleteError}</p>}
+      {confirmingDelete ? (
+        <p className="text-sm">
+          ¿Seguro?{" "}
+          <button onClick={handleDelete} className="text-tag-red-fg font-semibold underline">
+            Sí, borrar
+          </button>{" "}
+          <button onClick={() => setConfirmingDelete(false)} className="text-text-secondary underline">
+            Cancelar
+          </button>
+        </p>
+      ) : (
+        <div className="flex items-center gap-3 text-sm">
+          <button type="button" onClick={load} className="text-text-secondary hover:text-navy underline">
+            Actualizar
+          </button>
+          <button type="button" onClick={() => setEditing(true)} className="text-navy font-medium">
+            Editar
+          </button>
+          <button type="button" onClick={() => setConfirmingDelete(true)} className="text-tag-red-fg font-medium">
+            Borrar
+          </button>
+        </div>
+      )}
     </Card>
   );
 }
@@ -251,7 +280,7 @@ export function VotacionesPage() {
   const buildingId = user?.buildingId ?? "";
   const { votes, loading, error } = useVotes(buildingId);
   const residents = useBuildingResidents(buildingId);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [creating, setCreating] = useState(false);
 
   function residentName(uid: string) {
     return residents.find((r) => r.uid === uid)?.fullName ?? uid;
@@ -265,11 +294,21 @@ export function VotacionesPage() {
       />
 
       <div className="mb-6">
-        <CreateVoteForm
-          buildingId={buildingId}
-          createdByUid={user?.uid ?? ""}
-          onCreated={() => setRefreshKey((k) => k + 1)}
-        />
+        {creating ? (
+          <VoteFormCard
+            initial={{ title: "", description: "", options: ["", ""], closesAt: null }}
+            submitLabel="Crear votación"
+            onCancel={() => setCreating(false)}
+            onSubmit={async (data) => {
+              await createVote(buildingId, data.title, data.description, data.options, data.closesAt, user?.uid ?? "");
+              setCreating(false);
+            }}
+          />
+        ) : (
+          <Button variant="primary" onClick={() => setCreating(true)}>
+            + Nueva votación
+          </Button>
+        )}
       </div>
 
       {loading ? (
@@ -279,9 +318,9 @@ export function VotacionesPage() {
       ) : votes.length === 0 ? (
         <EmptyState icon={<IconVote />}>Todavía no hay votaciones creadas en este edificio.</EmptyState>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4" key={refreshKey}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {votes.map((vote) => (
-            <VoteProgress
+            <VoteCard
               key={vote.id}
               vote={vote}
               buildingId={buildingId}

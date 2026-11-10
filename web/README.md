@@ -1,14 +1,16 @@
 # Consorcio Transparente — Web
 
-Plataforma web para los tres roles de la app (Administrador, Encargado, Inquilino —
-ver `src/auth/useAuth.ts` y `src/auth/RequireRole.tsx`). Administrador y Encargado
-comparten el mismo panel: gestión de unidades (alícuota), carga de gastos del mes y
-liquidación automática de expensas (diseño completo en
-[`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](../docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md)).
-El Inquilino tiene su propio set de pantallas con paridad de funciones con la app:
-Mis facturas, Votar, Muro, Reclamar un problema (tickets, con pago manual o Mercado
-Pago), Reservar espacios, Proveedores, Protocolos de emergencia y Rendición de
-cuentas (visible para los tres roles).
+Plataforma web para los dos roles de la app (Administrador, Inquilino — ver
+`src/auth/useAuth.ts` y `src/auth/RequireRole.tsx`). El Administrador tiene su panel:
+gestión de unidades (alícuota), carga de gastos del mes, liquidación automática de
+expensas (diseño completo en
+[`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](../docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md)),
+seguimiento de votaciones, moderación del muro, reclamos derivados y alta de
+proveedores. El Inquilino tiene su propio set de pantallas con paridad de funciones
+con la app: Mis facturas, Votar, Muro, Reclamar un problema (tickets, con pago manual
+o Mercado Pago), Reservar espacios, Proveedores, Protocolos de emergencia y Rendición
+de cuentas (visible para los dos roles). Landing pública (`/`) y alta de cuenta
+(`/registro`) para inquilinos nuevos.
 
 Habla contra el **mismo proyecto de Firebase** que la app Android (Auth, Firestore,
 Storage, Cloud Functions) — no tiene backend propio.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -9,6 +10,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
 } from "firebase/firestore";
 import { db } from "../firebase";
 import type { VoteResponse, VoteTopic } from "../types";
@@ -79,16 +81,15 @@ export async function submitVote(buildingId: string, vote: VoteTopic, uid: strin
   await setDoc(doc(db, "buildings", buildingId, "votes", vote.id, "responses", uid), { uid, optionIndex });
 }
 
-/** Uids de quienes ya votaron — para el panel de seguimiento del Administrador/Encargado
+/** Uids de quienes ya votaron — para el panel de seguimiento del Administrador
  * (VotacionesPage.tsx: "quién falta votar" cruzando esto con useBuildingResidents). */
 export async function getResponseUids(buildingId: string, voteId: string): Promise<string[]> {
   const snap = await getDocs(collection(db, "buildings", buildingId, "votes", voteId, "responses"));
   return snap.docs.map((d) => d.id);
 }
 
-// Misma lógica que FirebaseVoteRepository.createVote (Android, CreateVoteActivity):
-// el rol que puede crear ahora es isEncargadoOrAdmin() también en la web (ver
-// firestore.rules) — antes esta pantalla no existía en la web, sólo en Android.
+// Misma lógica que FirebaseVoteRepository.createVote (Android, CreateVoteActivity) —
+// antes esta pantalla no existía en la web, sólo en Android.
 export async function createVote(
   buildingId: string,
   title: string,
@@ -110,4 +111,31 @@ export async function createVote(
     createdByUid,
     createdAt: serverTimestamp(),
   });
+}
+
+/** Editar tema/descripción/opciones/fecha de cierre de una votación ya creada —
+ * antes no se podía tocar una votación una vez creada en ningún cliente. No permite
+ * editar `isClosed` acá (eso lo decide el propio cierre automático por `closesAt`). */
+export async function updateVote(
+  buildingId: string,
+  voteId: string,
+  title: string,
+  description: string,
+  options: string[],
+  closesAt: Date | null
+) {
+  const cleanOptions = options.filter((o) => o.trim().length > 0);
+  if (cleanOptions.length < 2) {
+    throw new Error("Una votación necesita al menos 2 opciones.");
+  }
+  await updateDoc(doc(db, "buildings", buildingId, "votes", voteId), {
+    title,
+    description,
+    options: cleanOptions,
+    closesAt,
+  });
+}
+
+export async function deleteVote(buildingId: string, voteId: string) {
+  await deleteDoc(doc(db, "buildings", buildingId, "votes", voteId));
 }

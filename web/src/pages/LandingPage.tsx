@@ -131,8 +131,7 @@ const features = [
 ];
 
 const roles = [
-  { name: "Administrador", text: "Gestiona expensas, gastos y liquidaciones de todo el edificio." },
-  { name: "Encargado", text: "Misma visibilidad que el Administrador para el día a día del consorcio." },
+  { name: "Administrador", text: "Gestiona expensas, gastos, liquidaciones y el día a día del consorcio." },
   { name: "Inquilino", text: "Paga, vota, reclama y participa de la vida del edificio desde un solo lugar." },
 ];
 
@@ -206,9 +205,9 @@ export function LandingPage() {
 
       <section className="max-w-6xl mx-auto px-6 pb-20">
         <h2 className="font-serif text-2xl font-bold text-text-primary text-center mb-10">
-          Un mismo edificio, tres formas de verlo
+          Un mismo edificio, dos formas de verlo
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 max-w-2xl mx-auto gap-5">
           {roles.map((r) => (
             <Card key={r.name} tone="neutral" className="p-6 text-center">
               <h3 className="font-serif text-lg font-bold text-navy">{r.name}</h3>

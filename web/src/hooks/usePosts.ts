@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   collection,
+  deleteDoc,
   doc,
   onSnapshot,
   orderBy,
@@ -83,7 +84,7 @@ export function usePosts(buildingId: string) {
 }
 
 /** Todas las publicaciones del edificio, sin filtrar por status — para la cola de
- * moderación del Administrador/Encargado (ModeracionMuroPage.tsx). A diferencia de
+ * moderación del Administrador (ModeracionMuroPage.tsx). A diferencia de
  * usePosts(), no necesita el índice compuesto status+createdAt porque no filtra. */
 export function useAllPosts(buildingId: string) {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -122,4 +123,44 @@ export function useAllPosts(buildingId: string) {
 
 export async function setPostStatus(buildingId: string, postId: string, status: PostStatus) {
   await updateDoc(doc(db, "buildings", buildingId, "posts", postId), { status });
+}
+
+/** Las publicaciones propias del Inquilino, sin filtrar por status — para que pueda
+ * ver "tu publicación está pendiente/aprobada/rechazada" y editar o borrar la suya
+ * mientras siga PENDIENTE (ver firestore.rules). Sin orderBy para no necesitar un
+ * índice compuesto nuevo, igual truco que useMyTickets. */
+export function useMyPosts(buildingId: string, uid: string) {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!buildingId || !uid) return;
+    const q = query(collection(db, "buildings", buildingId, "posts"), where("authorUid", "==", uid));
+    const unsubscribe = onSnapshot(q, (snap) => {
+      const list = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          ...(data as Omit<Post, "id" | "createdAt">),
+          id: d.id,
+          createdAt: data.createdAt?.toDate() ?? null,
+        };
+      });
+      list.sort((a, b) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0));
+      setPosts(list);
+      setLoading(false);
+    });
+    return unsubscribe;
+  }, [buildingId, uid]);
+
+  return { posts, loading };
+}
+
+/** El propio autor edita su publicación mientras sigue PENDIENTE — firestore.rules
+ * rechaza el intento si ya fue aprobada o rechazada. */
+export async function updateOwnPost(buildingId: string, postId: string, title: string, body: string) {
+  await updateDoc(doc(db, "buildings", buildingId, "posts", postId), { title, body });
+}
+
+export async function deleteOwnPost(buildingId: string, postId: string) {
+  await deleteDoc(doc(db, "buildings", buildingId, "posts", postId));
 }

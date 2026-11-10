@@ -180,6 +180,12 @@ export function Select({
                 role="option"
                 aria-selected={option.value === value}
                 onMouseEnter={() => setHighlighted(index)}
+                // Sin esto, el mousedown sobre esta opción (un <div>, no focusable)
+                // le hace perder el foco al botón disparador antes de que llegue a
+                // correr este onClick — el onBlur del botón cierra la lista primero
+                // (ver más abajo) y la selección nunca pasa: el bug real detrás de
+                // "el desplegable no me deja elegir nada" en toda la web.
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   onChange(option.value);
                   setOpen(false);

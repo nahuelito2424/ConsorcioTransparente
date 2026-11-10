@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, writeBatch } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 
 // Verifica las reglas nuevas de buildings/{id}/units y buildings/{id}/liquidaciones
 // (ver docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md) contra el
@@ -36,7 +36,14 @@ beforeEach(async () => {
     const db = context.firestore();
     await setDoc(doc(db, "users/admin-a"), { role: "ADMINISTRADOR", buildingId: "building-a" });
     await setDoc(doc(db, "users/admin-b"), { role: "ADMINISTRADOR", buildingId: "building-b" });
-    await setDoc(doc(db, "users/encargado-a"), { role: "ENCARGADO", buildingId: "building-a" });
+    // "ENCARGADO" fue un rol real con paridad total de permisos con ADMINISTRADOR,
+    // eliminado del sistema (web y Android, ver CLAUDE.md) porque nunca hubo un
+    // permiso real que lo distinguiera. El tipo `Role` de la app ya no permite crear
+    // este literal, pero firestore.rules sólo compara strings — un documento viejo
+    // (o escrito a mano) con este valor tiene que quedar exactamente como un rol
+    // desconocido, sin ningún permiso especial. Este fixture existe sólo para esa
+    // prueba de regresión, no representa un rol soportado.
+    await setDoc(doc(db, "users/rol-legacy-encargado"), { role: "ENCARGADO", buildingId: "building-a" });
     await setDoc(doc(db, "users/inquilino-a"), {
       role: "INQUILINO",
       buildingId: "building-a",
@@ -63,12 +70,10 @@ describe("buildings/{buildingId}/units", () => {
     );
   });
 
-  // El Encargado tiene la misma paridad de escritura que el Administrador en la web,
-  // igual que ya tenía en Android (ver isEncargadoOrAdmin() para expenses/tickets).
-  test("un Encargado puede escribir units", async () => {
-    const encargadoA = testEnv.authenticatedContext("encargado-a");
-    await assertSucceeds(
-      setDoc(doc(encargadoA.firestore(), "buildings/building-a/units/u1"), {
+  test("un usuario con rol ENCARGADO (eliminado) no puede escribir units", async () => {
+    const legacy = testEnv.authenticatedContext("rol-legacy-encargado");
+    await assertFails(
+      setDoc(doc(legacy.firestore(), "buildings/building-a/units/u1"), {
         label: "4B",
         aliquot: 50,
         tenantUid: "",
@@ -124,19 +129,6 @@ describe("buildings/{buildingId}/liquidaciones", () => {
     );
   });
 
-  test("un Encargado puede emitir una liquidación", async () => {
-    const encargadoA = testEnv.authenticatedContext("encargado-a");
-    await assertSucceeds(
-      setDoc(doc(encargadoA.firestore(), "buildings/building-a/liquidaciones/2026-10"), {
-        period: "2026-10",
-        totalExpenses: 0,
-        breakdown: [],
-        unassignedUnits: [],
-        emittedByUid: "encargado-a",
-      })
-    );
-  });
-
   test("un Inquilino no puede emitir una liquidación", async () => {
     const inquilinoA = testEnv.authenticatedContext("inquilino-a");
     await assertFails(
@@ -158,16 +150,16 @@ describe("buildings/{buildingId}/liquidaciones", () => {
   // El batch real de emitirLiquidacion (useLiquidaciones.ts) escribe
   // users/{tenantUid}.expensesAmount además de liquidaciones/{period} — un test que
   // sólo cubre el segundo documento no prueba que emitir funcione de punta a punta.
-  test("el Encargado puede emitir una liquidación completa (batch: expensesAmount + liquidaciones)", async () => {
-    const encargadoA = testEnv.authenticatedContext("encargado-a");
-    const batch = writeBatch(encargadoA.firestore());
-    batch.update(doc(encargadoA.firestore(), "users/inquilino-a"), { expensesAmount: 12500 });
-    batch.set(doc(encargadoA.firestore(), "buildings/building-a/liquidaciones/2026-10"), {
+  test("el Administrador puede emitir una liquidación completa (batch: expensesAmount + liquidaciones)", async () => {
+    const adminA = testEnv.authenticatedContext("admin-a");
+    const batch = writeBatch(adminA.firestore());
+    batch.update(doc(adminA.firestore(), "users/inquilino-a"), { expensesAmount: 12500 });
+    batch.set(doc(adminA.firestore(), "buildings/building-a/liquidaciones/2026-10"), {
       period: "2026-10",
       totalExpenses: 12500,
       breakdown: [{ unitId: "u1", unitLabel: "4B", tenantUid: "inquilino-a", aliquot: 100, amount: 12500 }],
       unassignedUnits: [],
-      emittedByUid: "encargado-a",
+      emittedByUid: "admin-a",
     });
     await assertSucceeds(batch.commit());
   });
@@ -187,13 +179,9 @@ describe("buildings/{buildingId}/liquidaciones", () => {
 });
 
 describe("users/{uid} — lectura de otros perfiles", () => {
-  // Bug real encontrado al darle a Encargado paridad con Administrador en la web:
-  // Unidades/Liquidación resuelven nombres de inquilinos vía una query sobre toda la
-  // colección users (useBuildingResidents.ts), y la regla vieja sólo dejaba pasar al
-  // propio uid o a isAdmin() — un Encargado se quedaba sin poder leer la lista.
-  test("un Encargado puede leer el perfil de otro usuario", async () => {
-    const encargadoA = testEnv.authenticatedContext("encargado-a");
-    await assertSucceeds(getDoc(doc(encargadoA.firestore(), "users/inquilino-a")));
+  test("el Administrador del edificio puede leer el perfil de otro usuario", async () => {
+    const adminA = testEnv.authenticatedContext("admin-a");
+    await assertSucceeds(getDoc(doc(adminA.firestore(), "users/inquilino-a")));
   });
 
   test("un Inquilino no puede leer el perfil de otro usuario", async () => {
@@ -216,41 +204,23 @@ describe("users/{uid}.expensesAmount — la escritura real que mueve plata", () 
     const adminA = testEnv.authenticatedContext("admin-a");
     await assertSucceeds(updateDoc(doc(adminA.firestore(), "users/inquilino-a"), { expensesAmount: 25000 }));
   });
-
-  // Bug real encontrado en la revisión final: emitirLiquidacion (useLiquidaciones.ts)
-  // hace un writeBatch que escribe expensesAmount de cada inquilino con unidad — sin
-  // este permiso, un Encargado "emitiendo" la liquidación fallaba apenas hubiera una
-  // unidad con inquilino asignado (que es el caso normal), pese a que firestore.rules
-  // sí lo dejaba escribir buildings/{id}/liquidaciones/{period}.
-  test("el Encargado del edificio puede actualizar expensesAmount de un inquilino (emitir liquidación)", async () => {
-    const encargadoA = testEnv.authenticatedContext("encargado-a");
-    await assertSucceeds(updateDoc(doc(encargadoA.firestore(), "users/inquilino-a"), { expensesAmount: 25000 }));
-  });
-
-  test("un Encargado de otro edificio no puede actualizar expensesAmount de un inquilino ajeno", async () => {
-    await testEnv.withSecurityRulesDisabled(async (context) => {
-      await setDoc(context.firestore().doc("users/encargado-b"), { role: "ENCARGADO", buildingId: "building-b" });
-    });
-    const encargadoB = testEnv.authenticatedContext("encargado-b");
-    await assertFails(updateDoc(doc(encargadoB.firestore(), "users/inquilino-a"), { expensesAmount: 999 }));
-  });
 });
 
-// Paridad nueva del rediseño "Bento Grid" de la web: el Encargado gana permisos que
-// antes eran sólo de isAdmin() en 3 colecciones, para que pueda crear votaciones,
-// moderar el muro y cargar proveedores desde su propio panel (ver VotacionesPage,
-// ModeracionMuroPage y ProveedoresAdminPage).
-describe("buildings/{buildingId}/votes — paridad de Encargado", () => {
-  test("un Encargado puede crear una votación con 2+ opciones", async () => {
-    const encargadoA = testEnv.authenticatedContext("encargado-a");
+// El rol ENCARGADO llegó a tener, por un tiempo, la misma paridad de permisos que
+// ADMINISTRADOR en votes/posts/providers (ver VotacionesPage, ModeracionMuroPage y
+// ProveedoresAdminPage) — se eliminó del sistema por completo, así que estas 3
+// colecciones ahora son isAdmin() a secas, igual que siempre debieron serlo.
+describe("buildings/{buildingId}/votes", () => {
+  test("el Administrador puede crear una votación con 2+ opciones", async () => {
+    const adminA = testEnv.authenticatedContext("admin-a");
     await assertSucceeds(
-      setDoc(doc(encargadoA.firestore(), "buildings/building-a/votes/v1"), {
+      setDoc(doc(adminA.firestore(), "buildings/building-a/votes/v1"), {
         title: "Pintura del palier",
         description: "",
         options: ["Sí", "No"],
         closesAt: null,
         isClosed: false,
-        createdByUid: "encargado-a",
+        createdByUid: "admin-a",
       })
     );
   });
@@ -282,10 +252,56 @@ describe("buildings/{buildingId}/votes — paridad de Encargado", () => {
       })
     );
   });
+
+  test("el Administrador puede editar el tema de una votación existente", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/votes/v4"), {
+        title: "Tema viejo",
+        description: "",
+        options: ["Sí", "No"],
+        closesAt: null,
+        isClosed: false,
+        createdByUid: "admin-a",
+      });
+    });
+    const adminA = testEnv.authenticatedContext("admin-a");
+    await assertSucceeds(
+      updateDoc(doc(adminA.firestore(), "buildings/building-a/votes/v4"), { title: "Tema nuevo" })
+    );
+  });
+
+  test("el Administrador puede borrar una votación", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/votes/v5"), {
+        title: "A borrar",
+        description: "",
+        options: ["Sí", "No"],
+        closesAt: null,
+        isClosed: false,
+        createdByUid: "admin-a",
+      });
+    });
+    const adminA = testEnv.authenticatedContext("admin-a");
+    await assertSucceeds(deleteDoc(doc(adminA.firestore(), "buildings/building-a/votes/v5")));
+  });
+
+  test("un usuario con rol ENCARGADO (eliminado) no puede crear una votación", async () => {
+    const legacy = testEnv.authenticatedContext("rol-legacy-encargado");
+    await assertFails(
+      setDoc(doc(legacy.firestore(), "buildings/building-a/votes/v6"), {
+        title: "Tema",
+        description: "",
+        options: ["Sí", "No"],
+        closesAt: null,
+        isClosed: false,
+        createdByUid: "rol-legacy-encargado",
+      })
+    );
+  });
 });
 
-describe("buildings/{buildingId}/posts — moderación por Encargado", () => {
-  test("un Encargado puede aprobar una publicación pendiente", async () => {
+describe("buildings/{buildingId}/posts — moderación y edición del propio autor", () => {
+  test("el Administrador puede aprobar una publicación pendiente", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(context.firestore().doc("buildings/building-a/posts/p1"), {
         title: "Aviso",
@@ -296,9 +312,9 @@ describe("buildings/{buildingId}/posts — moderación por Encargado", () => {
         authorName: "Inquilino A",
       });
     });
-    const encargadoA = testEnv.authenticatedContext("encargado-a");
+    const adminA = testEnv.authenticatedContext("admin-a");
     await assertSucceeds(
-      updateDoc(doc(encargadoA.firestore(), "buildings/building-a/posts/p1"), { status: "APROBADO" })
+      updateDoc(doc(adminA.firestore(), "buildings/building-a/posts/p1"), { status: "APROBADO" })
     );
   });
 
@@ -318,27 +334,124 @@ describe("buildings/{buildingId}/posts — moderación por Encargado", () => {
       updateDoc(doc(inquilinoA.firestore(), "buildings/building-a/posts/p2"), { status: "APROBADO" })
     );
   });
+
+  // Nuevo: el propio autor puede editar/borrar su publicación mientras siga
+  // PENDIENTE (ver MuroPage.tsx, "Tus publicaciones").
+  test("el autor puede editar su propia publicación mientras sigue PENDIENTE", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/posts/p3"), {
+        title: "Aviso original",
+        body: "...",
+        imageUrl: "",
+        status: "PENDIENTE",
+        authorUid: "inquilino-a",
+        authorName: "Inquilino A",
+      });
+    });
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertSucceeds(
+      updateDoc(doc(inquilinoA.firestore(), "buildings/building-a/posts/p3"), { title: "Aviso editado" })
+    );
+  });
+
+  test("el autor NO puede editar su publicación una vez aprobada", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/posts/p4"), {
+        title: "Ya aprobada",
+        body: "...",
+        imageUrl: "",
+        status: "APROBADO",
+        authorUid: "inquilino-a",
+        authorName: "Inquilino A",
+      });
+    });
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertFails(
+      updateDoc(doc(inquilinoA.firestore(), "buildings/building-a/posts/p4"), { title: "Editada después de aprobada" })
+    );
+  });
+
+  test("el autor NO puede auto-aprobarse la publicación al editarla", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/posts/p5"), {
+        title: "Pendiente",
+        body: "...",
+        imageUrl: "",
+        status: "PENDIENTE",
+        authorUid: "inquilino-a",
+        authorName: "Inquilino A",
+      });
+    });
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertFails(
+      updateDoc(doc(inquilinoA.firestore(), "buildings/building-a/posts/p5"), { status: "APROBADO" })
+    );
+  });
+
+  test("otro Inquilino no puede editar una publicación que no es suya", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("users/inquilino-b"), { role: "INQUILINO", buildingId: "building-a" });
+      await setDoc(context.firestore().doc("buildings/building-a/posts/p6"), {
+        title: "De otro vecino",
+        body: "...",
+        imageUrl: "",
+        status: "PENDIENTE",
+        authorUid: "inquilino-a",
+        authorName: "Inquilino A",
+      });
+    });
+    const inquilinoB = testEnv.authenticatedContext("inquilino-b");
+    await assertFails(
+      updateDoc(doc(inquilinoB.firestore(), "buildings/building-a/posts/p6"), { title: "Hackeada" })
+    );
+  });
 });
 
-describe("providers/{providerId} — alta por Encargado", () => {
-  test("un Encargado puede dar de alta un proveedor", async () => {
-    const encargadoA = testEnv.authenticatedContext("encargado-a");
+describe("providers/{providerId}", () => {
+  test("el Administrador puede dar de alta un proveedor", async () => {
+    const adminA = testEnv.authenticatedContext("admin-a");
     await assertSucceeds(
-      setDoc(doc(encargadoA.firestore(), "providers/prov1"), {
+      setDoc(doc(adminA.firestore(), "providers/prov1"), {
         name: "Plomería Rodríguez",
         phone: "11-5555-5555",
-        category: "PLOMERIA",
+        category: "Plomería",
       })
     );
+  });
+
+  test("el Administrador puede editar y borrar un proveedor", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("providers/prov2"), {
+        name: "Nombre viejo",
+        phone: "11-0000-0000",
+        category: "Gas",
+      });
+    });
+    const adminA = testEnv.authenticatedContext("admin-a");
+    await assertSucceeds(
+      updateDoc(doc(adminA.firestore(), "providers/prov2"), { name: "Nombre nuevo" })
+    );
+    await assertSucceeds(deleteDoc(doc(adminA.firestore(), "providers/prov2")));
   });
 
   test("un Inquilino no puede dar de alta un proveedor", async () => {
     const inquilinoA = testEnv.authenticatedContext("inquilino-a");
     await assertFails(
-      setDoc(doc(inquilinoA.firestore(), "providers/prov2"), {
+      setDoc(doc(inquilinoA.firestore(), "providers/prov3"), {
         name: "Plomería Rodríguez",
         phone: "11-5555-5555",
-        category: "PLOMERIA",
+        category: "Plomería",
+      })
+    );
+  });
+
+  test("un usuario con rol ENCARGADO (eliminado) no puede dar de alta un proveedor", async () => {
+    const legacy = testEnv.authenticatedContext("rol-legacy-encargado");
+    await assertFails(
+      setDoc(doc(legacy.firestore(), "providers/prov4"), {
+        name: "Plomería Rodríguez",
+        phone: "11-5555-5555",
+        category: "Plomería",
       })
     );
   });

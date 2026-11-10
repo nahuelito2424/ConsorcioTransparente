@@ -10,11 +10,10 @@ import type { UserProfile } from "../types";
 /**
  * Alta de inquilino nuevo — misma lógica que RegisterViewModel/FirebaseAuthRepository
  * en Android (register(fullName, email, password, buildingCode)): el rol siempre nace
- * INQUILINO (subir a Administrador/Encargado es una acción de otro Administrador, no
- * algo que uno se auto-asigne acá) y el "código de edificio" es hoy directamente el id
- * del edificio, que el Administrador/Encargado comparte a mano. Sin código, el perfil
- * queda sin edificio (mismo mensaje que RequireRole.tsx ya maneja) hasta que alguien
- * se lo asigne.
+ * INQUILINO (subir a Administrador es una acción de otro Administrador, no algo que
+ * uno se auto-asigne acá) y el "código de edificio" es hoy directamente el id del
+ * edificio, que el Administrador comparte a mano. Sin código, el perfil queda sin
+ * edificio (mismo mensaje que RequireRole.tsx ya maneja) hasta que alguien se lo asigne.
  */
 export function RegisterPage() {
   const { user, loading: authLoading } = useAuth();
@@ -60,7 +59,7 @@ export function RegisterPage() {
         const buildingSnap = await getDoc(doc(db, "buildings", code));
         if (!buildingSnap.exists()) {
           await updateDoc(doc(db, "users", uid), { buildingId: "" });
-          throw new Error("No encontramos un edificio con ese código. Verificalo con tu Administrador o Encargado.");
+          throw new Error("No encontramos un edificio con ese código. Verificalo con tu Administrador.");
         }
       }
 
@@ -86,7 +85,7 @@ export function RegisterPage() {
           <h1 className="font-serif text-xl font-bold text-text-primary mb-2">Cuenta creada</h1>
           <p className="text-sm text-text-secondary mb-6">
             Ya podés ingresar con tu correo y contraseña. Si tu edificio todavía no te asignó una
-            unidad, vas a ver un aviso hasta que lo haga el Administrador o Encargado.
+            unidad, vas a ver un aviso hasta que lo haga el Administrador.
           </p>
           <Link to="/login">
             <Button className="w-full">Ir a iniciar sesión</Button>
@@ -149,7 +148,7 @@ export function RegisterPage() {
         />
 
         <label htmlFor="reg-building" className="block text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">
-          Código de edificio <span className="normal-case font-normal">(te lo da el Encargado/Administrador)</span>
+          Código de edificio <span className="normal-case font-normal">(te lo da el Administrador)</span>
         </label>
         <input
           id="reg-building"

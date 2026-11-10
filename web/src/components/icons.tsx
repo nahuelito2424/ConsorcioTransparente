@@ -174,6 +174,15 @@ export function IconMenu(props: IconProps) {
   );
 }
 
+export function IconBell(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M7 9.5a5 5 0 0 1 10 0v4.2l1.5 2.3h-13l1.5-2.3z" />
+      <path d="M10 18a2 2 0 0 0 4 0" />
+    </svg>
+  );
+}
+
 export function IconLogout(props: IconProps) {
   return (
     <svg {...base(props)}>

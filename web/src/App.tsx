@@ -47,11 +47,11 @@ const ProveedoresAdminPage = lazy(() =>
   import("./pages/ProveedoresAdminPage").then((m) => ({ default: m.ProveedoresAdminPage }))
 );
 
-const adminRoles = ["ADMINISTRADOR", "ENCARGADO"] as const;
+const adminRoles = ["ADMINISTRADOR"] as const;
 
-// /muro, /tickets y /proveedores los ven los tres roles, pero con una pantalla
-// distinta según el rol (moderación/gestión para Administrador y Encargado, la
-// pantalla de siempre para Inquilino) — mismo criterio que Home() para "/".
+// /muro, /tickets y /proveedores los ven los dos roles, pero con una pantalla
+// distinta según el rol (moderación/gestión para Administrador, la pantalla de
+// siempre para Inquilino) — mismo criterio que Home() para "/".
 function MuroRoute() {
   const { user } = useAuth();
   return user?.role === "INQUILINO" ? <MuroPage /> : <ModeracionMuroPage />;
@@ -67,10 +67,9 @@ function ProveedoresRoute() {
   return user?.role === "INQUILINO" ? <ProveedoresPage /> : <ProveedoresAdminPage />;
 }
 
-// "/" no tiene una sola pantalla: para Administrador/Encargado es el dashboard de
-// liquidación, para Inquilino es directamente Mis facturas (no hay todavía un hub
-// propio del Inquilino — ver FacturasPage). RequireRole ya garantiza que acá adentro
-// user no es null.
+// "/" no tiene una sola pantalla: para Administrador es el dashboard de liquidación,
+// para Inquilino es directamente Mis facturas (no hay todavía un hub propio del
+// Inquilino — ver FacturasPage). RequireRole ya garantiza que acá adentro user no es null.
 function Home() {
   const { user } = useAuth();
   if (user?.role === "INQUILINO") return <Navigate to="/facturas" replace />;
@@ -78,7 +77,7 @@ function Home() {
 }
 
 // Sin sesión iniciada, "/" muestra la landing pública (logo + qué hace cada función)
-// en vez de mandar directo a /login — los tres roles entran por el mismo botón
+// en vez de mandar directo a /login — los dos roles entran por el mismo botón
 // "Iniciar sesión" de ahí. Con sesión, se comporta exactamente como antes (Home).
 function RootRoute() {
   const { user, loading } = useAuth();

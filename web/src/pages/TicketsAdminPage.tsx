@@ -1,10 +1,9 @@
-import { useState } from "react";
-import { routeTicket, useAllTickets } from "../hooks/useTickets";
-import { useProviders } from "../hooks/useProviders";
+import { useEffect } from "react";
+import { useAllTickets } from "../hooks/useTickets";
+import { markNotificationSeen } from "../hooks/useNotifications";
 import { useAuth } from "../auth/useAuth";
 import type { Ticket, TicketStatus } from "../types";
 import { Card } from "../components/Card";
-import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
 import { EmptyState } from "../components/EmptyState";
 import { IconTicket, IconProvider } from "../components/icons";
@@ -25,98 +24,42 @@ const statusTone: Record<TicketStatus, string> = {
   RESUELTO: "bg-tag-green-bg text-tag-green-fg",
 };
 
-function RoutingControls({ ticket, buildingId }: { ticket: Ticket; buildingId: string }) {
-  const { providers } = useProviders();
-  const [pickingProvider, setPickingProvider] = useState(false);
-  const [providerId, setProviderId] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  async function routeToEncargado() {
-    setSaving(true);
-    try {
-      await routeTicket(buildingId, ticket.id, "ENCARGADO");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function confirmProvider() {
-    const provider = providers.find((p) => p.id === providerId);
-    if (!provider) return;
-    setSaving(true);
-    try {
-      await routeTicket(buildingId, ticket.id, "PROVEEDOR", { id: provider.id, name: provider.name });
-      setPickingProvider(false);
-    } finally {
-      setSaving(false);
-    }
-  }
-
+function RoutingInfo({ ticket }: { ticket: Ticket }) {
   if (ticket.routing === "PROVEEDOR") {
     return (
-      <p className="text-sm text-tag-blue-fg flex items-center gap-1.5">
-        <IconProvider width={16} height={16} /> Derivado a {ticket.routedProviderName || "un proveedor"}
+      <p className="text-sm text-tag-blue-fg flex items-center gap-1.5 font-medium">
+        <IconProvider width={16} height={16} /> Le corresponde a {ticket.routedProviderName || "un proveedor"}
       </p>
     );
   }
-  if (ticket.routing === "ENCARGADO") {
-    return <p className="text-sm text-tag-teal-fg">Queda con Encargado/Administración.</p>;
+  if (ticket.routing === "ADMINISTRACION") {
+    return <p className="text-sm text-tag-teal-fg font-medium">Le corresponde a Administración.</p>;
   }
-
-  if (pickingProvider) {
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <select
-          value={providerId}
-          onChange={(e) => setProviderId(e.target.value)}
-          className="border border-border rounded-xl px-3 py-2 text-sm bg-white"
-        >
-          <option value="">Elegir proveedor…</option>
-          {providers.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name} {p.category ? `— ${p.category}` : ""}
-            </option>
-          ))}
-        </select>
-        <Button variant="primary" disabled={!providerId || saving} onClick={confirmProvider}>
-          Confirmar
-        </Button>
-        <Button variant="secondary" onClick={() => setPickingProvider(false)}>
-          Cancelar
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      <Button variant="secondary" disabled={saving} onClick={() => setPickingProvider(true)}>
-        Derivar a proveedor
-      </Button>
-      <Button variant="secondary" disabled={saving} onClick={routeToEncargado}>
-        Queda con Encargado
-      </Button>
-    </div>
-  );
+  return <p className="text-sm text-text-secondary">Sin derivar todavía.</p>;
 }
 
 /**
- * Bandeja de reclamos para Administrador/Encargado — foco en la derivación
- * (proveedor vs. Encargado/Administración) que pedía el usuario. No reimplementa el
- * flujo completo de presupuesto/comprobante de Android (eso sigue siendo una tarea
- * aparte si se pide); acá sólo se decide quién se hace cargo del reclamo recién
- * reportado.
+ * Bandeja de reclamos del Administrador — de sólo lectura por diseño: quién se hace
+ * cargo del reclamo (un proveedor del directorio, o Administración) lo elige el
+ * propio Inquilino al reportar el problema (ver TicketsPage.tsx), no acá. Esta
+ * pantalla sólo muestra la publicación con su foto y a quién le corresponde, igual
+ * que pidió el usuario. No reimplementa el flujo completo de presupuesto/comprobante
+ * de Android (eso sigue siendo una tarea aparte si se pide).
  */
 export function TicketsAdminPage() {
   const { user } = useAuth();
   const buildingId = user?.buildingId ?? "";
   const { tickets, loading, error } = useAllTickets(buildingId);
 
+  useEffect(() => {
+    if (user?.uid) markNotificationSeen(user.uid, "tickets");
+  }, [user?.uid]);
+
   return (
     <div>
       <PageHeader
         title="Reclamos"
-        subtitle="Derivá cada reclamo a un proveedor del directorio o dejalo con Encargado/Administración."
+        subtitle="Cada reclamo ya viene derivado por el Inquilino que lo reportó (a un proveedor o a Administración)."
       />
 
       {loading ? (
@@ -144,7 +87,7 @@ export function TicketsAdminPage() {
               {ticket.photoUrl && (
                 <img src={ticket.photoUrl} alt="" className="rounded-xl max-h-56 object-cover mb-3" />
               )}
-              <RoutingControls ticket={ticket} buildingId={buildingId} />
+              <RoutingInfo ticket={ticket} />
             </Card>
           ))}
         </div>

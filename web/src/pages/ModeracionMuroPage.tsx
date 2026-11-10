@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { useAllPosts, setPostStatus } from "../hooks/usePosts";
+import { markNotificationSeen } from "../hooks/useNotifications";
 import type { Post, PostStatus } from "../types";
 import { Card } from "../components/Card";
 import { Button } from "../components/Button";
@@ -66,16 +67,21 @@ function PostRow({ post, buildingId }: { post: Post; buildingId: string }) {
 }
 
 /**
- * Moderación del muro para Administrador/Encargado — antes sólo existía en Android
- * (ver comentario viejo de usePosts.ts). Reutiliza las mismas reglas de Firestore que
- * ya tenía isAdmin() para update/delete en posts, ahora isEncargadoOrAdmin() (ver
- * firestore.rules). Pendientes primero, para que la cola de revisión sea lo primero
- * que se ve.
+ * Moderación del muro para el Administrador — antes sólo existía en Android (ver
+ * comentario viejo de usePosts.ts). Misma regla de Firestore que ya tenía isAdmin()
+ * para update/delete en posts (ver firestore.rules). Pendientes primero, para que la
+ * cola de revisión sea lo primero que se ve.
  */
 export function ModeracionMuroPage() {
   const { user } = useAuth();
   const buildingId = user?.buildingId ?? "";
   const { posts, loading, error } = useAllPosts(buildingId);
+
+  // Entrar a esta pantalla es "ya lo vi" — resetea el contador de la campanita y del
+  // link "Muro" del menú (ver useNotifications.ts) a 0 para este Administrador.
+  useEffect(() => {
+    if (user?.uid) markNotificationSeen(user.uid, "muro");
+  }, [user?.uid]);
 
   const pending = posts.filter((p) => p.status === "PENDIENTE");
   const reviewed = posts.filter((p) => p.status !== "PENDIENTE");

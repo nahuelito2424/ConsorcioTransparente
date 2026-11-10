@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, doc, onSnapshot, setDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import type { Provider, ProviderReview } from "../types";
 
@@ -52,10 +52,20 @@ export async function addReview(providerId: string, authorUid: string, comment: 
   await setDoc(ref, { authorUid, comment, stars, expenseId: "" });
 }
 
-/** Alta de proveedor — Administrador o Encargado (ver isEncargadoOrAdmin() en
- * firestore.rules). El promedio/conteo nace en 0, igual que FirebaseProviderRepository.kt;
- * los recalcula una Cloud Function al llegar la primera reseña. */
+/** Alta de proveedor — Administrador (ver isAdmin() en firestore.rules). El
+ * promedio/conteo nace en 0, igual que FirebaseProviderRepository.kt; los recalcula
+ * una Cloud Function al llegar la primera reseña. */
 export async function createProvider(name: string, category: string, phone: string) {
   const ref = doc(collection(db, "providers"));
   await setDoc(ref, { name, category, phone, averageRating: 0, ratingCount: 0 });
+}
+
+/** Edición de nombre/rubro/teléfono — no toca averageRating/ratingCount (esos los
+ * recalcula sólo la Cloud Function de reseñas). */
+export async function updateProvider(providerId: string, name: string, category: string, phone: string) {
+  await updateDoc(doc(db, "providers", providerId), { name, category, phone });
+}
+
+export async function deleteProvider(providerId: string) {
+  await deleteDoc(doc(db, "providers", providerId));
 }

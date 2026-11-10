@@ -2,7 +2,20 @@
 // app/src/main/java/com/consorciotransparente/app/data/model/). No son una copia 1:1
 // de toda la app — sólo los campos que esta web lee o escribe.
 
-export type Role = "ADMINISTRADOR" | "ENCARGADO" | "INQUILINO";
+// El rol ENCARGADO existió hasta esta versión con paridad total de permisos con
+// ADMINISTRADOR en todos lados (web y Android) — se eliminó del sistema porque no
+// había ningún permiso real que lo distinguiera, y varios edificios de prueba no
+// tienen Encargado.
+export type Role = "ADMINISTRADOR" | "INQUILINO";
+
+/** Marca de "última vez que vi esta sección" por categoría — usada para la campanita
+ * de notificaciones del Administrador (ver useNotifications.ts). Opcional porque los
+ * perfiles creados antes de esta feature no lo tienen todavía (undefined = nunca visto,
+ * se trata igual que "hace mucho"). */
+export interface NotificationsSeenAt {
+  muro?: Date | null;
+  tickets?: Date | null;
+}
 
 /** users/{uid} */
 export interface UserProfile {
@@ -14,6 +27,7 @@ export interface UserProfile {
   unitId: string;
   rentAmount: number;
   expensesAmount: number;
+  notificationsSeenAt?: NotificationsSeenAt;
 }
 
 /** buildings/{buildingId} */
@@ -128,11 +142,12 @@ export interface Reservation {
 
 export type TicketStatus = "REPORTADO" | "EN_PRESUPUESTO" | "A_COBRAR" | "RESUELTO";
 
-/** A quién deriva el Encargado/Administrador un reclamo recién reportado — nuevo campo
- * sólo de la web (sin equivalente en Android todavía): o se lo pasa a un proveedor del
- * directorio (`routedProviderId`/`routedProviderName`), o lo resuelve el propio
- * Encargado/Administración. `null` = todavía sin derivar. */
-export type TicketRouting = "PROVEEDOR" | "ENCARGADO" | null;
+/** A quién deriva el propio Inquilino su reclamo al reportarlo — nuevo campo sólo de
+ * la web (sin equivalente en Android todavía): o elige un proveedor puntual del
+ * directorio (`routedProviderId`/`routedProviderName`, filtrado por categoría), o lo
+ * deja para que lo resuelva la Administración del edificio. `null` sólo puede darse en
+ * tickets creados antes de esta feature (los nuevos siempre traen uno de los dos). */
+export type TicketRouting = "PROVEEDOR" | "ADMINISTRACION" | null;
 
 /** buildings/{buildingId}/tickets/{ticketId} — espejo de Ticket.kt (Android, HU-10). */
 export interface Ticket {
@@ -170,8 +185,8 @@ export interface Post {
 export type PaymentStatus = "A_VERIFICAR" | "PAGADO" | "RECHAZADO";
 
 /** buildings/{buildingId}/payments/{uid}_{period} — espejo de Payment.kt (Android).
- * El Administrador/Encargado sólo la lee y la verifica/rechaza; el propio Inquilino
- * además la crea al subir su comprobante (ver useMyPayments.ts). */
+ * El Administrador sólo la lee y la verifica/rechaza; el propio Inquilino además la
+ * crea al subir su comprobante (ver useMyPayments.ts). */
 export interface Payment {
   id: string;
   uid: string;

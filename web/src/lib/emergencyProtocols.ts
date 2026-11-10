@@ -57,7 +57,7 @@ export const emergencyProtocols: EmergencyProtocol[] = [
     title: "Corte de luz",
     steps: [
       "Verificá si el corte es sólo del edificio o de toda la zona (preguntale a un vecino o mirá si hay luz en la calle).",
-      "Si es del edificio, reportalo desde Tickets para que el Encargado/Administrador se entere.",
+      "Si es del edificio, reportalo desde Tickets para que el Administrador se entere.",
       "No uses velas sin supervisión — preferí una linterna.",
       "Si quedás atrapado/a en el ascensor, usá el botón de alarma o el intercomunicador; no fuerces las puertas.",
       "Desenchufá los equipos electrónicos sensibles para evitar daños cuando vuelva la luz.",

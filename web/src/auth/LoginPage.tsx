@@ -46,7 +46,7 @@ export function LoginPage() {
           Consorcio Transparente
         </h1>
         <p className="text-center text-sm text-text-secondary mb-6">
-          Ingresá con tu cuenta de Administrador, Encargado o Inquilino
+          Ingresá con tu cuenta de Administrador o Inquilino
         </p>
 
         <label htmlFor="login-email" className="block text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">

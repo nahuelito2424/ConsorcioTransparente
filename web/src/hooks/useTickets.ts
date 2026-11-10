@@ -73,7 +73,17 @@ export function useMyTickets(buildingId: string, uid: string) {
   }, [buildingId, uid]);
 
   // Mismo path de Storage que FirebaseTicketRepository.kt: tickets/{buildingId}/problem_{uuid}.jpg.
-  async function createTicket(category: string, description: string, uid: string, photo: File | null) {
+  // La derivación (a un proveedor puntual, o a que lo resuelva Administración) la
+  // elige el propio Inquilino acá, al reportar — no es algo que el Administrador
+  // decida después (ver TicketsAdminPage.tsx, que sólo la muestra).
+  async function createTicket(
+    category: string,
+    description: string,
+    uid: string,
+    photo: File | null,
+    routing: "PROVEEDOR" | "ADMINISTRACION",
+    provider?: { id: string; name: string }
+  ) {
     let photoUrl = "";
     if (photo) {
       const fileName = `tickets/${buildingId}/problem_${crypto.randomUUID()}.jpg`;
@@ -93,16 +103,16 @@ export function useMyTickets(buildingId: string, uid: string) {
       mercadoPagoPaymentId: "",
       reportedByUid: uid,
       assignedToUid: "",
-      routing: null,
-      routedProviderId: "",
-      routedProviderName: "",
+      routing,
+      routedProviderId: routing === "PROVEEDOR" ? provider?.id ?? "" : "",
+      routedProviderName: routing === "PROVEEDOR" ? provider?.name ?? "" : "",
       createdAt: serverTimestamp(),
     });
   }
 
   // Pago manual del propio inquilino cuando el ticket está A_COBRAR — mismo camino
   // que markPaid (Android) y la única combinación de campos que permite
-  // firestore.rules para el reportero (no el Encargado/Admin): paymentReceiptUrl +
+  // firestore.rules para el reportero (no el Administrador): paymentReceiptUrl +
   // status, nada más.
   async function markPaid(ticketId: string, receipt: File) {
     const fileName = `tickets/${buildingId}/payment_${crypto.randomUUID()}.jpg`;
@@ -116,8 +126,8 @@ export function useMyTickets(buildingId: string, uid: string) {
   }
 
   // Mismo callable que payWithMercadoPago (Android, TicketDetailViewModel.kt): el
-  // server valida de nuevo que quien llama es el reportero y no Admin/Encargado — acá
-  // sólo se pide la URL de Checkout Pro y se abre, nada de lógica de negocio.
+  // server valida de nuevo que quien llama es el reportero y no el Administrador —
+  // acá sólo se pide la URL de Checkout Pro y se abre, nada de lógica de negocio.
   async function createMercadoPagoPreference(ticketId: string): Promise<string> {
     const call = httpsCallable<{ buildingId: string; ticketId: string }, { initPoint: string }>(
       functions,
@@ -130,9 +140,9 @@ export function useMyTickets(buildingId: string, uid: string) {
   return { tickets, loading, error, createTicket, markPaid, createMercadoPagoPreference };
 }
 
-/** Todos los tickets del edificio — para la bandeja de derivación del
- * Administrador/Encargado (TicketsAdminPage.tsx). Mismo truco sin orderBy que
- * useMyTickets, para no necesitar un índice compuesto nuevo. */
+/** Todos los tickets del edificio — para la bandeja de reclamos del Administrador
+ * (TicketsAdminPage.tsx, de sólo lectura). Mismo truco sin orderBy que useMyTickets,
+ * para no necesitar un índice compuesto nuevo. */
 export function useAllTickets(buildingId: string) {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
@@ -166,21 +176,4 @@ export function useAllTickets(buildingId: string) {
   }, [buildingId]);
 
   return { tickets, loading, error };
-}
-
-/** Derivar un reclamo recién reportado: a un proveedor del directorio, o a que lo
- * resuelva el propio Encargado/Administración. Campo nuevo sólo de la web (ver
- * TicketRouting en types.ts) — no reemplaza el flujo de presupuesto/pago existente,
- * que sigue intacto en Android y en markPaid/createMercadoPagoPreference acá arriba. */
-export async function routeTicket(
-  buildingId: string,
-  ticketId: string,
-  routing: "PROVEEDOR" | "ENCARGADO",
-  provider?: { id: string; name: string }
-) {
-  await updateDoc(doc(db, "buildings", buildingId, "tickets", ticketId), {
-    routing,
-    routedProviderId: routing === "PROVEEDOR" ? provider?.id ?? "" : "",
-    routedProviderName: routing === "PROVEEDOR" ? provider?.name ?? "" : "",
-  });
 }
