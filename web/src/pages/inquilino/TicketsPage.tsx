@@ -3,6 +3,11 @@ import { useAuth } from "../../auth/useAuth";
 import { useMyTickets } from "../../hooks/useTickets";
 import { Select } from "../../components/Select";
 import { Dropzone } from "../../components/Dropzone";
+import { Card } from "../../components/Card";
+import { Button } from "../../components/Button";
+import { PageHeader } from "../../components/PageHeader";
+import { EmptyState } from "../../components/EmptyState";
+import { IconTicket } from "../../components/icons";
 import type { Ticket, TicketStatus } from "../../types";
 
 const currency = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
@@ -22,6 +27,25 @@ const statusLabel: Record<TicketStatus, string> = {
   A_COBRAR: "Listo para pagar",
   RESUELTO: "Resuelto",
 };
+
+// Un color de tag distinto por estado (en vez de un único pill gris) — ayuda a
+// escanear la lista de un vistazo, mismo criterio que bg_tag_pill en Android.
+const statusTone: Record<TicketStatus, string> = {
+  REPORTADO: "bg-tag-yellow-bg text-tag-yellow-fg",
+  EN_PRESUPUESTO: "bg-tag-blue-bg text-tag-blue-fg",
+  A_COBRAR: "bg-tag-orange-bg text-tag-orange-fg",
+  RESUELTO: "bg-tag-green-bg text-tag-green-fg",
+};
+
+function TicketStatusPill({ status }: { status: TicketStatus }) {
+  return (
+    <span
+      className={`text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-full inline-block whitespace-nowrap ${statusTone[status]}`}
+    >
+      {statusBadge[status]}
+    </span>
+  );
+}
 
 function TicketCard({
   ticket,
@@ -74,54 +98,44 @@ function TicketCard({
   }
 
   return (
-    <li className="bg-white border border-border-soft rounded-lg p-5">
-      <div className="flex justify-between items-start mb-1">
-        <h2 className="font-serif text-lg">{ticket.category}</h2>
-        <span className="text-xs font-mono font-bold uppercase px-2 py-0.5 rounded border border-pending text-pending">
-          {statusBadge[ticket.status]}
-        </span>
+    <Card as="li" className="p-5">
+      <div className="flex justify-between items-start gap-3 mb-1">
+        <h2 className="font-serif text-lg font-bold text-text-primary">{ticket.category}</h2>
+        <TicketStatusPill status={ticket.status} />
       </div>
-      <p className="text-sm text-stone-700 mb-2">{ticket.description}</p>
-      <p className="text-xs text-pending mb-3">{statusLabel[ticket.status]}</p>
+      <p className="text-sm text-text-primary mb-2">{ticket.description}</p>
+      <p className="text-xs text-text-secondary mb-3">{statusLabel[ticket.status]}</p>
 
       {ticket.budgetAmount > 0 && (
-        <p className="text-sm mb-2">Presupuesto: {currency.format(ticket.budgetAmount)}</p>
+        <p className="text-sm text-text-primary mb-2">Presupuesto: {currency.format(ticket.budgetAmount)}</p>
       )}
 
       {ticket.status === "A_COBRAR" && (
         <div className="mt-3 space-y-4">
           <div>
-            <button
-              onClick={handlePayMercadoPago}
-              disabled={redirecting}
-              className="bg-terracota text-white rounded px-4 py-2 text-sm disabled:opacity-50"
-            >
+            <Button onClick={handlePayMercadoPago} disabled={redirecting}>
               {redirecting ? "Abriendo Mercado Pago…" : "Pagar con Mercado Pago"}
-            </button>
-            {mpError && <p className="text-warn text-sm mt-2">{mpError}</p>}
+            </Button>
+            {mpError && <p className="text-tag-red-fg text-sm mt-2">{mpError}</p>}
           </div>
 
           <div>
-            <p className="text-xs uppercase tracking-wide text-pending mb-1">
+            <p className="text-xs uppercase tracking-wide text-text-secondary mb-1">
               O subí el comprobante de una transferencia manual
             </p>
             <Dropzone file={file} onChange={setFile} />
-            {error && <p className="text-warn text-sm mt-2">{error}</p>}
-            <button
-              onClick={handlePay}
-              disabled={!file || paying}
-              className="mt-3 border border-border-soft rounded px-4 py-2 text-sm disabled:opacity-50"
-            >
+            {error && <p className="text-tag-red-fg text-sm mt-2">{error}</p>}
+            <Button variant="secondary" onClick={handlePay} disabled={!file || paying} className="mt-3">
               {paying ? "Enviando…" : "Marcar como pagado"}
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
       {ticket.status === "RESUELTO" && ticket.mercadoPagoPaymentId && (
-        <p className="text-xs text-ok mt-2">Pagado por Mercado Pago.</p>
+        <p className="text-xs text-tag-green-fg mt-2">Pagado por Mercado Pago.</p>
       )}
-    </li>
+    </Card>
   );
 }
 
@@ -160,65 +174,62 @@ export function TicketsPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-2xl mb-1">Reclamar un problema</h1>
-      <p className="text-sm text-pending mb-6">Tus reportes de mantenimiento y su estado.</p>
-
-      <button
-        onClick={() => setShowForm((v) => !v)}
-        className="bg-terracota text-white rounded px-4 py-2 text-sm mb-6"
-      >
-        {showForm ? "Cancelar" : "Reportar un problema"}
-      </button>
+      <PageHeader
+        title="Reclamar un problema"
+        subtitle="Tus reportes de mantenimiento y su estado."
+        actions={
+          <Button variant={showForm ? "secondary" : "primary"} onClick={() => setShowForm((v) => !v)}>
+            {showForm ? "Cancelar" : "Reportar un problema"}
+          </Button>
+        }
+      />
 
       {showForm && (
-        <form
-          onSubmit={handleSubmit}
-          className="bg-white border border-border-soft rounded-lg p-6 mb-6 max-w-md"
-        >
-          <label htmlFor="ticket-categoria" className="block text-xs uppercase tracking-wide text-pending mb-1">
-            Categoría
-          </label>
-          <div className="mb-3">
-            <Select id="ticket-categoria" value={category} onChange={setCategory} options={categoryOptions} className="w-full" />
-          </div>
+        <Card className="p-6 mb-6 max-w-md">
+          <form onSubmit={handleSubmit}>
+            <label htmlFor="ticket-categoria" className="block text-xs uppercase tracking-wide text-text-secondary mb-1">
+              Categoría
+            </label>
+            <div className="mb-3">
+              <Select id="ticket-categoria" value={category} onChange={setCategory} options={categoryOptions} className="w-full" />
+            </div>
 
-          <label htmlFor="ticket-descripcion" className="block text-xs uppercase tracking-wide text-pending mb-1">
-            Descripción
-          </label>
-          <textarea
-            id="ticket-descripcion"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={4}
-            className="w-full border border-border-soft rounded px-3 py-2 mb-3"
-            required
-          />
+            <label htmlFor="ticket-descripcion" className="block text-xs uppercase tracking-wide text-text-secondary mb-1">
+              Descripción
+            </label>
+            <textarea
+              id="ticket-descripcion"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={4}
+              className="w-full border border-border rounded-xl px-3 py-2 mb-3"
+              required
+            />
 
-          <label htmlFor="ticket-foto" className="block text-xs uppercase tracking-wide text-pending mb-1">
-            Foto (opcional)
-          </label>
-          <div className="mb-4">
-            <Dropzone id="ticket-foto" file={photo} onChange={setPhoto} />
-          </div>
+            <label htmlFor="ticket-foto" className="block text-xs uppercase tracking-wide text-text-secondary mb-1">
+              Foto (opcional)
+            </label>
+            <div className="mb-4">
+              <Dropzone id="ticket-foto" file={photo} onChange={setPhoto} />
+            </div>
 
-          {error && <p className="text-warn text-sm mb-4">{error}</p>}
+            {error && <p className="text-tag-red-fg text-sm mb-4">{error}</p>}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full bg-terracota text-white rounded py-2 font-semibold disabled:opacity-50"
-          >
-            {submitting ? "Enviando…" : "Reportar"}
-          </button>
-        </form>
+            <Button type="submit" disabled={submitting} className="w-full">
+              {submitting ? "Enviando…" : "Reportar"}
+            </Button>
+          </form>
+        </Card>
       )}
 
-      {loadError && <p className="text-warn text-sm mb-4">{loadError}</p>}
+      {loadError && <p className="text-tag-red-fg text-sm mb-4">{loadError}</p>}
 
       {loading ? (
-        <p className="text-sm text-pending">Cargando…</p>
+        <p className="text-sm text-text-secondary">Cargando…</p>
       ) : tickets.length === 0 ? (
-        <p className="text-sm text-pending">Todavía no reportaste ningún problema.</p>
+        <EmptyState icon={<IconTicket width={36} height={36} />}>
+          Todavía no reportaste ningún problema.
+        </EmptyState>
       ) : (
         <ul className="space-y-4 max-w-xl">
           {tickets.map((t) => (

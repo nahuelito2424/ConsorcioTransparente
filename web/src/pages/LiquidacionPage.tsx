@@ -9,6 +9,12 @@ import { toPeriod } from "../lib/period";
 import { StatusStamp } from "../components/StatusStamp";
 import { PeriodPicker } from "../components/PeriodPicker";
 import { Checkbox } from "../components/Checkbox";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
+import { PageHeader } from "../components/PageHeader";
+import { EmptyState } from "../components/EmptyState";
+import { KpiCard } from "../components/KpiCard";
+import { IconSettlement, IconUsers } from "../components/icons";
 import type { Liquidacion, LiquidacionBreakdownRow, UserProfile } from "../types";
 
 const currency = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
@@ -31,7 +37,7 @@ function BreakdownTable({
     <div className="overflow-x-auto">
     <table className="w-full text-sm min-w-[560px]">
       <thead>
-        <tr className="text-left text-xs uppercase tracking-wide text-pending">
+        <tr className="text-left text-xs uppercase tracking-wide text-text-secondary">
           <th className="pb-2 pr-4">Unidad</th>
           <th className="pb-2 pr-4">Inquilino</th>
           <th className="pb-2 pr-4">Alícuota</th>
@@ -40,7 +46,7 @@ function BreakdownTable({
       </thead>
       <tbody>
         {breakdown.map((row) => (
-          <tr key={row.unitId} className="border-t border-dashed border-border-soft">
+          <tr key={row.unitId} className="border-t border-border">
             <td className="py-2 pr-4">{row.unitLabel}</td>
             <td className="py-2 pr-4">{row.tenantUid ? residentName(row.tenantUid) : "—"}</td>
             <td className="py-2 pr-4">{row.aliquot}%</td>
@@ -55,7 +61,7 @@ function BreakdownTable({
         ))}
       </tbody>
       <tfoot>
-        <tr className="border-t border-border-soft font-semibold">
+        <tr className="border-t border-border font-semibold">
           <td className="py-2 pr-4" colSpan={3}>
             Total repartido
           </td>
@@ -130,14 +136,32 @@ export function LiquidacionPage() {
     }
   }
 
+  // Sólo se puede iniciar una emisión nueva con los datos ya cargados y cuando no hay
+  // una confirmación en curso — si no, el botón de la cabecera se oculta (el gesto de
+  // confirmar/cancelar sigue viviendo junto al desglose, no en el header).
+  const canStartEmitir = !loading && !loadError && !confirming;
+
   return (
     <div>
-      <h1 className="font-serif text-2xl mb-1">Liquidación de expensas</h1>
-      <p className="text-sm text-pending mb-6">
-        Reparte los gastos verificados del período entre las unidades, según su alícuota.
-      </p>
+      <PageHeader
+        title="Liquidación de expensas"
+        subtitle="Reparte los gastos verificados del período entre las unidades, según su alícuota."
+        actions={
+          canStartEmitir && (
+            <Button
+              onClick={() => {
+                setReviewed(false);
+                setConfirming(true);
+              }}
+              disabled={units.length === 0}
+            >
+              Emitir liquidación
+            </Button>
+          )
+        }
+      />
 
-      <label id="liquidacion-periodo" className="block text-xs uppercase tracking-wide text-pending mb-1">
+      <label id="liquidacion-periodo" className="block text-xs uppercase tracking-wide text-text-secondary mb-1">
         Período
       </label>
       <div className="mb-6">
@@ -145,15 +169,32 @@ export function LiquidacionPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-pending">Cargando…</p>
+        <p className="text-sm text-text-secondary">Cargando…</p>
       ) : loadError ? (
-        <p className="text-warn text-sm">{loadError}</p>
+        <p className="text-tag-red-fg text-sm">{loadError}</p>
       ) : (
         <>
-      <div className="relative bg-white border border-border-soft rounded-lg p-6 mb-8 max-w-2xl">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <div className="sm:col-span-2">
+          <KpiCard
+            value={currency.format(totalExpenses)}
+            label={`Total gastos verificados — ${period}`}
+            tone="teal"
+            icon={<IconSettlement />}
+          />
+        </div>
+        <KpiCard
+          value={String(assignedTenants.size)}
+          label="Inquilinos a actualizar"
+          tone="blue"
+          icon={<IconUsers />}
+        />
+      </div>
+
+      <Card className="relative p-6 mb-8">
         {justEmitted && (
           <div
-            className={`absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-cream/90 ${
+            className={`absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-cream/90 ${
               stampVisible ? "" : "stamp-fade-out"
             }`}
           >
@@ -162,50 +203,35 @@ export function LiquidacionPage() {
             </div>
           </div>
         )}
-        <p className="font-serif text-2xl mb-1">{currency.format(totalExpenses)}</p>
-        <p className="text-xs uppercase tracking-wide text-pending mb-4">
-          Total gastos verificados — {period}
-        </p>
 
         {totalExpenses === 0 && (
-          <p className="text-warn text-sm mb-4">
+          <p className="text-tag-red-fg text-sm mb-4">
             No hay gastos verificados este período — todos los montos van a quedar en $0.
           </p>
         )}
         {aliquotWarning && (
-          <p className="text-warn text-sm mb-4">
+          <p className="text-tag-red-fg text-sm mb-4">
             Las alícuotas suman {totalAliquot}%, no 100% — revisá Unidades antes de emitir.
           </p>
         )}
         {isPastPeriod && (
-          <p className="text-warn text-sm mb-4">
+          <p className="text-tag-red-fg text-sm mb-4">
             Ya emitiste {latestEmittedPeriod}, más reciente que {period}. Emitir igual va a
             actualizar el monto vigente de cada inquilino con el de este período más viejo.
           </p>
         )}
         {alreadyEmitted && (
-          <p className="text-warn text-sm mb-4">
+          <p className="text-tag-red-fg text-sm mb-4">
             Ya emitiste una liquidación para {period}. Emitir de nuevo sobrescribe esa emisión.
           </p>
         )}
 
         <BreakdownTable breakdown={breakdown} residents={residents} />
 
-        {error && <p className="text-warn text-sm mt-4">{error}</p>}
+        {error && <p className="text-tag-red-fg text-sm mt-4">{error}</p>}
 
-        {!confirming ? (
-          <button
-            onClick={() => {
-              setReviewed(false);
-              setConfirming(true);
-            }}
-            disabled={units.length === 0}
-            className="mt-6 bg-terracota text-white rounded px-4 py-2 text-sm disabled:opacity-50"
-          >
-            Emitir liquidación
-          </button>
-        ) : (
-          <div className="mt-6 border border-warn rounded p-4">
+        {confirming && (
+          <Card tone="red" className="mt-6 p-4">
             <p className="text-sm mb-3">
               Esto va a actualizar el monto de expensas de {assignedTenants.size}{" "}
               {assignedTenants.size === 1 ? "inquilino" : "inquilinos"}. ¿Confirmar?
@@ -218,52 +244,54 @@ export function LiquidacionPage() {
                 label="Revisé los montos de esta liquidación"
               />
             </div>
-            <button
-              onClick={handleConfirmEmitir}
-              disabled={emitting || !reviewed}
-              className="bg-terracota text-white rounded px-4 py-2 text-sm mr-2 disabled:opacity-50"
-            >
-              {emitting ? "Emitiendo…" : "Sí, emitir"}
-            </button>
-            <button
-              onClick={() => {
-                setConfirming(false);
-                setReviewed(false);
-              }}
-              className="border border-border-soft rounded px-4 py-2 text-sm"
-            >
-              Cancelar
-            </button>
-          </div>
+            <div className="flex items-center gap-2">
+              <Button variant="danger" onClick={handleConfirmEmitir} disabled={emitting || !reviewed}>
+                {emitting ? "Emitiendo…" : "Sí, emitir"}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setConfirming(false);
+                  setReviewed(false);
+                }}
+              >
+                Cancelar
+              </Button>
+            </div>
+          </Card>
         )}
-      </div>
+      </Card>
 
-      <h2 className="font-serif text-lg mb-3">Historial</h2>
-      {liquidaciones.length === 0 && (
-        <p className="text-sm text-pending">Todavía no se emitió ninguna liquidación.</p>
-      )}
-      <ul className="space-y-1 mb-6">
-        {liquidaciones.map((l) => (
-          <li key={l.period}>
+      <h2 className="font-serif text-lg font-bold text-text-primary mb-3">Historial</h2>
+      {liquidaciones.length === 0 ? (
+        <EmptyState icon={<IconSettlement />}>Todavía no se emitió ninguna liquidación.</EmptyState>
+      ) : (
+        <Card className="p-2 mb-6 divide-y divide-border">
+          {liquidaciones.map((l) => (
             <button
+              key={l.period}
               onClick={() => setSelectedHistorico(l)}
-              className="text-sm underline decoration-dashed"
+              className="w-full flex items-center justify-between px-3 py-2.5 text-sm text-left rounded-xl hover:bg-background transition-colors"
             >
-              {l.period} — {currency.format(l.totalExpenses)}
+              <span className="font-semibold text-text-primary">{l.period}</span>
+              <span className="text-text-secondary">{currency.format(l.totalExpenses)}</span>
             </button>
-          </li>
-        ))}
-      </ul>
+          ))}
+        </Card>
+      )}
 
       {selectedHistorico && (
-        <div className="bg-white border border-border-soft rounded-lg p-6 max-w-2xl">
+        <Card className="p-6">
           <div className="flex justify-between items-start mb-1">
-            <h3 className="font-serif text-xl">{selectedHistorico.period}</h3>
-            <button onClick={() => setSelectedHistorico(null)} className="text-sm text-pending">
+            <h3 className="font-serif text-xl font-bold text-text-primary">{selectedHistorico.period}</h3>
+            <button
+              onClick={() => setSelectedHistorico(null)}
+              className="text-sm text-text-secondary hover:text-navy"
+            >
               Cerrar
             </button>
           </div>
-          <p className="text-xs text-pending mb-4 font-mono">
+          <p className="text-xs text-text-secondary mb-4 font-mono">
             Emitido {selectedHistorico.emittedAt ? dateTime.format(selectedHistorico.emittedAt) : "—"}
             {" por "}
             {selectedHistorico.emittedByUid === user?.uid
@@ -271,7 +299,7 @@ export function LiquidacionPage() {
               : selectedHistorico.emittedByUid}
           </p>
           <BreakdownTable breakdown={selectedHistorico.breakdown} residents={residents} />
-        </div>
+        </Card>
       )}
         </>
       )}

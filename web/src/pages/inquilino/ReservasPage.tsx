@@ -3,6 +3,11 @@ import { useAuth } from "../../auth/useAuth";
 import { useBuilding } from "../../hooks/useBuilding";
 import { useMyReservations, listReservationsForDate } from "../../hooks/useReservations";
 import { Select } from "../../components/Select";
+import { Card, CardButton } from "../../components/Card";
+import { Button } from "../../components/Button";
+import { PageHeader } from "../../components/PageHeader";
+import { EmptyState } from "../../components/EmptyState";
+import { IconReserve } from "../../components/icons";
 import type { Reservation } from "../../types";
 
 // Mismas franjas fijas que ReservasViewModel.kt (Android, TIME_SLOTS) — un horario
@@ -85,18 +90,17 @@ export function ReservasPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-2xl mb-1">Reserva de espacios comunes</h1>
-      <p className="text-sm text-pending mb-6">Por fecha y franja horaria.</p>
+      <PageHeader title="Reserva de espacios comunes" subtitle="Por fecha y franja horaria." />
 
-      <div className="bg-white border border-border-soft rounded-lg p-6 mb-8 max-w-md">
-        <label htmlFor="reserva-espacio" className="block text-xs uppercase tracking-wide text-pending mb-1">
+      <Card className="p-6 mb-8 max-w-md">
+        <label htmlFor="reserva-espacio" className="block text-xs uppercase tracking-wide text-text-secondary mb-1">
           Espacio
         </label>
         <div className="mb-3">
           <Select id="reserva-espacio" value={spaceName} onChange={setSpaceName} options={spaceOptions} className="w-full" />
         </div>
 
-        <label htmlFor="reserva-fecha" className="block text-xs uppercase tracking-wide text-pending mb-1">
+        <label htmlFor="reserva-fecha" className="block text-xs uppercase tracking-wide text-text-secondary mb-1">
           Fecha
         </label>
         <input
@@ -105,55 +109,55 @@ export function ReservasPage() {
           value={date}
           min={today}
           onChange={(e) => setDate(e.target.value)}
-          className="w-full border border-border-soft rounded px-3 py-2 mb-4"
+          className="w-full border border-border rounded-xl px-3 py-2 mb-4"
         />
 
-        <p className="block text-xs uppercase tracking-wide text-pending mb-2">Franja horaria</p>
+        <p className="block text-xs uppercase tracking-wide text-text-secondary mb-2">Franja horaria</p>
         <div className="space-y-2 mb-2">
           {TIME_SLOTS.map((slot) => {
             const owner = taken.find((r) => r.timeSlot === slot);
+            const busy = Boolean(owner);
             return (
-              <button
+              <CardButton
                 key={slot}
-                type="button"
+                tone={busy ? "neutral" : "green"}
                 onClick={() => handleReserve(slot)}
-                disabled={Boolean(owner) || submitting !== null}
-                className="w-full flex justify-between items-center border border-border-soft rounded px-3 py-2 text-sm disabled:opacity-50 hover:bg-cream disabled:hover:bg-transparent"
+                disabled={busy || submitting !== null}
+                className={`w-full flex justify-between items-center px-4 py-3 text-sm ${
+                  busy ? "opacity-60" : ""
+                } disabled:hover:translate-y-0 disabled:hover:shadow-bento`}
               >
-                <span>{slot}</span>
-                <span className="text-pending">
-                  {submitting === slot ? "Reservando…" : owner ? "Ocupado" : "Libre"}
+                <span className="font-semibold text-text-primary">{slot}</span>
+                <span className={busy ? "text-text-secondary" : "text-tag-green-fg font-semibold"}>
+                  {submitting === slot ? "Reservando…" : busy ? "Ocupado" : "Libre"}
                 </span>
-              </button>
+              </CardButton>
             );
           })}
         </div>
 
-        {error && <p className="text-warn text-sm mt-2">{error}</p>}
-      </div>
+        {error && <p className="text-tag-red-fg text-sm mt-2">{error}</p>}
+      </Card>
 
-      <h2 className="font-serif text-lg mb-3">Mis próximas reservas</h2>
-      {cancelError && <p className="text-warn text-sm mb-3">{cancelError}</p>}
+      <h2 className="font-serif text-lg font-bold text-text-primary mb-3">Mis próximas reservas</h2>
+      {cancelError && <p className="text-tag-red-fg text-sm mb-3">{cancelError}</p>}
       {loading ? (
-        <p className="text-sm text-pending">Cargando…</p>
+        <p className="text-sm text-text-secondary">Cargando…</p>
       ) : loadError ? (
-        <p className="text-warn text-sm">{loadError}</p>
+        <p className="text-tag-red-fg text-sm">{loadError}</p>
       ) : reservations.length === 0 ? (
-        <p className="text-sm text-pending">No tenés reservas próximas.</p>
+        <EmptyState icon={<IconReserve width={36} height={36} />}>No tenés reservas próximas.</EmptyState>
       ) : (
         <ul className="space-y-2 max-w-md">
           {reservations.map((r) => (
-            <li
-              key={r.id}
-              className="bg-white border border-border-soft rounded-lg p-4 flex justify-between items-center"
-            >
-              <span className="text-sm">
+            <Card key={r.id} as="li" className="p-4 flex justify-between items-center">
+              <span className="text-sm text-text-primary">
                 {r.spaceName} — {r.date} {r.timeSlot}
               </span>
-              <button onClick={() => handleCancel(r.id)} className="text-warn text-sm underline">
+              <Button variant="danger" onClick={() => handleCancel(r.id)}>
                 Cancelar
-              </button>
-            </li>
+              </Button>
+            </Card>
           ))}
         </ul>
       )}

@@ -3,6 +3,9 @@ import { useAuth } from "../auth/useAuth";
 import { useUnits } from "../hooks/useUnits";
 import { useBuildingResidents } from "../hooks/useBuildingResidents";
 import { Select, type SelectOption } from "../components/Select";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
+import { PageHeader } from "../components/PageHeader";
 import type { UnitInfo } from "../types";
 
 // 0 ≤ alícuota ≤ 100 — ver CLAUDE.md: ninguna regla de negocio con consecuencias
@@ -33,16 +36,16 @@ function UnitRow({
   const [aliquotError, setAliquotError] = useState(false);
 
   return (
-    <tr className="border-t border-dashed border-border-soft">
-      <td className="py-2 pr-4">
+    <tr className="border-t border-border">
+      <td className="py-2.5 pr-4">
         <input
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           onBlur={() => label !== unit.label && onUpdate(unit.id, { label })}
-          className="border border-border-soft rounded px-2 py-1 w-20"
+          className="border border-border rounded-xl px-2 py-1.5 w-20"
         />
       </td>
-      <td className="py-2 pr-4">
+      <td className="py-2.5 pr-4">
         <input
           type="number"
           value={aliquot}
@@ -56,30 +59,32 @@ function UnitRow({
             setAliquotError(false);
             if (n !== unit.aliquot) onUpdate(unit.id, { aliquot: n });
           }}
-          className={`border rounded px-2 py-1 w-20 ${aliquotError ? "border-warn" : "border-border-soft"}`}
+          className={`rounded-xl px-2 py-1.5 w-20 border ${
+            aliquotError ? "border-tag-red-fg" : "border-border"
+          }`}
         />
-        %{aliquotError && <p className="text-warn text-xs">0 a 100</p>}
+        %{aliquotError && <p className="text-tag-red-fg text-xs">0 a 100</p>}
       </td>
-      <td className="py-2 pr-4">
+      <td className="py-2.5 pr-4">
         <Select
           value={unit.tenantUid}
           onChange={(tenantUid) => onUpdate(unit.id, { tenantUid })}
           options={tenantOptions}
         />
       </td>
-      <td className="py-2">
+      <td className="py-2.5">
         {confirmingDelete ? (
           <span className="whitespace-nowrap text-sm">
             ¿Seguro?{" "}
-            <button onClick={onConfirmDelete} className="text-warn font-semibold underline">
+            <button onClick={onConfirmDelete} className="text-tag-red-fg font-semibold underline">
               Sí, borrar
             </button>{" "}
-            <button onClick={onCancelDelete} className="text-pending underline">
+            <button onClick={onCancelDelete} className="text-text-secondary underline">
               Cancelar
             </button>
           </span>
         ) : (
-          <button onClick={onRequestDelete} className="text-warn text-sm">
+          <button onClick={onRequestDelete} className="text-tag-red-fg text-sm">
             Borrar
           </button>
         )}
@@ -153,85 +158,81 @@ export function UnidadesPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-2xl mb-1">Unidades</h1>
-      <p className="text-sm text-pending mb-6">
-        Alícuota de cada unidad — se usa para calcular la liquidación de expensas.
-      </p>
+      <PageHeader
+        title="Unidades"
+        subtitle="Alícuota de cada unidad — se usa para calcular la liquidación de expensas."
+      />
 
       {units.length > 0 && Math.abs(totalAliquot - 100) > 0.01 && (
-        <p className="text-warn text-sm mb-4">
+        <p className="text-tag-red-fg text-sm mb-4">
           Las alícuotas suman {totalAliquot}% — revisá si falta cargar alguna unidad.
         </p>
       )}
-      {loadError && <p className="text-warn text-sm mb-4">{loadError}</p>}
-      {actionError && <p className="text-warn text-sm mb-4">{actionError}</p>}
+      {loadError && <p className="text-tag-red-fg text-sm mb-4">{loadError}</p>}
+      {actionError && <p className="text-tag-red-fg text-sm mb-4">{actionError}</p>}
 
-      <div className="overflow-x-auto">
-      <table className="w-full text-sm mb-2 min-w-[640px]">
-        <thead>
-          <tr className="text-left text-xs uppercase tracking-wide text-pending">
-            <th className="pb-2 pr-4">Unidad</th>
-            <th className="pb-2 pr-4">Alícuota</th>
-            <th className="pb-2 pr-4">Inquilino</th>
-            <th className="pb-2"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {loading && (
-            <tr>
-              <td colSpan={4} className="py-2 text-pending text-sm">
-                Cargando…
+      <Card className="p-5 overflow-x-auto">
+        <table className="w-full text-sm min-w-[640px]">
+          <thead>
+            <tr className="text-left text-xs uppercase tracking-wide text-text-secondary">
+              <th className="pb-2 pr-4">Unidad</th>
+              <th className="pb-2 pr-4">Alícuota</th>
+              <th className="pb-2 pr-4">Inquilino</th>
+              <th className="pb-2"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && (
+              <tr>
+                <td colSpan={4} className="py-2.5 text-text-secondary text-sm">
+                  Cargando…
+                </td>
+              </tr>
+            )}
+            {units.map((unit) => (
+              <UnitRow
+                key={unit.id}
+                unit={unit}
+                tenantOptions={tenantOptions}
+                onUpdate={handleUpdate}
+                confirmingDelete={confirmingDeleteId === unit.id}
+                onRequestDelete={() => setConfirmingDeleteId(unit.id)}
+                onCancelDelete={() => setConfirmingDeleteId(null)}
+                onConfirmDelete={() => handleDelete(unit.id)}
+              />
+            ))}
+            <tr className="border-t border-border">
+              <td className="py-2.5 pr-4">
+                <input
+                  value={newLabel}
+                  onChange={(e) => setNewLabel(e.target.value)}
+                  placeholder="7B"
+                  className="border border-border rounded-xl px-2 py-1.5 w-20"
+                />
+              </td>
+              <td className="py-2.5 pr-4">
+                <input
+                  type="number"
+                  value={newAliquot}
+                  onChange={(e) => setNewAliquot(e.target.value)}
+                  placeholder="0"
+                  className="border border-border rounded-xl px-2 py-1.5 w-20"
+                />
+                %
+              </td>
+              <td className="py-2.5 pr-4">
+                <Select value={newTenantUid} onChange={setNewTenantUid} options={tenantOptions} />
+              </td>
+              <td className="py-2.5">
+                <Button onClick={handleAdd} disabled={adding} className="!px-3 !py-1.5 text-xs">
+                  {adding ? "Agregando…" : "Agregar"}
+                </Button>
               </td>
             </tr>
-          )}
-          {units.map((unit) => (
-            <UnitRow
-              key={unit.id}
-              unit={unit}
-              tenantOptions={tenantOptions}
-              onUpdate={handleUpdate}
-              confirmingDelete={confirmingDeleteId === unit.id}
-              onRequestDelete={() => setConfirmingDeleteId(unit.id)}
-              onCancelDelete={() => setConfirmingDeleteId(null)}
-              onConfirmDelete={() => handleDelete(unit.id)}
-            />
-          ))}
-          <tr className="border-t border-dashed border-border-soft">
-            <td className="py-2 pr-4">
-              <input
-                value={newLabel}
-                onChange={(e) => setNewLabel(e.target.value)}
-                placeholder="7B"
-                className="border border-border-soft rounded px-2 py-1 w-20"
-              />
-            </td>
-            <td className="py-2 pr-4">
-              <input
-                type="number"
-                value={newAliquot}
-                onChange={(e) => setNewAliquot(e.target.value)}
-                placeholder="0"
-                className="border border-border-soft rounded px-2 py-1 w-20"
-              />
-              %
-            </td>
-            <td className="py-2 pr-4">
-              <Select value={newTenantUid} onChange={setNewTenantUid} options={tenantOptions} />
-            </td>
-            <td className="py-2">
-              <button
-                onClick={handleAdd}
-                disabled={adding}
-                className="bg-terracota text-white rounded px-3 py-1 text-sm disabled:opacity-50"
-              >
-                {adding ? "Agregando…" : "Agregar"}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      </div>
-      {addError && <p className="text-warn text-sm">{addError}</p>}
+          </tbody>
+        </table>
+      </Card>
+      {addError && <p className="text-tag-red-fg text-sm mt-2">{addError}</p>}
     </div>
   );
 }

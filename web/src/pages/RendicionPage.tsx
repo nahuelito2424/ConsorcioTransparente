@@ -5,6 +5,9 @@ import { useExpenses } from "../hooks/useExpenses";
 import { calcularRendicion } from "../lib/rendicion";
 import { toPeriod } from "../lib/period";
 import { PeriodPicker } from "../components/PeriodPicker";
+import { Card } from "../components/Card";
+import { Button } from "../components/Button";
+import { PageHeader } from "../components/PageHeader";
 
 const currency = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
 const monthLabel = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" });
@@ -39,46 +42,51 @@ export function RendicionPage() {
           puede "Guardar como PDF" desde el diálogo de impresión del navegador — sin
           agregar una librería de PDF nueva sólo para esto. La barra lateral y el
           header mobile de Layout.tsx también llevan print:hidden — sin eso, "lo que se
-          descarga" incluía el nombre del usuario y el botón de cerrar sesión. */}
-      <div className="print:hidden flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div>
-          <h1 className="font-serif text-2xl mb-1">Rendición de cuentas</h1>
-          <p className="text-sm text-pending">Desglose de gastos verificados por categoría.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <PeriodPicker value={period} onChange={setPeriod} />
-          <button
-            onClick={() => window.print()}
-            className="bg-terracota text-white rounded px-4 py-2 text-sm"
-          >
-            Descargar / Imprimir
-          </button>
-        </div>
+          descarga" incluía el nombre del usuario y el botón de cerrar sesión.
+          El bloque de abajo (Card con la rendición en sí) mantiene un look de
+          "documento" liso a propósito en vez de módulos de color Bento — es lo que
+          sale impreso/descargado y tiene que leerse como un estado de cuentas formal,
+          no como un tile de dashboard. */}
+      <div className="print:hidden">
+        <PageHeader
+          title="Rendición de cuentas"
+          subtitle="Desglose de gastos verificados por categoría."
+          actions={
+            <>
+              <PeriodPicker value={period} onChange={setPeriod} />
+              <Button onClick={() => window.print()}>Descargar / Imprimir</Button>
+            </>
+          }
+        />
       </div>
 
       {loading ? (
-        <p className="text-sm text-pending">Cargando…</p>
+        <p className="text-sm text-text-secondary">Cargando…</p>
       ) : error ? (
-        <p className="text-warn text-sm">{error}</p>
+        <p className="text-tag-red-fg text-sm">{error}</p>
       ) : (
-        <div className="bg-white border border-border-soft rounded-lg p-8 max-w-2xl print:border-none print:shadow-none">
-          <h2 className="font-serif text-xl mb-1">{building?.name || "Consorcio"}</h2>
-          <p className="text-sm text-pending mb-6">Rendición de cuentas — {periodLabelCapitalized}</p>
+        <Card className="p-8 max-w-2xl print:border-none print:shadow-none">
+          <h2 className="font-serif text-xl font-bold text-text-primary mb-1">
+            {building?.name || "Consorcio"}
+          </h2>
+          <p className="text-sm text-text-secondary mb-6">
+            Rendición de cuentas — {periodLabelCapitalized}
+          </p>
 
-          <div className="flex justify-between font-semibold mb-2 pb-2 border-b border-border-soft">
+          <div className="flex justify-between font-semibold mb-2 pb-2 border-b border-border">
             <span>Total gastado</span>
             <span>{currency.format(rendicion.totalVerificado)}</span>
           </div>
 
           {rendicion.bloqueadoCount > 0 && (
-            <p className="text-xs text-pending mb-4">
+            <p className="text-xs text-text-secondary mb-4">
               + {rendicion.bloqueadoCount} {rendicion.bloqueadoCount === 1 ? "gasto pendiente" : "gastos pendientes"}{" "}
               de comprobante ({currency.format(rendicion.bloqueadoTotal)}), no incluido(s) en este total.
             </p>
           )}
 
           {rendicion.categoryTotals.length === 0 ? (
-            <p className="text-sm text-pending mt-4">No hay gastos verificados este período.</p>
+            <p className="text-sm text-text-secondary mt-4">No hay gastos verificados este período.</p>
           ) : (
             <div className="mt-4 space-y-4">
               {rendicion.categoryTotals.map(({ category, total, expenses: catExpenses }) => (
@@ -87,7 +95,7 @@ export function RendicionPage() {
                     <span>{categoryLabel[category] ?? category}</span>
                     <span>{currency.format(total)}</span>
                   </div>
-                  <ul className="text-sm text-stone-700 space-y-0.5">
+                  <ul className="text-sm text-text-secondary space-y-0.5">
                     {catExpenses.map((e) => (
                       <li key={e.id} className="flex justify-between pl-4">
                         <span>
@@ -102,11 +110,11 @@ export function RendicionPage() {
             </div>
           )}
 
-          <p className="text-xs text-pending mt-8 pt-4 border-t border-dashed border-border-soft">
+          <p className="text-xs text-text-secondary mt-8 pt-4 border-t border-dashed border-border">
             Generado desde Consorcio Transparente el {today} — no reemplaza la rendición de cuentas formal del
             edificio si existe una vía distinta.
           </p>
-        </div>
+        </Card>
       )}
     </div>
   );
