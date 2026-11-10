@@ -205,16 +205,17 @@ propio. Diseño completo:
   `useExpenses`, `useMyPayments`, etc. en `web/src/hooks/`) que habla directo al SDK de
   Firebase contra el emulador o el proyecto real. Portar el patrón de Android sería
   ingeniería de más.
-- **Los tres roles**: `useAuth()` (`web/src/auth/`) deja pasar a `ADMINISTRADOR`,
-  `ENCARGADO` e `INQUILINO` — sólo desloguea un perfil sin rol válido. Qué pantallas ve
-  cada uno lo decide el ruteo (`App.tsx`, `auth/RequireRole.tsx`, `auth/homeForRole.ts`),
-  no el login. Administrador y Encargado comparten el mismo panel con paridad total de
-  permisos (`isEncargadoOrAdmin()` en `firestore.rules`, igual que Android ya hacía para
-  Gastos/Tickets). El Inquilino tiene su propio set de pantallas con paridad de
-  funciones con la app (Mis facturas, Votar, Muro, Tickets, Reservas, Proveedores,
-  Protocolos, Rendición de cuentas) — cada una construida leyendo el repositorio Kotlin
-  equivalente y replicando su misma colección/forma de documento/ruta de Storage.
-- **Alcance v1 (panel Admin/Encargado)**: liquidación de expensas por alícuota. Activa
+- **Los dos roles**: `useAuth()` (`web/src/auth/`) deja pasar a `ADMINISTRADOR` e
+  `INQUILINO` — sólo desloguea un perfil sin rol válido (el rol `ENCARGADO` existió
+  hasta cierta versión con paridad total de permisos con `ADMINISTRADOR`, y se eliminó
+  del sistema entero —web y Android— porque nunca hubo un permiso real que lo
+  distinguiera). Qué pantallas ve cada uno lo decide el ruteo (`App.tsx`,
+  `auth/RequireRole.tsx`, `auth/homeForRole.ts`), no el login. El Inquilino tiene su
+  propio set de pantallas con paridad de funciones con la app (Mis facturas, Votar,
+  Muro, Tickets, Reservas, Proveedores, Protocolos, Rendición de cuentas, Mi perfil,
+  Cumpleaños) — cada una construida leyendo el repositorio Kotlin equivalente y
+  replicando su misma colección/forma de documento/ruta de Storage.
+- **Alcance v1 (panel Admin)**: liquidación de expensas por alícuota. Activa
   `buildings/{id}/units` (el modelo existía desde HU-03 pero no lo usaba nadie) y agrega
   `buildings/{id}/liquidaciones/{period}` (historial, snapshot inmutable por período —
   re-emitir el mismo período sobrescribe, sin versiones). El cálculo en sí
@@ -230,13 +231,12 @@ propio. Diseño completo:
   entre sí más que con ese aviso.
 - **`firestore.rules`**: `units` y `liquidaciones` siguen el mismo patrón que el resto
   (`allow read: if belongsToBuilding(buildingId)`, `allow write: if
-  isEncargadoOrAdmin() && myBuildingId() == buildingId`) — nada nuevo conceptualmente,
-  reusa las funciones ya definidas al tope del archivo. `users/{uid}` también acepta
-  `isEncargadoOrAdmin()` (antes sólo `isAdmin()`) para leer la lista de vecinos
-  (`useBuildingResidents.ts`) y para el batch de `emitirLiquidacion` que escribe
-  `expensesAmount` de cada inquilino — ambos ahora restringidos a
-  `belongsToBuilding(resource.data.buildingId)`, más estrecho que el alcance que tenía
-  antes `isAdmin()` solo.
+  isAdmin() && myBuildingId() == buildingId`) — nada nuevo conceptualmente, reusa las
+  funciones ya definidas al tope del archivo. `users/{uid}` también restringe la
+  lectura del Administrador a `belongsToBuilding(resource.data.buildingId)` para leer
+  la lista de vecinos (`useBuildingResidents.ts`) y para el batch de
+  `emitirLiquidacion` que escribe `expensesAmount` de cada inquilino — más estrecho
+  que el alcance que tenía antes `isAdmin()` solo, sin restricción de edificio.
 - **Desarrollo sin proyecto de Firebase real**: Firebase Local Emulator Suite
   (Auth+Firestore+Storage) con un script de semilla
   (`web/scripts/seed-emulator.ts`, `firebase-admin`) — ver `web/README.md`. Requiere

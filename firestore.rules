@@ -202,6 +202,19 @@ service cloud.firestore {
         allow read: if belongsToBuilding(buildingId);
         allow write: if isAdmin() && myBuildingId() == buildingId;
       }
+
+      // Copia pública (dentro del edificio) de los datos no sensibles del perfil —
+      // nombre, foto, fecha de nacimiento. Existe porque users/{uid} sólo lo puede
+      // leer su propio dueño o el Administrador (ahí vive rentAmount/expensesAmount,
+      // que un vecino no debería poder ver), y la sección "Cumpleaños" necesita que
+      // cualquier vecino del edificio pueda ver el nombre/foto/cumpleaños de los
+      // demás. Mismo criterio de denormalización que ya usa el Muro con
+      // posts.authorName. El propio usuario escribe acá a la vez que actualiza su
+      // perfil (ver useProfile.ts / ProfileViewModel en Android).
+      match /residentProfiles/{uid} {
+        allow read: if belongsToBuilding(buildingId);
+        allow write: if belongsToBuilding(buildingId) && request.auth.uid == uid;
+      }
     }
 
     // Directorio global de proveedores (HU-08): sólo el Administrador da de

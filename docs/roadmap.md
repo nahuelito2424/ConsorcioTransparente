@@ -30,7 +30,8 @@ había quedado explícitamente fuera de alcance hasta terminar las 10 HU.
 |---|---|---|
 | v1 — Liquidación de expensas por alícuota | ✅ Implementada | `/`, `/unidades`, `/gastos`, `/liquidacion` |
 | v2 — Paridad Encargado/Inquilino | ✅ Implementada | Encargado: mismo panel que Admin. Inquilino: `/facturas`, `/votar`, `/muro`, `/tickets`, `/reservas`, `/proveedores`, `/protocolos`, `/rendicion` |
-| v3 — Rediseño "Bento Grid" + panel de gestión Encargado/Admin | ✅ Implementada | Landing (`/`) y `/registro` públicos; `/votaciones`, `/muro` (moderación), `/tickets` (derivación), `/proveedores` (alta) para Encargado/Admin |
+| v3 — Rediseño "Bento Grid" + panel de gestión Admin | ✅ Implementada | Landing (`/`) y `/registro` públicos; `/votaciones`, `/muro` (moderación), `/tickets` (derivación), `/proveedores` (alta) para Admin |
+| v4 — "Mi perfil" + "Cumpleaños" | ✅ Implementada | `/perfil` (foto, teléfono, fecha de nacimiento) y `/cumpleanos` (próximos cumpleaños de los vecinos) para los dos roles |
 
 Detalle completo de v1 en
 [`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](./superpowers/specs/2026-10-23-web-admin-liquidacion-design.md)
@@ -38,11 +39,17 @@ y la sección 8 de [`arquitectura.md`](./arquitectura.md#8-web-web).
 El pago de tickets por Mercado Pago (`/tickets`, el mismo callable
 `createTicketMercadoPagoPreference` que ya usaba Android) se agregó después de la v2,
 cerrando el único hueco que había quedado marcado como "deferido" en la revisión final
-de esa feature. La v3 (rediseño visual "Bento Grid", igual criterio que la app Android,
-más el panel de gestión de Encargado/Admin) agregó moderación de Muro y alta de
-proveedores desde la web — dejaban de ser "sólo Android" — y un panel de seguimiento de
-votaciones (progreso, quién falta votar, creación) y de derivación de reclamos
-(proveedor vs. Encargado/Administración) que no existían en ningún cliente. Sigue
+de esa feature. La v3 (rediseño visual "Bento Grid", igual criterio que la app Android)
+agregó moderación de Muro y alta de proveedores desde la web — dejaban de ser "sólo
+Android" — y un panel de seguimiento de votaciones (progreso, quién falta votar,
+creación/edición/borrado) y una bandeja de reclamos de sólo lectura (a quién le
+corresponde cada uno, elegido por el propio Inquilino al reportarlo — ver
+`Ticket.routing`) que no existían en ningún cliente; en esa misma pasada se eliminó el
+rol ENCARGADO de toda la app (web y Android), porque nunca tuvo un permiso real que lo
+distinguiera de ADMINISTRADOR. La v4 agrega perfil con foto/teléfono/fecha de
+nacimiento (`buildings/{id}/residentProfiles` como copia pública sin datos
+financieros, ver `firestore.rules`) y la sección Cumpleaños, con un aviso push diario
+(`sendBirthdayReminders` en `functions/index.js`) al tópico del edificio. Sigue
 deliberadamente fuera de alcance: gestión de alquiler desde la web, aprobar/rechazar
 comprobantes de pago desde la web (sigue siendo sólo Android), exportar a PDF/Excel, y
 el flujo completo de presupuesto/comprobante de un ticket (la derivación nueva decide

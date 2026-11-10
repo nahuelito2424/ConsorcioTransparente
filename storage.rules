@@ -28,5 +28,15 @@ service firebase.storage {
         && request.resource.size < 8 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
     }
+    // Foto de perfil del Inquilino/Administrador (feature nueva de "Mi perfil") — a
+    // diferencia de las demás carpetas, no hay buildingId en el path (el perfil es
+    // de la persona, no del edificio), así que el permiso de escritura es por uid
+    // en vez de por pertenencia a un edificio.
+    match /profile_photos/{uid}/{fileName} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
   }
 }

@@ -43,15 +43,50 @@ async function seed() {
     phone: "",
     rentAmount: 0,
     expensesAmount: 0,
+    photoUrl: "",
+    birthDate: null,
+  });
+  await db.doc(`buildings/${buildingId}/residentProfiles/${adminUid}`).set({
+    uid: adminUid,
+    fullName: "Marta Gómez (Admin)",
+    photoUrl: "",
+    birthDate: null,
   });
 
   // inquilino1 con expensesAmount > 0 (y un pago ya PAGADO el mes pasado) para poder
   // probar Mis facturas/Pagar de punta a punta sin tener que cargar una liquidación
-  // primero; los otros dos quedan en 0, como antes.
+  // primero; los otros dos quedan en 0, como antes. inquilino1 además cumple años
+  // HOY (calculado en el momento de sembrar, no un valor fijo) para que la sección
+  // "Cumpleaños" tenga algo que mostrar en "Hoy" apenas se siembra; inquilino2
+  // cumple en unos días, para ver la lista de "Próximos"; inquilino3 no tiene
+  // fecha cargada, para ver el caso "todavía no la completó".
+  const today = new Date();
+  const todaysBirthday = new Date(1990, today.getMonth(), today.getDate());
+  const inFewDays = new Date(today.getTime() + 4 * 24 * 60 * 60 * 1000);
+  const upcomingBirthday = new Date(1992, inFewDays.getMonth(), inFewDays.getDate());
+
   const tenants = [
-    { uid: tenant1Uid, fullName: "Inés Robledo (4B)", email: "inquilino1@test.com", expensesAmount: 25000 },
-    { uid: tenant2Uid, fullName: "Juan Pereyra (7C)", email: "inquilino2@test.com", expensesAmount: 0 },
-    { uid: tenant3Uid, fullName: "Lucía Fariña (sin unidad)", email: "inquilino3@test.com", expensesAmount: 0 },
+    {
+      uid: tenant1Uid,
+      fullName: "Inés Robledo (4B)",
+      email: "inquilino1@test.com",
+      expensesAmount: 25000,
+      birthDate: todaysBirthday,
+    },
+    {
+      uid: tenant2Uid,
+      fullName: "Juan Pereyra (7C)",
+      email: "inquilino2@test.com",
+      expensesAmount: 0,
+      birthDate: upcomingBirthday,
+    },
+    {
+      uid: tenant3Uid,
+      fullName: "Lucía Fariña (sin unidad)",
+      email: "inquilino3@test.com",
+      expensesAmount: 0,
+      birthDate: null,
+    },
   ];
   for (const t of tenants) {
     await db.doc(`users/${t.uid}`).set({
@@ -64,6 +99,16 @@ async function seed() {
       phone: "",
       rentAmount: 0,
       expensesAmount: t.expensesAmount,
+      photoUrl: "",
+      birthDate: t.birthDate ? Timestamp.fromDate(t.birthDate) : null,
+    });
+    // Copia pública en residentProfiles (ver firestore.rules): lo que puede leer
+    // cualquier vecino del edificio, sin rentAmount/expensesAmount.
+    await db.doc(`buildings/${buildingId}/residentProfiles/${t.uid}`).set({
+      uid: t.uid,
+      fullName: t.fullName,
+      photoUrl: "",
+      birthDate: t.birthDate ? Timestamp.fromDate(t.birthDate) : null,
     });
   }
 
@@ -225,6 +270,7 @@ async function seed() {
   console.log(`  Inquilinos: inquilino1@test.com (expensas $25.000, con pago PAGADO el mes pasado), inquilino2@test.com, inquilino3@test.com / test1234`);
   console.log(`  Unidades: 4B (alícuota 50%, con inquilino), 7C (alícuota 30%, sin inquilino)`);
   console.log(`  Gastos: 1 VERIFICADO ($50.000), 1 BLOQUEADO ($12.000)`);
+  console.log(`  Cumpleaños: inquilino1 hoy, inquilino2 en 4 días, inquilino3 sin fecha cargada`);
 }
 
 seed()

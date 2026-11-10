@@ -174,6 +174,27 @@ export function IconMenu(props: IconProps) {
   );
 }
 
+export function IconCake(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 20v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6" />
+      <path d="M4 20h16" />
+      <path d="M8 12V9M12 12V9M16 12V9" />
+      <path d="M8 6.5c0-1 .8-1.5.8-2.5S8 2 8 2M12 6.5c0-1 .8-1.5.8-2.5S12 2 12 2M16 6.5c0-1 .8-1.5.8-2.5S16 2 16 2" />
+      <path d="M4 16.5c1 .6 1.8.6 2.7 0 1-.6 1.8-.6 2.7 0 1 .6 1.8.6 2.7 0 1-.6 1.8-.6 2.7 0 1 .6 1.8.6 2.7 0 1-.6 1.8-.6 2.5 0" />
+    </svg>
+  );
+}
+
+export function IconUser(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5" />
+    </svg>
+  );
+}
+
 export function IconBell(props: IconProps) {
   return (
     <svg {...base(props)}>

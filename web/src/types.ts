@@ -9,15 +9,20 @@
 export type Role = "ADMINISTRADOR" | "INQUILINO";
 
 /** Marca de "última vez que vi esta sección" por categoría — usada para la campanita
- * de notificaciones del Administrador (ver useNotifications.ts). Opcional porque los
- * perfiles creados antes de esta feature no lo tienen todavía (undefined = nunca visto,
- * se trata igual que "hace mucho"). */
+ * de notificaciones (ver useNotifications.ts). Opcional porque los perfiles creados
+ * antes de esta feature no lo tienen todavía (undefined = nunca visto, se trata
+ * igual que "hace mucho"). */
 export interface NotificationsSeenAt {
   muro?: Date | null;
   tickets?: Date | null;
+  cumpleanos?: Date | null;
 }
 
-/** users/{uid} */
+/** users/{uid} — photoUrl/birthDate/phone son del perfil ("Mi perfil"); se
+ * duplican (salvo phone) en buildings/{buildingId}/residentProfiles/{uid} porque
+ * este documento sólo lo puede leer su propio dueño o el Administrador (ver
+ * firestore.rules) y la sección "Cumpleaños" necesita que cualquier vecino vea el
+ * nombre/foto/fecha de nacimiento de los demás, sin exponer rentAmount/expensesAmount. */
 export interface UserProfile {
   uid: string;
   fullName: string;
@@ -27,7 +32,20 @@ export interface UserProfile {
   unitId: string;
   rentAmount: number;
   expensesAmount: number;
+  phone?: string;
+  photoUrl?: string;
+  birthDate?: Date | null;
   notificationsSeenAt?: NotificationsSeenAt;
+}
+
+/** buildings/{buildingId}/residentProfiles/{uid} — copia pública (dentro del
+ * edificio) de los datos no sensibles del perfil, para la sección "Cumpleaños" y
+ * cualquier lista que quiera mostrar nombre/foto de un vecino. Ver firestore.rules. */
+export interface ResidentProfile {
+  uid: string;
+  fullName: string;
+  photoUrl: string;
+  birthDate: Date | null;
 }
 
 /** buildings/{buildingId} */

@@ -99,30 +99,44 @@ de alta inquilinos nuevos con un código de edificio opcional, misma lógica que
 INQUILINO, sin edificio válido el perfil queda sin `buildingId` hasta que alguien se lo
 asigne — mismo mensaje que ya mostraba `RequireRole.tsx`).
 
-Los tres roles de Android pueden loguearse (`src/auth/useAuth.ts`); qué pantallas ve
+Los dos roles de Android pueden loguearse (`src/auth/useAuth.ts`); qué pantallas ve
 cada uno lo decide el ruteo (`src/App.tsx`, `src/auth/RequireRole.tsx`,
-`src/auth/homeForRole.ts`), no el login. Administrador y Encargado comparten el mismo
-panel con paridad total de permisos (ver `isEncargadoOrAdmin()` en `firestore.rules`,
-igual que en Android — esta función ahora también cubre `votes`, `posts` y `providers`,
-antes sólo `isAdmin()`): liquidación automática de expensas por alícuota
-(`buildings/{id}/units`), reemplazando la carga manual de `VecinosActivity` — al emitir,
-escribe `users/{uid}.expensesAmount`, el mismo campo que ya lee todo el flujo de pagos
-de Android; seguimiento de votaciones (`src/pages/VotacionesPage.tsx`: progreso,
-quién falta votar, creación de convocatorias con 2+ opciones y fecha de cierre
-opcional); moderación del muro (`src/pages/ModeracionMuroPage.tsx`: aprobar/rechazar
-publicaciones, antes sólo disponible en Android); derivación de reclamos
-(`src/pages/TicketsAdminPage.tsx`: cada ticket se deriva a un proveedor del directorio
-o queda con Encargado/Administración — campo nuevo `Ticket.routing`, sin equivalente en
-Android todavía, no reemplaza el flujo de presupuesto/pago existente); y alta de
-proveedores (`src/pages/ProveedoresAdminPage.tsx`, antes sólo editable desde Android y
-sólo por Administrador). `/muro`, `/tickets` y `/proveedores` muestran una pantalla u
-otra según el rol en la misma ruta (ver `MuroRoute`/`TicketsRoute`/`ProveedoresRoute` en
-`App.tsx`), mismo criterio que ya usaba `Home()` para `/`.
+`src/auth/homeForRole.ts`), no el login. El Administrador tiene su panel (ver
+`isAdmin()` en `firestore.rules`, igual que en Android): liquidación automática de
+expensas por alícuota (`buildings/{id}/units`), reemplazando la carga manual de
+`VecinosActivity` — al emitir, escribe `users/{uid}.expensesAmount`, el mismo campo
+que ya lee todo el flujo de pagos de Android; seguimiento de votaciones
+(`src/pages/VotacionesPage.tsx`: progreso, quién falta votar, creación/edición/borrado
+de convocatorias); moderación del muro (`src/pages/ModeracionMuroPage.tsx`:
+aprobar/rechazar publicaciones, antes sólo disponible en Android); una bandeja de
+reclamos de sólo lectura (`src/pages/TicketsAdminPage.tsx`: a quién le corresponde cada
+ticket — a un proveedor del directorio o a Administración — lo elige el propio
+Inquilino al reportarlo, ver `Ticket.routing` en `types.ts`, sin equivalente en Android
+todavía); y alta/edición/borrado de proveedores (`src/pages/ProveedoresAdminPage.tsx`,
+antes sólo editable desde Android y sólo por Administrador). `/muro`, `/tickets` y
+`/proveedores` muestran una pantalla u otra según el rol en la misma ruta (ver
+`MuroRoute`/`TicketsRoute`/`ProveedoresRoute` en `App.tsx`), mismo criterio que ya
+usaba `Home()` para `/`. Una campanita de notificaciones (`src/hooks/useNotifications.ts`)
+muestra, por categoría del menú, cuántos ítems nuevos hay sin ver (`Muro`/`Reclamos`
+del Administrador, `Cumpleaños` de los dos roles) — entrar a esa pantalla la marca
+como vista (`users/{uid}.notificationsSeenAt`).
 
 El Inquilino tiene su propio set de pantallas con paridad de funciones con la app: Mis
-facturas (pagar y ver historial), Votar, Muro, Reclamar un problema (tickets), Reservar
+facturas (pagar y ver historial), Votar, Muro, Reclamar un problema (tickets, eligiendo
+él mismo si se deriva a un proveedor del directorio o a Administración), Reservar
 espacios, Proveedores, Protocolos de emergencia y Rendición de cuentas (esta última
-visible para los tres roles, no sólo Inquilino — ver `src/pages/RendicionPage.tsx`).
+visible para los dos roles, no sólo Inquilino — ver `src/pages/RendicionPage.tsx`).
+
+"Mi perfil" (`src/pages/PerfilPage.tsx`) y "Cumpleaños" (`src/pages/CumpleanosPage.tsx`)
+son de los dos roles: cada uno carga su foto (Storage, `profile_photos/{uid}/...`),
+teléfono y fecha de nacimiento (sólo día/mes se muestra, nunca el año — ver
+`lib/birthdays.ts`), y eso se guarda a la vez en `users/{uid}` (privado, con los
+campos financieros) y en `buildings/{buildingId}/residentProfiles/{uid}` (copia
+pública sin esos campos, porque un vecino no puede leer el `users/{uid}` de otro —
+mismo criterio de denormalización que `posts.authorName`). Un `onSchedule` diario en
+Cloud Functions (`sendBirthdayReminders`, `functions/index.js`) avisa por FCM al
+tópico `building_{buildingId}` cuando a alguien le toca el cumpleaños.
+
 Cada pantalla nueva se construye leyendo el repositorio Kotlin equivalente
 (`data/repository/Firebase*.kt`) y replicando su misma colección/forma de documento/ruta
 de Storage, para que los dos clientes cumplan las mismas `firestore.rules`/`storage.rules`.

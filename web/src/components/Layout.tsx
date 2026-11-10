@@ -19,12 +19,14 @@ import {
   IconMenu,
   IconLogout,
   IconBell,
+  IconCake,
+  IconUser,
 } from "./icons";
 
 // Inquilino tiene su propio set de pantallas, que va a ir creciendo a medida que la
 // web alcance paridad de funciones con la app Android. `badge` marca qué link lleva
-// el contador de notificaciones (ver useNotifications.ts) — sólo las dos colas de
-// trabajo del Administrador que tienen un estado "pendiente de revisar" de verdad.
+// el contador de notificaciones (ver useNotifications.ts) — "muro"/"tickets" son
+// colas de trabajo sólo del Administrador; "cumpleanos" es de los dos roles.
 const linksByRole: Record<
   Role,
   { to: string; label: string; icon: typeof IconHome; badge?: NotificationCategory }[]
@@ -38,6 +40,7 @@ const linksByRole: Record<
     { to: "/muro", label: "Muro", icon: IconWall, badge: "muro" },
     { to: "/tickets", label: "Reclamos", icon: IconTicket, badge: "tickets" },
     { to: "/proveedores", label: "Proveedores", icon: IconProvider },
+    { to: "/cumpleanos", label: "Cumpleaños", icon: IconCake, badge: "cumpleanos" },
     { to: "/rendicion", label: "Rendición de cuentas", icon: IconReceipt },
   ],
   INQUILINO: [
@@ -47,6 +50,7 @@ const linksByRole: Record<
     { to: "/tickets", label: "Reclamar un problema", icon: IconTicket },
     { to: "/reservas", label: "Reservar espacios", icon: IconReserve },
     { to: "/proveedores", label: "Proveedores", icon: IconProvider },
+    { to: "/cumpleanos", label: "Cumpleaños", icon: IconCake, badge: "cumpleanos" },
     { to: "/protocolos", label: "Protocolos de emergencia", icon: IconProtocol },
     { to: "/rendicion", label: "Rendición de cuentas", icon: IconReceipt },
   ],
@@ -69,12 +73,15 @@ export function Layout({ user, children }: { user: UserProfile; children: ReactN
   // en md+ se ve siempre; debajo de eso se convierte en un cajón que se abre
   // con el botón de la barra superior, mismo contenido, sin tocar las rutas.
   const [navOpen, setNavOpen] = useState(false);
-  const buildingId = user.buildingId;
-  const { muroCount, ticketsCount, total } = useNotifications(
-    user.role === "ADMINISTRADOR" ? buildingId : "",
-    user.role === "ADMINISTRADOR" ? user.uid : ""
-  );
-  const countByCategory: Record<NotificationCategory, number> = { muro: muroCount, tickets: ticketsCount };
+  const { muroCount, ticketsCount, cumpleanosCount } = useNotifications(user.buildingId, user.uid);
+  const countByCategory: Record<NotificationCategory, number> = {
+    muro: muroCount,
+    tickets: ticketsCount,
+    cumpleanos: cumpleanosCount,
+  };
+  // "muro"/"tickets" son colas de trabajo sólo del Administrador — la campanita de
+  // un Inquilino no las suma (ver useNotifications.ts).
+  const total = user.role === "ADMINISTRADOR" ? muroCount + ticketsCount + cumpleanosCount : cumpleanosCount;
 
   // Cerrado en mobile, el cajón quedaba desplazado fuera de pantalla con
   // translate-x pero sus links seguían en el DOM, tabulables e invisibles
@@ -93,7 +100,7 @@ export function Layout({ user, children }: { user: UserProfile; children: ReactN
       <header className="print:hidden md:hidden fixed top-0 inset-x-0 h-14 bg-white border-b border-border flex items-center justify-between px-4 z-30">
         <span className="font-serif font-bold text-lg text-navy">Consorcio Transparente</span>
         <div className="flex items-center gap-1">
-          {user.role === "ADMINISTRADOR" && <BellButton total={total} />}
+          <BellButton total={total} />
           <button
             onClick={() => setNavOpen(true)}
             aria-label="Abrir menú"
@@ -125,7 +132,7 @@ export function Layout({ user, children }: { user: UserProfile; children: ReactN
             <h2 className="font-serif text-lg font-bold text-navy leading-tight">Consorcio Transparente</h2>
             <p className="text-xs text-text-secondary mt-1 truncate">{user.fullName}</p>
           </div>
-          {user.role === "ADMINISTRADOR" && <BellButton total={total} />}
+          <BellButton total={total} />
         </div>
 
         <nav className="flex flex-col gap-1 flex-1">
@@ -156,9 +163,26 @@ export function Layout({ user, children }: { user: UserProfile; children: ReactN
           ))}
         </nav>
 
+        <NavLink
+          to="/perfil"
+          onClick={() => setNavOpen(false)}
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors mt-4 ${focusRing} ${
+              isActive ? "bg-navy text-white" : "text-text-primary hover:bg-background"
+            }`
+          }
+        >
+          {user.photoUrl ? (
+            <img src={user.photoUrl} alt="" className="w-6 h-6 rounded-full object-cover shrink-0" />
+          ) : (
+            <IconUser width={19} height={19} className="opacity-60" />
+          )}
+          <span>Mi perfil</span>
+        </NavLink>
+
         <button
           onClick={() => signOut(auth)}
-          className={`flex items-center justify-center gap-2 text-sm font-medium border border-border rounded-xl py-2.5 mt-6 text-text-secondary hover:bg-background hover:text-text-primary transition-colors ${focusRing}`}
+          className={`flex items-center justify-center gap-2 text-sm font-medium border border-border rounded-xl py-2.5 mt-2 text-text-secondary hover:bg-background hover:text-text-primary transition-colors ${focusRing}`}
         >
           <IconLogout width={18} height={18} />
           Cerrar sesión

@@ -456,3 +456,64 @@ describe("providers/{providerId}", () => {
     );
   });
 });
+
+// Feature "Mi perfil" + "Cumpleaños": users/{uid} sigue sin poder leerlo un vecino
+// (ahí vive rentAmount/expensesAmount), así que la lista de cumpleaños lee esta
+// copia pública sin datos financieros en vez de la colección users.
+describe("buildings/{buildingId}/residentProfiles", () => {
+  test("un Inquilino puede leer el perfil público de otro vecino del mismo edificio", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/residentProfiles/inquilino-a"), {
+        uid: "inquilino-a",
+        fullName: "Inés Robledo",
+        photoUrl: "",
+        birthDate: null,
+      });
+    });
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("users/inquilino-b"), { role: "INQUILINO", buildingId: "building-a" });
+    });
+    const inquilinoB = testEnv.authenticatedContext("inquilino-b");
+    await assertSucceeds(getDoc(doc(inquilinoB.firestore(), "buildings/building-a/residentProfiles/inquilino-a")));
+  });
+
+  test("un usuario de otro edificio no puede leer residentProfiles de este edificio", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/residentProfiles/inquilino-a"), {
+        uid: "inquilino-a",
+        fullName: "Inés Robledo",
+        photoUrl: "",
+        birthDate: null,
+      });
+    });
+    const adminB = testEnv.authenticatedContext("admin-b");
+    await assertFails(getDoc(doc(adminB.firestore(), "buildings/building-a/residentProfiles/inquilino-a")));
+  });
+
+  test("el propio usuario puede escribir su residentProfile", async () => {
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertSucceeds(
+      setDoc(doc(inquilinoA.firestore(), "buildings/building-a/residentProfiles/inquilino-a"), {
+        uid: "inquilino-a",
+        fullName: "Inés Robledo",
+        photoUrl: "https://example.com/foto.jpg",
+        birthDate: null,
+      })
+    );
+  });
+
+  test("un Inquilino no puede escribir el residentProfile de otro vecino", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("users/inquilino-b"), { role: "INQUILINO", buildingId: "building-a" });
+    });
+    const inquilinoB = testEnv.authenticatedContext("inquilino-b");
+    await assertFails(
+      setDoc(doc(inquilinoB.firestore(), "buildings/building-a/residentProfiles/inquilino-a"), {
+        uid: "inquilino-a",
+        fullName: "Suplantado",
+        photoUrl: "",
+        birthDate: null,
+      })
+    );
+  });
+});

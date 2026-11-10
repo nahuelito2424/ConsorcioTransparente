@@ -17,12 +17,19 @@
  * en un mes más corto que el día de vencimiento configurado, ese mes no
  * dispara el recordatorio (queda anotado como mejora futura).
  *
- * onTicketCreated/onTicketStatusChanged implementan HU-10: avisan a Encargado/
- * Administrador cuando se reporta un ticket nuevo, y al inquilino que lo reportó
- * cuando cambia de estado. Usan dos tópicos nuevos que la app suscribe en
- * MainActivity.onResume: "building_{buildingId}_staff" (sólo Encargado/Admin) y
- * "user_{uid}" (un único usuario) — separados del tópico general
- * "building_{buildingId}" porque estas notificaciones no son para todo el edificio.
+ * onTicketCreated/onTicketStatusChanged implementan HU-10: avisan al Administrador
+ * cuando se reporta un ticket nuevo, y al inquilino que lo reportó cuando cambia de
+ * estado. Usan dos tópicos nuevos que la app suscribe en MainActivity.onResume:
+ * "building_{buildingId}_staff" (sólo Administrador) y "user_{uid}" (un único
+ * usuario) — separados del tópico general "building_{buildingId}" porque estas
+ * notificaciones no son para todo el edificio.
+ *
+ * sendBirthdayReminders (feature "Mi perfil" + "Cumpleaños"): corre una vez por
+ * día y, para cada edificio, recorre buildings/{id}/residentProfiles (la copia
+ * pública del perfil, sin datos financieros — ver firestore.rules) buscando a
+ * quién le toca el cumpleaños hoy (comparando sólo día y mes, el año de
+ * nacimiento no importa). Mismo tópico "building_{buildingId}" que
+ * sendDueDateReminders, porque es un aviso para todo el edificio.
  *
  * No se despliegan solas: hay que correr `firebase deploy --only functions` una
  * vez configurado el proyecto de Firebase (ver README.md de la raíz).
@@ -117,6 +124,46 @@ exports.sendDueDateReminders = onSchedule("every day 09:00", async () => {
       });
     } catch (err) {
       console.warn(`No se pudo notificar el vencimiento del edificio ${buildingDoc.id}:`, err.message);
+    }
+  }
+});
+
+exports.sendBirthdayReminders = onSchedule("every day 09:00", async () => {
+  const db = getFirestore();
+  const now = new Date();
+  const todayMonth = now.getMonth();
+  const todayDate = now.getDate();
+
+  const buildingsSnap = await db.collection("buildings").get();
+
+  for (const buildingDoc of buildingsSnap.docs) {
+    const buildingId = buildingDoc.id;
+    const profilesSnap = await db
+      .collection("buildings").doc(buildingId)
+      .collection("residentProfiles")
+      .get();
+
+    const birthdayNames = [];
+    for (const profileDoc of profilesSnap.docs) {
+      const birthDate = profileDoc.data().birthDate;
+      if (!birthDate || typeof birthDate.toDate !== "function") continue;
+      const d = birthDate.toDate();
+      if (d.getMonth() === todayMonth && d.getDate() === todayDate) {
+        birthdayNames.push(profileDoc.data().fullName || "un vecino");
+      }
+    }
+    if (birthdayNames.length === 0) continue;
+
+    try {
+      await getMessaging().send({
+        topic: `building_${buildingId}`,
+        notification: {
+          title: birthdayNames.length === 1 ? "🎉 Hoy es un cumpleaños" : "🎉 Hoy son varios cumpleaños",
+          body: `Hoy cumple años ${birthdayNames.join(", ")}. ¡No te olvides de saludar!`,
+        },
+      });
+    } catch (err) {
+      console.warn(`No se pudo notificar los cumpleaños del edificio ${buildingId}:`, err.message);
     }
   }
 });

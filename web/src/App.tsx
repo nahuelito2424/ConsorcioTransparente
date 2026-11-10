@@ -46,6 +46,10 @@ const TicketsAdminPage = lazy(() =>
 const ProveedoresAdminPage = lazy(() =>
   import("./pages/ProveedoresAdminPage").then((m) => ({ default: m.ProveedoresAdminPage }))
 );
+const PerfilPage = lazy(() => import("./pages/PerfilPage").then((m) => ({ default: m.PerfilPage })));
+const CumpleanosPage = lazy(() =>
+  import("./pages/CumpleanosPage").then((m) => ({ default: m.CumpleanosPage }))
+);
 
 const adminRoles = ["ADMINISTRADOR"] as const;
 
@@ -192,6 +196,22 @@ function App() {
           element={
             <RequireRole roles={[...adminRoles, "INQUILINO"]}>
               <RendicionPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/perfil"
+          element={
+            <RequireRole roles={[...adminRoles, "INQUILINO"]}>
+              <PerfilPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/cumpleanos"
+          element={
+            <RequireRole roles={[...adminRoles, "INQUILINO"]}>
+              <CumpleanosPage />
             </RequireRole>
           }
         />
