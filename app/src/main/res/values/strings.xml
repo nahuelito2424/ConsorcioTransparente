@@ -241,4 +241,24 @@
     <string name="historial_motivo_rechazo">Motivo: %1$s</string>
     <string name="historial_fecha_pagado">Pagado el %1$s</string>
     <string name="historial_fecha_cargado">Cargado el %1$s</string>
+
+    <string name="profile_menu_item">Mi perfil</string>
+    <string name="profile_title">Mi perfil</string>
+    <string name="profile_photo_description">Foto de perfil</string>
+    <string name="profile_change_photo">Cambiar foto</string>
+    <string name="profile_name_hint">Nombre y apellido</string>
+    <string name="profile_phone_hint">Teléfono</string>
+    <string name="profile_pick_birthdate">Elegir fecha de nacimiento</string>
+    <string name="profile_birthdate_selected">Nacimiento: %1$s</string>
+    <string name="profile_save">Guardar</string>
+    <string name="profile_saved">Perfil actualizado.</string>
+
+    <string name="cumpleanos_menu_item">Cumpleaños</string>
+    <string name="cumpleanos_title">Cumpleaños</string>
+    <string name="cumpleanos_empty">Todavía no hay vecinos con fecha de nacimiento cargada.</string>
+    <string name="cumpleanos_section_today">Hoy</string>
+    <string name="cumpleanos_section_upcoming">Próximos</string>
+    <string name="cumpleanos_today">Hoy</string>
+    <string name="cumpleanos_tomorrow">Mañana</string>
+    <string name="cumpleanos_in_days">En %1$d días</string>
 </resources>

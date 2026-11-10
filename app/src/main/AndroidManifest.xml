@@ -116,6 +116,14 @@
             android:name=".ui.rendicion.RendicionCuentasActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ui.perfil.ProfileActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.cumpleanos.CumpleanosActivity"
+            android:exported="false" />
+
         <!-- Para compartir el PDF de Rendición de cuentas (Intent.ACTION_SEND): un
              file:// directo rompe en Android 7+ (FileUriExposedException). -->
         <provider

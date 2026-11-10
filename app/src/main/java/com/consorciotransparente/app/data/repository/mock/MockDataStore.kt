@@ -12,6 +12,7 @@ import com.consorciotransparente.app.data.model.PostStatus
 import com.consorciotransparente.app.data.model.Provider
 import com.consorciotransparente.app.data.model.ProviderReview
 import com.consorciotransparente.app.data.model.Reservation
+import com.consorciotransparente.app.data.model.ResidentProfile
 import com.consorciotransparente.app.data.model.Role
 import com.consorciotransparente.app.data.model.Ticket
 import com.consorciotransparente.app.data.model.TicketStatus
@@ -20,6 +21,7 @@ import com.consorciotransparente.app.data.model.VoteResponse
 import com.consorciotransparente.app.data.model.VoteTopic
 import com.consorciotransparente.app.util.currentPeriod
 import com.consorciotransparente.app.util.shiftPeriod
+import java.util.Calendar
 import java.util.Date
 import java.util.UUID
 
@@ -59,6 +61,34 @@ object MockDataStore {
         val updated = users[index].copy(rentAmount = rentAmount, expensesAmount = expensesAmount)
         users[index] = updated
         if (currentUser?.uid == uid) currentUser = updated
+    }
+
+    /** "Mi perfil": actualiza users y, si corresponde, su copia pública en residentProfiles. */
+    fun updateUserProfile(uid: String, buildingId: String, fullName: String, phone: String, birthDate: Date?, photoUrl: String) {
+        val index = users.indexOfFirst { it.uid == uid }
+        if (index < 0) return
+        val updated = users[index].copy(fullName = fullName, phone = phone, birthDate = birthDate, photoUrl = photoUrl)
+        users[index] = updated
+        if (currentUser?.uid == uid) currentUser = updated
+
+        if (buildingId.isBlank()) return
+        val profileIndex = residentProfiles.indexOfFirst { it.uid == uid }
+        val profile = ResidentProfile(uid = uid, fullName = fullName, photoUrl = photoUrl, birthDate = birthDate)
+        if (profileIndex >= 0) residentProfiles[profileIndex] = profile else residentProfiles.add(profile)
+    }
+
+    /**
+     * Fecha de nacimiento de prueba cuyo mes/día cae [daysFromToday] días a partir de
+     * hoy (el año es arbitrario, nunca se muestra — ver ResidentProfile). Calculada en
+     * runtime (no una fecha fija) para que la sección "Hoy" de Cumpleaños tenga
+     * siempre al menos un resultado sin importar cuándo se corra el flavor mock.
+     */
+    private fun birthDateAt(daysFromToday: Int, birthYear: Int = 1990): Date {
+        val target = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, daysFromToday) }
+        return Calendar.getInstance().apply {
+            set(birthYear, target.get(Calendar.MONTH), target.get(Calendar.DAY_OF_MONTH), 0, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.time
     }
 
     var building = Building(
@@ -178,6 +208,17 @@ object MockDataStore {
         "provider-1" to mutableListOf(
             ProviderReview(id = "review-1", authorUid = adminUser.uid, comment = "Vino rápido y arregló la bomba.", stars = 5)
         )
+    )
+
+    /**
+     * Copia pública de "Mi perfil" de cada vecino (ver ResidentProfile), usada por la
+     * pantalla de Cumpleaños. Uno cumple hoy, otro en unos días y un tercer vecino de
+     * prueba (sin User asociado, sólo para poblar la lista) sin fecha cargada.
+     */
+    val residentProfiles = mutableListOf(
+        ResidentProfile(uid = adminUser.uid, fullName = adminUser.fullName, photoUrl = "", birthDate = birthDateAt(0)),
+        ResidentProfile(uid = inquilinoUser.uid, fullName = inquilinoUser.fullName, photoUrl = "", birthDate = birthDateAt(5)),
+        ResidentProfile(uid = "mock-vecino-3", fullName = "Roberto Vecino", photoUrl = "", birthDate = null)
     )
 
     fun findUserByEmail(email: String): User? = users.firstOrNull { it.email.equals(email, ignoreCase = true) }

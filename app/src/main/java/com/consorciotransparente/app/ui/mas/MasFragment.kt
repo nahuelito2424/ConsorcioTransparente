@@ -12,8 +12,10 @@ import com.consorciotransparente.app.data.repository.RepositoryProvider
 import com.consorciotransparente.app.databinding.FragmentMasBinding
 import com.consorciotransparente.app.ui.auth.LoginActivity
 import com.consorciotransparente.app.ui.building.BuildingConfigActivity
+import com.consorciotransparente.app.ui.cumpleanos.CumpleanosActivity
 import com.consorciotransparente.app.ui.pagos.CobrosActivity
 import com.consorciotransparente.app.ui.pagos.PagarActivity
+import com.consorciotransparente.app.ui.perfil.ProfileActivity
 import com.consorciotransparente.app.ui.protocolos.ProtocolosActivity
 import com.consorciotransparente.app.ui.proveedores.ProveedoresActivity
 import com.consorciotransparente.app.ui.rendicion.RendicionCuentasActivity
@@ -25,8 +27,10 @@ import kotlinx.coroutines.launch
 
 /**
  * Menú "Más": acceso a Reservas (HU-06), proveedores (HU-08), protocolos de
- * emergencia (HU-07) y a la configuración del edificio (HU-09, también sirve para
- * crear el edificio si el usuario todavía no tiene uno asignado).
+ * emergencia (HU-07), configuración del edificio (HU-09, también sirve para crear el
+ * edificio si el usuario todavía no tiene uno asignado) y "Mi perfil"/"Cumpleaños",
+ * visibles para Administrador e Inquilino por igual (ya no hay lógica de rol para
+ * estos dos: el rol Encargado se eliminó y nunca tuvo permisos distintos).
  */
 class MasFragment : Fragment() {
 
@@ -69,6 +73,12 @@ class MasFragment : Fragment() {
         }
         binding.itemRendicion.setOnClickListener {
             startActivity(Intent(requireContext(), RendicionCuentasActivity::class.java))
+        }
+        binding.itemPerfil.setOnClickListener {
+            startActivity(Intent(requireContext(), ProfileActivity::class.java))
+        }
+        binding.itemCumpleanos.setOnClickListener {
+            startActivity(Intent(requireContext(), CumpleanosActivity::class.java))
         }
 
         // Se fija el estado actual antes de escuchar cambios, para no disparar el

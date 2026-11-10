@@ -8,6 +8,7 @@ import com.consorciotransparente.app.data.repository.mock.MockExpenseRepository
 import com.consorciotransparente.app.data.repository.mock.MockMuroRepository
 import com.consorciotransparente.app.data.repository.mock.MockNotificationRepository
 import com.consorciotransparente.app.data.repository.mock.MockPaymentRepository
+import com.consorciotransparente.app.data.repository.mock.MockProfileRepository
 import com.consorciotransparente.app.data.repository.mock.MockProviderRepository
 import com.consorciotransparente.app.data.repository.mock.MockReservationRepository
 import com.consorciotransparente.app.data.repository.mock.MockResidentRepository
@@ -48,6 +49,9 @@ object RepositoryProvider {
     }
     val payment: PaymentRepository by lazy {
         if (BuildConfig.USE_MOCK_DATA) MockPaymentRepository() else FirebasePaymentRepository()
+    }
+    val profile: ProfileRepository by lazy {
+        if (BuildConfig.USE_MOCK_DATA) MockProfileRepository() else FirebaseProfileRepository()
     }
     val provider: ProviderRepository by lazy {
         if (BuildConfig.USE_MOCK_DATA) MockProviderRepository() else FirebaseProviderRepository()
