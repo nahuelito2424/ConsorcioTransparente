@@ -25,16 +25,21 @@ export function FacturasPage() {
   const { user } = useAuth();
   const buildingId = user?.buildingId ?? "";
   const { building, loading: buildingLoading, error: buildingError } = useBuilding(buildingId);
-  const { payments, loading: paymentsLoading, error: paymentsError, uploadReceipt } = useMyPayments(
-    buildingId,
-    user?.uid ?? ""
-  );
+  const {
+    payments,
+    loading: paymentsLoading,
+    error: paymentsError,
+    uploadReceipt,
+    createMercadoPagoPreference,
+  } = useMyPayments(buildingId, user?.uid ?? "");
   const loadError = buildingError ?? paymentsError;
   const currentPeriod = toPeriod(new Date());
 
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
+  const [mpError, setMpError] = useState<string | null>(null);
 
   const loading = buildingLoading || paymentsLoading;
   const currentPayment = payments.find((p) => p.period === currentPeriod) ?? null;
@@ -49,6 +54,13 @@ export function FacturasPage() {
   const total = Object.values(breakdown).reduce((sum, v) => sum + v, 0);
 
   const canUpload = !currentPayment || currentPayment.status === "RECHAZADO";
+  // Mismo criterio que render() en PagarActivity.kt (Android): se puede iniciar un
+  // pago nuevo con Mercado Pago en los mismos casos que la transferencia, más un caso
+  // extra — reintentar si quedó A_VERIFICAR por Mercado Pago, porque si el inquilino
+  // cerró el checkout sin pagar, ningún webhook lo va a sacar solo de ese estado.
+  const canPayMercadoPago =
+    total > 0 &&
+    (canUpload || (currentPayment?.status === "A_VERIFICAR" && currentPayment?.method === "MERCADO_PAGO"));
 
   async function handleUpload() {
     if (!file || total <= 0) return;
@@ -61,6 +73,25 @@ export function FacturasPage() {
       setUploadError("No se pudo subir el comprobante. Probá de nuevo.");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handlePayMercadoPago() {
+    setRedirecting(true);
+    setMpError(null);
+    // Abrir la pestaña ACÁ (síncrono, todavía dentro del gesto del click) y recién
+    // redirigirla cuando llegue la URL — mismo truco que TicketsPage.tsx, para que el
+    // navegador no la bloquee como pop-up no disparado por el usuario.
+    const tab = window.open("", "_blank");
+    try {
+      const initPoint = await createMercadoPagoPreference(currentPeriod);
+      if (tab) tab.location.href = initPoint;
+      else window.location.href = initPoint; // el navegador ya bloqueó la pestaña en blanco
+    } catch {
+      tab?.close();
+      setMpError("No se pudo iniciar el pago con Mercado Pago. Probá de nuevo en un rato.");
+    } finally {
+      setRedirecting(false);
     }
   }
 
@@ -116,10 +147,21 @@ export function FacturasPage() {
                   </div>
                 )}
 
+                {canPayMercadoPago && (
+                  <div className="mt-4">
+                    <Button variant="primary" onClick={handlePayMercadoPago} disabled={redirecting}>
+                      {redirecting ? "Abriendo Mercado Pago…" : "Pagar con Mercado Pago"}
+                    </Button>
+                    {mpError && <p className="text-tag-red-fg text-sm mt-2">{mpError}</p>}
+                  </div>
+                )}
+
                 {canUpload && (
                   <div className="mt-4">
                     <p className="text-xs uppercase tracking-wide text-text-secondary mb-1">
-                      {currentPayment ? "Volver a subir el comprobante" : "Subí tu comprobante de transferencia"}
+                      {currentPayment
+                        ? "O volvé a subir el comprobante de transferencia"
+                        : "O subí tu comprobante de transferencia"}
                     </p>
                     <Dropzone file={file} onChange={setFile} />
                     {uploadError && <p className="text-tag-red-fg text-sm mt-2">{uploadError}</p>}

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { collection, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, where } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { db, storage } from "../firebase";
+import { httpsCallable } from "firebase/functions";
+import { db, functions, storage } from "../firebase";
 import type { Payment } from "../types";
 
 /**
@@ -77,5 +78,17 @@ export function useMyPayments(buildingId: string, uid: string) {
     });
   }
 
-  return { payments, loading, error, uploadReceipt };
+  // Mismo callable que payWithMercadoPago (Android, PagarViewModel.kt): el monto lo
+  // recalcula el server a partir de rentAmount/expensesAmount, nunca se manda desde
+  // acá — ver el comentario de createMercadoPagoPreference en functions/index.js.
+  async function createMercadoPagoPreference(period: string): Promise<string> {
+    const call = httpsCallable<{ buildingId: string; period: string }, { initPoint: string }>(
+      functions,
+      "createMercadoPagoPreference"
+    );
+    const result = await call({ buildingId, period });
+    return result.data.initPoint;
+  }
+
+  return { payments, loading, error, uploadReceipt, createMercadoPagoPreference };
 }
