@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { auth } from "../firebase";
 import { useNotifications, type NotificationCategory } from "../hooks/useNotifications";
@@ -8,7 +8,6 @@ import {
   IconHome,
   IconUsers,
   IconExpenses,
-  IconSettlement,
   IconReceipt,
   IconWall,
   IconVote,
@@ -35,7 +34,6 @@ const linksByRole: Record<
     { to: "/", label: "Inicio", icon: IconHome },
     { to: "/unidades", label: "Unidades", icon: IconUsers },
     { to: "/gastos", label: "Gastos", icon: IconExpenses },
-    { to: "/liquidacion", label: "Liquidación", icon: IconSettlement },
     { to: "/votaciones", label: "Votaciones", icon: IconVote },
     { to: "/muro", label: "Muro", icon: IconWall, badge: "muro" },
     { to: "/tickets", label: "Reclamos", icon: IconTicket, badge: "tickets" },
@@ -98,10 +96,10 @@ export function Layout({ user, children }: { user: UserProfile; children: ReactN
   return (
     <div className="min-h-screen flex bg-background">
       <header className="print:hidden md:hidden fixed top-0 inset-x-0 h-14 bg-white border-b border-border flex items-center justify-between px-4 z-30">
-        <div className="flex items-center gap-2 min-w-0">
+        <Link to="/" onClick={() => setNavOpen(false)} className={`flex items-center gap-2 min-w-0 rounded-lg ${focusRing}`}>
           <img src="/logo.png" alt="" className="w-7 h-7 rounded-lg object-cover shrink-0" />
           <span className="font-serif font-bold text-lg text-navy truncate">Consorcio Transparente</span>
-        </div>
+        </Link>
         <div className="flex items-center gap-1">
           <BellButton total={total} />
           <button
@@ -131,13 +129,17 @@ export function Layout({ user, children }: { user: UserProfile; children: ReactN
           ${navOpen ? "translate-x-0 visible" : "-translate-x-full invisible"} md:translate-x-0 md:visible`}
       >
         <div className="mb-6 px-1 flex items-start justify-between gap-2">
-          <div className="min-w-0 flex items-center gap-2">
+          <Link
+            to="/"
+            onClick={() => setNavOpen(false)}
+            className={`min-w-0 flex items-center gap-2 rounded-lg ${focusRing}`}
+          >
             <img src="/logo.png" alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
             <div className="min-w-0">
               <h2 className="font-serif text-lg font-bold text-navy leading-tight truncate">Consorcio Transparente</h2>
               <p className="text-xs text-text-secondary mt-1 truncate">{user.fullName}</p>
             </div>
-          </div>
+          </Link>
           <BellButton total={total} />
         </div>
 

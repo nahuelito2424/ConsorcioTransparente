@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono del ítem activo en @color/surface (blanco) porque se ve dentro de la
+     píldora navy de app:itemActiveIndicatorColor (activity_main.xml); inactivo en
+     @color/text_secondary, igual criterio que el resto de la app. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/surface" android:state_checked="true" />
+    <item android:color="@color/text_secondary" />
+</selector>

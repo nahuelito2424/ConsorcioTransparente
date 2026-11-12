@@ -102,7 +102,9 @@ export function RegisterPage() {
         className="w-full max-w-sm bg-white border border-border rounded-2xl shadow-bento p-8"
       >
         <div className="flex justify-center mb-5">
-          <img src="/logo.png" alt="Consorcio Transparente" className="w-16 h-16 rounded-2xl shadow-bento object-cover" />
+          <Link to="/">
+            <img src="/logo.png" alt="Consorcio Transparente" className="w-16 h-16 rounded-2xl shadow-bento object-cover" />
+          </Link>
         </div>
         <h1 className="font-serif text-xl font-bold text-center text-text-primary mb-1">Creá tu cuenta</h1>
         <p className="text-center text-sm text-text-secondary mb-6">
