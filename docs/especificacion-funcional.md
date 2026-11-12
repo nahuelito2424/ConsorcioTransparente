@@ -62,10 +62,10 @@ El inquilino recibe una notificación cuando se aproxima el vencimiento configur
 el Administrador (fecha y anticipación resueltos en HU-09), puede pagar alquiler,
 expensas, o ambos —según lo que cobre ese edificio—, por transferencia (con comprobante
 que aprueba/rechaza el Administrador) o por Mercado Pago (HU-04). El monto de cada
-inquilino (`users/{uid}.rentAmount`/`.expensesAmount`) lo asigna el Administrador: a
-mano en `VecinosActivity` (celular, ambos conceptos), o, sólo para expensas, calculado
-automáticamente por alícuota desde la web (`/liquidacion` — ver "Prorrateo automático
-de expensas por alícuota" más abajo, que ya no es sólo una idea a futuro).
+inquilino (`users/{uid}.rentAmount`/`.expensesAmount`) lo asigna el Administrador a
+mano, tanto en `VecinosActivity` (celular) como en `UnidadesPage.tsx` (web) — la web
+tuvo durante un tiempo un cálculo automático por alícuota (`/liquidacion`) que se
+eliminó del todo (ver "Prorrateo automático de expensas por alícuota" más abajo).
 
 ### HU-04 — Integración con Pasarela de Pago (Mercado Pago) ✅ implementada
 El inquilino puede pagar alquiler/expensas con Mercado Pago (botón "Pagar con Mercado
@@ -194,12 +194,12 @@ para considerar más allá de las 10 HU ya definidas:
 3. **Libro de actas digital**: historial de votaciones cerradas con sus resultados y
    fecha, exportable — un registro de decisiones del consorcio con valor probatorio
    informal.
-4. ~~**Prorrateo automático de expensas por alícuota**~~ — ✅ implementado, en la web
-   para Administradores (`/liquidacion`), no en la app: el Admin carga las unidades con
-   su alícuota (`buildings/{id}/units`, el modelo existía desde HU-03 pero no lo usaba
-   nadie) y la web calcula y emite el monto de expensas de cada inquilino a partir de
-   los gastos verificados del mes. Ver `docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`
-   y la sección 8 de `arquitectura.md`.
+4. ~~**Prorrateo automático de expensas por alícuota**~~ — se implementó (en la web
+   para Administradores, `/liquidacion`) y después **se eliminó por completo** a
+   pedido del usuario: la alícuota no se usaba para nada más, y el Administrador
+   prefirió volver a tipear el monto de cada inquilino a mano (como ya hacía en
+   Android), ahora también desde la web (`UnidadesPage.tsx`). Queda como referencia
+   histórica en `docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`.
 5. **Contactos de emergencia oficiales**: HU-07 ya incluye Bomberos/SAME/Policía/Defensa
    Civil fijos en la pantalla de Protocolos; falta la línea de la empresa de gas/luz
    (varía por proveedor/zona, no se puede dejar fija para cualquier edificio de CABA).

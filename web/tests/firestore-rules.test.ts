@@ -6,12 +6,11 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 
-// Verifica las reglas nuevas de buildings/{id}/units y buildings/{id}/liquidaciones
-// (ver docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md) contra el
-// Firebase Local Emulator Suite. Requiere el emulador de Firestore corriendo — ver
-// web/README.md ("firebase emulators:exec --only firestore \"cd web && npm test\"").
+// Verifica reglas de firestore.rules contra el Firebase Local Emulator Suite.
+// Requiere el emulador de Firestore corriendo — ver web/README.md
+// ("firebase emulators:exec --only firestore \"cd web && npm test\"").
 
 let testEnv: RulesTestEnvironment;
 
@@ -47,133 +46,31 @@ beforeEach(async () => {
     await setDoc(doc(db, "users/inquilino-a"), {
       role: "INQUILINO",
       buildingId: "building-a",
+      rentAmount: 0,
       expensesAmount: 10000,
     });
   });
 });
 
-describe("buildings/{buildingId}/units", () => {
-  test("un Administrador de otro edificio no puede leer units de este edificio", async () => {
-    const adminB = testEnv.authenticatedContext("admin-b");
-    await assertFails(getDoc(doc(adminB.firestore(), "buildings/building-a/units/u1")));
+describe("users/{uid} — piso/letra (reemplaza a buildings/{id}/units)", () => {
+  test("el propio Inquilino puede escribir su piso y letra", async () => {
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertSucceeds(
+      updateDoc(doc(inquilinoA.firestore(), "users/inquilino-a"), { floor: "4", letter: "B" })
+    );
   });
 
-  test("el Administrador del edificio puede crear una unidad", async () => {
+  test("el Administrador del edificio puede escribir piso/letra de un inquilino ajeno", async () => {
     const adminA = testEnv.authenticatedContext("admin-a");
     await assertSucceeds(
-      setDoc(doc(adminA.firestore(), "buildings/building-a/units/u1"), {
-        label: "4B",
-        aliquot: 50,
-        tenantUid: "",
-        ownerUid: "",
-      })
+      updateDoc(doc(adminA.firestore(), "users/inquilino-a"), { floor: "4", letter: "B" })
     );
   });
 
-  test("un usuario con rol ENCARGADO (eliminado) no puede escribir units", async () => {
-    const legacy = testEnv.authenticatedContext("rol-legacy-encargado");
-    await assertFails(
-      setDoc(doc(legacy.firestore(), "buildings/building-a/units/u1"), {
-        label: "4B",
-        aliquot: 50,
-        tenantUid: "",
-        ownerUid: "",
-      })
-    );
-  });
-
-  test("un Inquilino no puede escribir units", async () => {
-    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
-    await assertFails(
-      setDoc(doc(inquilinoA.firestore(), "buildings/building-a/units/u1"), {
-        label: "4B",
-        aliquot: 50,
-        tenantUid: "",
-        ownerUid: "",
-      })
-    );
-  });
-
-  test("una alícuota fuera de 0-100 se rechaza", async () => {
-    const adminA = testEnv.authenticatedContext("admin-a");
-    await assertFails(
-      setDoc(doc(adminA.firestore(), "buildings/building-a/units/u2"), {
-        label: "4B",
-        aliquot: 150,
-        tenantUid: "",
-        ownerUid: "",
-      })
-    );
-    await assertFails(
-      setDoc(doc(adminA.firestore(), "buildings/building-a/units/u3"), {
-        label: "4B",
-        aliquot: -10,
-        tenantUid: "",
-        ownerUid: "",
-      })
-    );
-  });
-});
-
-describe("buildings/{buildingId}/liquidaciones", () => {
-  test("el Administrador del edificio puede emitir una liquidación propia", async () => {
-    const adminA = testEnv.authenticatedContext("admin-a");
-    await assertSucceeds(
-      setDoc(doc(adminA.firestore(), "buildings/building-a/liquidaciones/2026-10"), {
-        period: "2026-10",
-        totalExpenses: 0,
-        breakdown: [],
-        unassignedUnits: [],
-        emittedByUid: "admin-a",
-      })
-    );
-  });
-
-  test("un Inquilino no puede emitir una liquidación", async () => {
-    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
-    await assertFails(
-      setDoc(doc(inquilinoA.firestore(), "buildings/building-a/liquidaciones/2026-10"), {
-        period: "2026-10",
-        totalExpenses: 0,
-        breakdown: [],
-        unassignedUnits: [],
-        emittedByUid: "inquilino-a",
-      })
-    );
-  });
-
-  test("un Administrador de otro edificio no puede leer liquidaciones de este edificio", async () => {
-    const adminB = testEnv.authenticatedContext("admin-b");
-    await assertFails(getDoc(doc(adminB.firestore(), "buildings/building-a/liquidaciones/2026-10")));
-  });
-
-  // El batch real de emitirLiquidacion (useLiquidaciones.ts) escribe
-  // users/{tenantUid}.expensesAmount además de liquidaciones/{period} — un test que
-  // sólo cubre el segundo documento no prueba que emitir funcione de punta a punta.
-  test("el Administrador puede emitir una liquidación completa (batch: expensesAmount + liquidaciones)", async () => {
-    const adminA = testEnv.authenticatedContext("admin-a");
-    const batch = writeBatch(adminA.firestore());
-    batch.update(doc(adminA.firestore(), "users/inquilino-a"), { expensesAmount: 12500 });
-    batch.set(doc(adminA.firestore(), "buildings/building-a/liquidaciones/2026-10"), {
-      period: "2026-10",
-      totalExpenses: 12500,
-      breakdown: [{ unitId: "u1", unitLabel: "4B", tenantUid: "inquilino-a", aliquot: 100, amount: 12500 }],
-      unassignedUnits: [],
-      emittedByUid: "admin-a",
-    });
-    await assertSucceeds(batch.commit());
-  });
-
-  test("un Administrador de otro edificio no puede escribir liquidaciones de este edificio", async () => {
+  test("un Administrador de otro edificio no puede escribir piso/letra de un inquilino ajeno", async () => {
     const adminB = testEnv.authenticatedContext("admin-b");
     await assertFails(
-      setDoc(doc(adminB.firestore(), "buildings/building-a/liquidaciones/2026-10"), {
-        period: "2026-10",
-        totalExpenses: 0,
-        breakdown: [],
-        unassignedUnits: [],
-        emittedByUid: "admin-b",
-      })
+      updateDoc(doc(adminB.firestore(), "users/inquilino-a"), { floor: "4", letter: "B" })
     );
   });
 });
@@ -191,10 +88,10 @@ describe("users/{uid} — lectura de otros perfiles", () => {
 });
 
 describe("users/{uid}.expensesAmount — la escritura real que mueve plata", () => {
-  // emitirLiquidacion (useLiquidaciones.ts) depende de esta regla preexistente para
-  // que un Administrador sólo pueda tocar expensesAmount de inquilinos de su propio
-  // edificio. No es una regla nueva de este diff, pero esta feature pasa a apoyarse en
-  // ella, así que queda cubierta acá.
+  // updateResident (useBuildingResidents.ts, UnidadesPage.tsx) depende de esta regla
+  // preexistente para que un Administrador sólo pueda tocar expensesAmount de
+  // inquilinos de su propio edificio. No es una regla nueva de este diff, pero esta
+  // feature pasa a apoyarse en ella, así que queda cubierta acá.
   test("un Administrador de otro edificio no puede actualizar expensesAmount de un inquilino ajeno", async () => {
     const adminB = testEnv.authenticatedContext("admin-b");
     await assertFails(updateDoc(doc(adminB.firestore(), "users/inquilino-a"), { expensesAmount: 999 }));

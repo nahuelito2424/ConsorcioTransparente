@@ -2,11 +2,10 @@
 
 Plataforma web para los dos roles de la app (Administrador, Inquilino — ver
 `src/auth/useAuth.ts` y `src/auth/RequireRole.tsx`). El Administrador tiene su panel:
-gestión de unidades (alícuota), carga de gastos del mes, liquidación automática de
-expensas (diseño completo en
-[`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](../docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md)),
-seguimiento de votaciones, moderación del muro, reclamos derivados y alta de
-proveedores. El Inquilino tiene su propio set de pantallas con paridad de funciones
+Unidades (piso, letra y monto de alquiler/expensas de cada inquilino registrado),
+carga de gastos del mes, seguimiento de votaciones, moderación del muro (y publicar
+un aviso propio, igual que el Inquilino), reclamos derivados y alta de proveedores.
+El Inquilino tiene su propio set de pantallas con paridad de funciones
 con la app: Mis facturas, Votar, Muro, Reclamar un problema (tickets, con pago manual
 o Mercado Pago), Reservar espacios, Proveedores, Protocolos de emergencia y Rendición
 de cuentas (visible para los dos roles). Landing pública (`/`) y alta de cuenta

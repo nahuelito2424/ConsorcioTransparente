@@ -74,10 +74,8 @@ bloque de métricas de siempre (`normalModeContent`) y 3 botones grandes
 ## 3. Modelo de datos (Firestore)
 
 ```
-users/{uid}                                   perfil (rol, buildingId, unitId)
+users/{uid}                                   perfil (rol, buildingId, unitId, floor/letter — web, sección 8)
 buildings/{buildingId}                         config del edificio (HU-09)
-buildings/{buildingId}/units/{unitId}          unidad funcional (alícuota, owner/tenant uid) — web Admin, sección 8
-buildings/{buildingId}/liquidaciones/{period}  liquidación de expensas emitida — web Admin, sección 8
 buildings/{buildingId}/expenses/{expenseId}    gastos, HU-01
 buildings/{buildingId}/votes/{voteId}          votaciones, HU-02
 buildings/{buildingId}/votes/{voteId}/responses/{voterUid}   un voto por usuario (id = uid)
@@ -193,7 +191,8 @@ reglas e índices con el Firebase CLI.
 
 Segunda plataforma del TP (mencionada en el planteo original junto con Android), sobre
 el mismo proyecto de Firebase — comparte Auth/Firestore/Storage con la app, sin backend
-propio. Diseño completo:
+propio. Diseño original de la v1 (histórico — la liquidación automática que describe
+se eliminó después, ver más abajo):
 [`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](./superpowers/specs/2026-10-23-web-admin-liquidacion-design.md).
 
 - **Stack**: React 19 + TypeScript + Vite, Tailwind CSS v4 (plugin oficial de Vite,
@@ -201,10 +200,10 @@ propio. Diseño completo:
   Firebase JS SDK. Sin librería de componentes (Material/Bootstrap/etc.) a propósito:
   son las que hacen que este tipo de producto se vea siempre igual.
 - **Sin capa Repository/Mock**: a diferencia de Android (pensado para convivir con un
-  flavor sin red), acá no hay flavor mock — cada pantalla usa un hook (`useUnits`,
-  `useExpenses`, `useMyPayments`, etc. en `web/src/hooks/`) que habla directo al SDK de
-  Firebase contra el emulador o el proyecto real. Portar el patrón de Android sería
-  ingeniería de más.
+  flavor sin red), acá no hay flavor mock — cada pantalla usa un hook (`useExpenses`,
+  `useMyPayments`, `useBuildingResidents`, etc. en `web/src/hooks/`) que habla directo al
+  SDK de Firebase contra el emulador o el proyecto real. Portar el patrón de Android
+  sería ingeniería de más.
 - **Los dos roles**: `useAuth()` (`web/src/auth/`) deja pasar a `ADMINISTRADOR` e
   `INQUILINO` — sólo desloguea un perfil sin rol válido (el rol `ENCARGADO` existió
   hasta cierta versión con paridad total de permisos con `ADMINISTRADOR`, y se eliminó
@@ -215,35 +214,34 @@ propio. Diseño completo:
   Muro, Tickets, Reservas, Proveedores, Protocolos, Rendición de cuentas, Mi perfil,
   Cumpleaños) — cada una construida leyendo el repositorio Kotlin equivalente y
   replicando su misma colección/forma de documento/ruta de Storage.
-- **Alcance v1 (panel Admin)**: liquidación de expensas por alícuota. Activa
-  `buildings/{id}/units` (el modelo existía desde HU-03 pero no lo usaba nadie) y agrega
-  `buildings/{id}/liquidaciones/{period}` (historial, snapshot inmutable por período —
-  re-emitir el mismo período sobrescribe, sin versiones). El cálculo en sí
-  (`web/src/lib/liquidacion.ts`) es una función pura: `amount = total × alícuota / 100`,
-  redondeado a 2 decimales.
-- **Coordinación con Android, sin tocarlo**: al "Emitir", la web escribe
-  `users/{uid}.expensesAmount` — el mismo campo que ya lee
-  `createMercadoPagoPreference`/`uploadReceipt` del lado Android (ver sección 5). Cero
-  cambios en el modelo de pagos de Android. Único cambio Android de esta v1:
-  `VecinosActivity` muestra un aviso de sólo lectura cuando un monto viene de una
-  liquidación (`BuildingRepository.getLatestLiquidacionTenants`), sin bloquear la
-  edición manual — las dos vías siguen escribiendo el mismo campo, sin coordinarse
-  entre sí más que con ese aviso.
-- **`firestore.rules`**: `units` y `liquidaciones` siguen el mismo patrón que el resto
-  (`allow read: if belongsToBuilding(buildingId)`, `allow write: if
-  isAdmin() && myBuildingId() == buildingId`) — nada nuevo conceptualmente, reusa las
-  funciones ya definidas al tope del archivo. `users/{uid}` también restringe la
-  lectura del Administrador a `belongsToBuilding(resource.data.buildingId)` para leer
-  la lista de vecinos (`useBuildingResidents.ts`) y para el batch de
-  `emitirLiquidacion` que escribe `expensesAmount` de cada inquilino — más estrecho
-  que el alcance que tenía antes `isAdmin()` solo, sin restricción de edificio.
+- **Unidades (panel Admin), sin alícuota**: la v1 activó `buildings/{id}/units`
+  (alícuota) para prorratear expensas automáticamente desde `/liquidacion`; se eliminó
+  del todo más adelante (v5 de `roadmap.md`) porque el Administrador prefería seguir
+  tipeando el monto a mano, como ya hacía en Android. Hoy `UnidadesPage.tsx` no tiene
+  ningún documento de unidad aparte: lista a los inquilinos ya registrados del
+  edificio (`useBuildingResidents.ts`) y edita directo `users/{uid}.floor`/`.letter`/
+  `.rentAmount`/`.expensesAmount` (`updateResident`, mismo archivo). "Mi perfil"
+  (`PerfilPage.tsx`) deja que el propio inquilino edite su `floor`/`letter`; el monto
+  sigue siendo sólo del Administrador.
+- **Coordinación con Android, sin tocarlo**: la web escribe
+  `users/{uid}.rentAmount`/`.expensesAmount` — los mismos campos que ya lee
+  `createMercadoPagoPreference`/`uploadReceipt` del lado Android (ver sección 5) y que
+  ya podía tipear a mano `VecinosActivity`. Cero cambios en el modelo de pagos de
+  Android ni en esa pantalla: las dos vías siempre escribieron el mismo campo, ahora
+  las dos a mano.
+- **`firestore.rules`**: no hizo falta ninguna regla nueva para `floor`/`letter` — la
+  rama de autoedición de `users/{uid}` ya dejaba que cualquiera escriba sus propios
+  campos salvo `role`/`rentAmount`/`expensesAmount`, y la rama de Administrador
+  (`isAdmin() && belongsToBuilding(resource.data.buildingId)`) ya cubría editar
+  cualquier campo de un vecino de su edificio. Eliminar `units`/`liquidaciones` fue
+  sólo borrar sus dos bloques `match`.
 - **Desarrollo sin proyecto de Firebase real**: Firebase Local Emulator Suite
   (Auth+Firestore+Storage) con un script de semilla
   (`web/scripts/seed-emulator.ts`, `firebase-admin`) — ver `web/README.md`. Requiere
   Java en el PATH para los emuladores (en esta máquina, ninguno de los `java` del PATH
   por defecto funciona; usar el JBR de Android Studio,
   `C:\Program Files\Android\Android Studio\jbr\bin`).
-- **Tests**: a diferencia de Android, acá sí hay — `web/src/lib/liquidacion.test.ts`
-  (Vitest, función pura) y `web/tests/firestore-rules.test.ts`
+- **Tests**: a diferencia de Android, acá sí hay — varios módulos de cálculo puro en
+  `web/src/lib/` (Vitest) y `web/tests/firestore-rules.test.ts`
   (`@firebase/rules-unit-testing` contra el emulador real, no sólo lectura del archivo
-  de reglas).
+  de reglas; incluye las reglas nuevas de `floor`/`letter`).

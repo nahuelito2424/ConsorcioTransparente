@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useAuth } from "../auth/useAuth";
-import { useUnits } from "../hooks/useUnits";
 import { useExpenses } from "../hooks/useExpenses";
 import { usePayments } from "../hooks/usePayments";
 import { useTicketsACobrarCount } from "../hooks/useTickets";
@@ -30,34 +29,36 @@ export function InicioPage() {
   const { user } = useAuth();
   const buildingId = user?.buildingId ?? "";
   const currentPeriod = toPeriod(new Date());
-  const { units, loading: unitsLoading, error: unitsError } = useUnits(buildingId);
   const { expenses, loading: expensesLoading, error: expensesError } = useExpenses(buildingId);
   const { payments, loading: paymentsLoading, error: paymentsError } = usePayments(buildingId, currentPeriod);
   const { count: ticketsACobrar, loading: ticketsLoading, error: ticketsError } =
     useTicketsACobrarCount(buildingId);
   const residents = useBuildingResidents(buildingId);
-  const loading = unitsLoading || expensesLoading || paymentsLoading || ticketsLoading;
-  const error = unitsError || expensesError || paymentsError || ticketsError;
+  const loading = expensesLoading || paymentsLoading || ticketsLoading;
+  const error = expensesError || paymentsError || ticketsError;
   const [filter, setFilter] = useState<Filter>("TODOS");
 
-  const assignedUnits = units.filter((u) => u.tenantUid);
-  const paidCount = assignedUnits.filter((u) =>
-    payments.some((p) => p.uid === u.tenantUid && p.status === "PAGADO")
+  // "Asignado" = tiene un monto de alquiler y/o expensas cargado desde Unidades — ya
+  // no hay un documento de unidad aparte (ver types.ts, UserProfile.floor/letter).
+  const assignedResidents = residents.filter((r) => r.rentAmount > 0 || r.expensesAmount > 0);
+  const paidCount = assignedResidents.filter((r) =>
+    payments.some((p) => p.uid === r.uid && p.status === "PAGADO")
   ).length;
-  const pctCobrado = assignedUnits.length > 0 ? Math.round((paidCount / assignedUnits.length) * 100) : 0;
-  const morosos = assignedUnits.length - paidCount;
+  const pctCobrado = assignedResidents.length > 0 ? Math.round((paidCount / assignedResidents.length) * 100) : 0;
+  const morosos = assignedResidents.length - paidCount;
 
   const gastosDelMes = expenses
     .filter((e) => e.status === "VERIFICADO" && e.createdAt && toPeriod(e.createdAt) === currentPeriod)
     .reduce((sum, e) => sum + e.amount, 0);
 
-  function residentName(uid: string) {
-    return residents.find((r) => r.uid === uid)?.fullName ?? uid;
+  function unitLabel(resident: { floor?: string; letter?: string }) {
+    const label = `${resident.floor ?? ""}${resident.letter ?? ""}`;
+    return label || "—";
   }
 
-  const filteredUnits = assignedUnits.filter((unit) => {
+  const filteredResidents = assignedResidents.filter((resident) => {
     if (filter === "TODOS") return true;
-    const payment = payments.find((p) => p.uid === unit.tenantUid);
+    const payment = payments.find((p) => p.uid === resident.uid);
     return paymentFilterStatus(payment) === filter;
   });
 
@@ -83,7 +84,7 @@ export function InicioPage() {
                 icon={<IconExpenses />}
               />
             </div>
-            <KpiCard value={String(morosos)} label="Unidades morosas" tone="yellow" icon={<IconUsers />} />
+            <KpiCard value={String(morosos)} label="Inquilinos morosos" tone="yellow" icon={<IconUsers />} />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
             <KpiCard
@@ -113,12 +114,12 @@ export function InicioPage() {
               </tr>
             </thead>
             <tbody>
-              {filteredUnits.map((unit) => {
-                const payment = payments.find((p) => p.uid === unit.tenantUid);
+              {filteredResidents.map((resident) => {
+                const payment = payments.find((p) => p.uid === resident.uid);
                 return (
-                  <tr key={unit.id} className="border-t border-border">
-                    <td className="py-2.5 pr-4">{unit.label}</td>
-                    <td className="py-2.5 pr-4">{residentName(unit.tenantUid)}</td>
+                  <tr key={resident.uid} className="border-t border-border">
+                    <td className="py-2.5 pr-4">{unitLabel(resident)}</td>
+                    <td className="py-2.5 pr-4">{resident.fullName}</td>
                     <td className="py-2.5">
                       {payment?.status === "PAGADO" && <StatusStamp status="ok">Pagado</StatusStamp>}
                       {payment?.status === "A_VERIFICAR" && (
@@ -132,17 +133,17 @@ export function InicioPage() {
                   </tr>
                 );
               })}
-              {assignedUnits.length === 0 && (
+              {assignedResidents.length === 0 && (
                 <tr>
                   <td colSpan={3} className="py-4 text-text-secondary text-sm">
-                    Todavía no hay unidades con inquilino asignado — cargalas en Unidades.
+                    Todavía no le asignaste un monto a ningún inquilino — cargalo en Unidades.
                   </td>
                 </tr>
               )}
-              {assignedUnits.length > 0 && filteredUnits.length === 0 && (
+              {assignedResidents.length > 0 && filteredResidents.length === 0 && (
                 <tr>
                   <td colSpan={3} className="py-4 text-text-secondary text-sm">
-                    Ninguna unidad coincide con este filtro.
+                    Ningún inquilino coincide con este filtro.
                   </td>
                 </tr>
               )}

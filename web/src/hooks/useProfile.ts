@@ -8,6 +8,8 @@ interface UpdateProfileParams {
   fullName: string;
   phone: string;
   birthDate: Date | null;
+  floor: string;
+  letter: string;
   photo: File | null;
   currentPhotoUrl: string;
 }
@@ -33,6 +35,8 @@ export async function updateMyProfile(params: UpdateProfileParams) {
     fullName: params.fullName,
     phone: params.phone,
     birthDate: params.birthDate,
+    floor: params.floor,
+    letter: params.letter,
     photoUrl,
   });
 

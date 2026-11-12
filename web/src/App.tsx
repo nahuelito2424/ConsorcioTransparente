@@ -11,9 +11,6 @@ import { LandingPage } from "./pages/LandingPage";
 const InicioPage = lazy(() => import("./pages/InicioPage").then((m) => ({ default: m.InicioPage })));
 const UnidadesPage = lazy(() => import("./pages/UnidadesPage").then((m) => ({ default: m.UnidadesPage })));
 const GastosPage = lazy(() => import("./pages/GastosPage").then((m) => ({ default: m.GastosPage })));
-const LiquidacionPage = lazy(() =>
-  import("./pages/LiquidacionPage").then((m) => ({ default: m.LiquidacionPage }))
-);
 const FacturasPage = lazy(() =>
   import("./pages/inquilino/FacturasPage").then((m) => ({ default: m.FacturasPage }))
 );
@@ -116,14 +113,6 @@ function App() {
           element={
             <RequireRole roles={[...adminRoles]}>
               <GastosPage />
-            </RequireRole>
-          }
-        />
-        <Route
-          path="/liquidacion"
-          element={
-            <RequireRole roles={[...adminRoles]}>
-              <LiquidacionPage />
             </RequireRole>
           }
         />

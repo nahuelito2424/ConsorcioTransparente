@@ -23,8 +23,13 @@ function initials(name: string): string {
 }
 
 /**
- * "Mi perfil" — foto, nombre, teléfono y fecha de nacimiento, para los dos roles.
- * No usa el `user` de useAuth.ts directamente para mostrar los datos (ese hook
+ * "Mi perfil" — foto, nombre, teléfono, fecha de nacimiento y piso/letra de la
+ * unidad, para los dos roles. Piso/letra reemplazó al viejo `buildings/{id}/units`
+ * con alícuota (eliminado junto con la liquidación automática por prorrateo): cada
+ * inquilino carga el suyo acá, sin que haga falta un documento de unidad aparte —
+ * el Administrador puede corregirlo desde Unidades (UnidadesPage.tsx), que edita el
+ * mismo `users/{uid}`. No usa el `user` de useAuth.ts directamente para mostrar los
+ * datos (ese hook
  * sólo lee el perfil una vez al loguearse, no en vivo — ver su propio comentario)
  * porque si se usara, después de guardar un cambio esta misma pantalla seguiría
  * mostrando los valores viejos hasta recargar. En cambio escucha users/{uid} por
@@ -36,6 +41,8 @@ export function PerfilPage() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [birthDate, setBirthDate] = useState("");
+  const [floor, setFloor] = useState("");
+  const [letter, setLetter] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -56,6 +63,8 @@ export function PerfilPage() {
       setFullName(p.fullName);
       setPhone(p.phone ?? "");
       setBirthDate(toDateInputValue(p.birthDate));
+      setFloor(p.floor ?? "");
+      setLetter(p.letter ?? "");
     });
     return unsubscribe;
   }, [authUser?.uid]);
@@ -73,6 +82,8 @@ export function PerfilPage() {
         fullName: fullName.trim(),
         phone: phone.trim(),
         birthDate: birthDate ? new Date(`${birthDate}T00:00:00`) : null,
+        floor: floor.trim(),
+        letter: letter.trim(),
         photo,
         currentPhotoUrl: profile?.photoUrl ?? "",
       });
@@ -150,6 +161,46 @@ export function PerfilPage() {
         <p className="text-xs text-text-secondary mb-4 -mt-2">
           Sólo se muestra el día y el mes en Cumpleaños — nunca el año.
         </p>
+
+        <div className="flex gap-3 mb-1">
+          <div className="flex-1">
+            <label htmlFor="perfil-piso" className="block text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">
+              Piso (opcional)
+            </label>
+            <input
+              id="perfil-piso"
+              value={floor}
+              onChange={(e) => setFloor(e.target.value)}
+              placeholder="4"
+              className="w-full border border-border rounded-xl px-3 py-2.5 outline-hidden focus:border-navy focus:ring-2 focus:ring-navy/20"
+            />
+          </div>
+          <div className="flex-1">
+            <label htmlFor="perfil-letra" className="block text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">
+              Letra (opcional)
+            </label>
+            <input
+              id="perfil-letra"
+              value={letter}
+              onChange={(e) => setLetter(e.target.value)}
+              placeholder="B"
+              className="w-full border border-border rounded-xl px-3 py-2.5 outline-hidden focus:border-navy focus:ring-2 focus:ring-navy/20"
+            />
+          </div>
+        </div>
+        {(floor || letter) && (
+          <button
+            type="button"
+            onClick={() => {
+              setFloor("");
+              setLetter("");
+            }}
+            className="text-xs text-tag-red-fg underline mb-4"
+          >
+            Quitar piso y letra
+          </button>
+        )}
+        {!floor && !letter && <div className="mb-4" />}
 
         {error && <p className="text-tag-red-fg text-sm mb-4">{error}</p>}
         {saved && !error && <p className="text-tag-green-fg text-sm mb-4">Perfil guardado.</p>}

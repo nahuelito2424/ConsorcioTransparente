@@ -28,12 +28,13 @@ había quedado explícitamente fuera de alcance hasta terminar las 10 HU.
 
 | Alcance | Estado | Pantalla |
 |---|---|---|
-| v1 — Liquidación de expensas por alícuota | ✅ Implementada | `/`, `/unidades`, `/gastos`, `/liquidacion` |
+| v1 — Liquidación de expensas por alícuota | ⚠️ Implementada y luego eliminada (ver v5) | — |
 | v2 — Paridad Encargado/Inquilino | ✅ Implementada | Encargado: mismo panel que Admin. Inquilino: `/facturas`, `/votar`, `/muro`, `/tickets`, `/reservas`, `/proveedores`, `/protocolos`, `/rendicion` |
 | v3 — Rediseño "Bento Grid" + panel de gestión Admin | ✅ Implementada | Landing (`/`) y `/registro` públicos; `/votaciones`, `/muro` (moderación), `/tickets` (derivación), `/proveedores` (alta) para Admin |
 | v4 — "Mi perfil" + "Cumpleaños" | ✅ Implementada | `/perfil` (foto, teléfono, fecha de nacimiento) y `/cumpleanos` (próximos cumpleaños de los vecinos) para los dos roles |
+| v5 — Sacar la alícuota, Admin publica en el Muro, logo → inicio | ✅ Implementada | `/unidades` (piso/letra/monto por inquilino, sin alícuota), `/muro` (Admin), `/perfil` (piso/letra) |
 
-Detalle completo de v1 en
+Detalle completo de v1 (histórico, ver v5 para el reemplazo) en
 [`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](./superpowers/specs/2026-10-23-web-admin-liquidacion-design.md)
 y la sección 8 de [`arquitectura.md`](./arquitectura.md#8-web-web).
 El pago de tickets por Mercado Pago (`/tickets`, el mismo callable
@@ -50,10 +51,28 @@ distinguiera de ADMINISTRADOR. La v4 agrega perfil con foto/teléfono/fecha de
 nacimiento (`buildings/{id}/residentProfiles` como copia pública sin datos
 financieros, ver `firestore.rules`) y la sección Cumpleaños, con un aviso push diario
 (`sendBirthdayReminders` en `functions/index.js`) al tópico del edificio. Sigue
-deliberadamente fuera de alcance: gestión de alquiler desde la web, aprobar/rechazar
-comprobantes de pago desde la web (sigue siendo sólo Android), exportar a PDF/Excel, y
-el flujo completo de presupuesto/comprobante de un ticket (la derivación nueva decide
-quién se hace cargo, no reemplaza ese flujo).
+deliberadamente fuera de alcance: aprobar/rechazar comprobantes de pago desde la web
+(sigue siendo sólo Android), exportar a PDF/Excel, y el flujo completo de
+presupuesto/comprobante de un ticket (la derivación nueva decide quién se hace cargo,
+no reemplaza ese flujo).
+
+La v5 revirtió la v1: la liquidación automática por alícuota (`/liquidacion`,
+`buildings/{id}/units`) se eliminó por completo — el Administrador vuelve a tipear el
+monto de alquiler/expensas de cada inquilino a mano, ahora también desde la web
+(`UnidadesPage.tsx`, escribe `users/{uid}.rentAmount`/`.expensesAmount` directo, igual
+que `VecinosActivity` ya hacía en Android), cerrando de paso el hueco de "gestión de
+alquiler desde la web" que quedaba fuera de alcance. `UnidadesPage.tsx` ya no muestra
+unidades precreadas por el Administrador: lista a los inquilinos ya registrados del
+edificio, con piso y letra (`floor`/`letter`, campos nuevos en `users/{uid}` — el
+propio inquilino también los edita desde "Mi perfil") en vez de una unidad con
+alícuota. "Quitar asignación"/"Quitar piso y letra" limpia esos campos; nunca borra la
+cuenta. La misma pasada agregó, en `ModeracionMuroPage.tsx`, la posibilidad de que el
+Administrador publique un aviso propio (mismo formulario que el Inquilino, compartido
+vía `src/components/PublishPost.tsx` — Android ya lo permitía, sólo faltaba en la
+web) y un logo clickeable que vuelve a `/` en todas las pantallas logueadas y públicas
+de la web (`src/components/Layout.tsx` y las pantallas de login/registro/landing) —
+deliberadamente sólo en la web, no en Android, que no tiene ningún toolbar persistente
+hoy.
 
 ## Próximos pasos (orden sugerido)
 

@@ -54,8 +54,8 @@ async function seed() {
   });
 
   // inquilino1 con expensesAmount > 0 (y un pago ya PAGADO el mes pasado) para poder
-  // probar Mis facturas/Pagar de punta a punta sin tener que cargar una liquidación
-  // primero; los otros dos quedan en 0, como antes. inquilino1 además cumple años
+  // probar Mis facturas/Pagar de punta a punta sin tener que asignarle un monto
+  // primero desde Unidades; los otros dos quedan en 0, como antes. inquilino1 además cumple años
   // HOY (calculado en el momento de sembrar, no un valor fijo) para que la sección
   // "Cumpleaños" tenga algo que mostrar en "Hoy" apenas se siembra; inquilino2
   // cumple en unos días, para ver la lista de "Próximos"; inquilino3 no tiene
@@ -72,6 +72,8 @@ async function seed() {
       email: "inquilino1@test.com",
       expensesAmount: 25000,
       birthDate: todaysBirthday,
+      floor: "4",
+      letter: "B",
     },
     {
       uid: tenant2Uid,
@@ -79,6 +81,8 @@ async function seed() {
       email: "inquilino2@test.com",
       expensesAmount: 0,
       birthDate: upcomingBirthday,
+      floor: "7",
+      letter: "C",
     },
     {
       uid: tenant3Uid,
@@ -86,6 +90,8 @@ async function seed() {
       email: "inquilino3@test.com",
       expensesAmount: 0,
       birthDate: null,
+      floor: "",
+      letter: "",
     },
   ];
   for (const t of tenants) {
@@ -99,6 +105,8 @@ async function seed() {
       phone: "",
       rentAmount: 0,
       expensesAmount: t.expensesAmount,
+      floor: t.floor,
+      letter: t.letter,
       photoUrl: "",
       birthDate: t.birthDate ? Timestamp.fromDate(t.birthDate) : null,
     });
@@ -126,23 +134,6 @@ async function seed() {
     adminUid,
     cbu: "",
     alias: "",
-  });
-
-  // Alícuotas suman 80% a propósito (50 + 30) — para ver el aviso de "no suma 100%"
-  // en la pantalla de Unidades sin tener que cargar una tercera a mano primero.
-  await db.collection(`buildings/${buildingId}/units`).doc("unit-4b").set({
-    id: "unit-4b",
-    label: "4B",
-    aliquot: 50,
-    tenantUid: tenant1Uid,
-    ownerUid: "",
-  });
-  await db.collection(`buildings/${buildingId}/units`).doc("unit-7c").set({
-    id: "unit-7c",
-    label: "7C",
-    aliquot: 30,
-    tenantUid: "",
-    ownerUid: "",
   });
 
   const now = new Date();
@@ -268,7 +259,7 @@ async function seed() {
   console.log(`  Edificio: ${buildingId}`);
   console.log(`  Admin: admin@test.com / test1234`);
   console.log(`  Inquilinos: inquilino1@test.com (expensas $25.000, con pago PAGADO el mes pasado), inquilino2@test.com, inquilino3@test.com / test1234`);
-  console.log(`  Unidades: 4B (alícuota 50%, con inquilino), 7C (alícuota 30%, sin inquilino)`);
+  console.log(`  Unidades: inquilino1 en 4B, inquilino2 en 7C, inquilino3 sin piso/letra todavía`);
   console.log(`  Gastos: 1 VERIFICADO ($50.000), 1 BLOQUEADO ($12.000)`);
   console.log(`  Cumpleaños: inquilino1 hoy, inquilino2 en 4 días, inquilino3 sin fecha cargada`);
 }

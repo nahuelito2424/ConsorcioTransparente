@@ -29,16 +29,18 @@ una pantalla o agregar una funcionalidad, leer:
 
 Las 10 Historias de Usuario (HU-01 a HU-10) de la app Android están implementadas,
 incluida la mejora de Mercado Pago para reparaciones. Sobre eso se agregó la v1 de la
-web para Administradores (liquidación automática de expensas por alícuota — ver abajo).
-Dos detalles a tener en cuenta al tocar código relacionado:
+web para Administradores (gestión de unidades, gastos y perfiles — ver abajo).
+Un detalle a tener en cuenta al tocar código relacionado:
 - HU-07 (protocolos de emergencia) no terminó siendo PDFs oficiales descargados: es una
   guía de texto redactada a partir de lineamientos generales, con el disclaimer
   correspondiente en la pantalla (ver `docs/especificacion-funcional.md`).
-- El monto de expensas de cada inquilino (`users/{uid}.expensesAmount`) ahora puede
-  venir de dos lugares no coordinados entre sí: tipeado a mano en `VecinosActivity`
-  (Android) o calculado y emitido desde `/liquidacion` (web). `VecinosActivity` avisa
-  cuándo un monto viene de una liquidación, pero no impide pisarlo a mano — ver
-  "Web (Administradores)".
+
+La v1 de la web incluyó por un tiempo una liquidación automática de expensas por
+alícuota (`/liquidacion`, `buildings/{id}/units`) — se eliminó del todo: el
+Administrador vuelve a tipear el monto de alquiler/expensas de cada inquilino a mano
+(`users/{uid}.rentAmount`/`.expensesAmount`), igual que ya hacía `VecinosActivity` en
+Android, ahora también desde la web (`UnidadesPage.tsx`, ver "Web" más abajo). La
+alícuota no se usa en ningún lado del sistema.
 
 ## Stack y convenciones (detalle en `docs/arquitectura.md`)
 
@@ -102,13 +104,15 @@ asigne — mismo mensaje que ya mostraba `RequireRole.tsx`).
 Los dos roles de Android pueden loguearse (`src/auth/useAuth.ts`); qué pantallas ve
 cada uno lo decide el ruteo (`src/App.tsx`, `src/auth/RequireRole.tsx`,
 `src/auth/homeForRole.ts`), no el login. El Administrador tiene su panel (ver
-`isAdmin()` en `firestore.rules`, igual que en Android): liquidación automática de
-expensas por alícuota (`buildings/{id}/units`), reemplazando la carga manual de
-`VecinosActivity` — al emitir, escribe `users/{uid}.expensesAmount`, el mismo campo
-que ya lee todo el flujo de pagos de Android; seguimiento de votaciones
+`isAdmin()` en `firestore.rules`, igual que en Android): asignación de piso, letra y
+monto de alquiler/expensas de cada inquilino ya registrado (`src/pages/UnidadesPage.tsx`,
+escribe `users/{uid}.floor`/`.letter`/`.rentAmount`/`.expensesAmount` directo — no hay
+unidades precreadas ni alícuota, ver "Estado actual" arriba); seguimiento de votaciones
 (`src/pages/VotacionesPage.tsx`: progreso, quién falta votar, creación/edición/borrado
-de convocatorias); moderación del muro (`src/pages/ModeracionMuroPage.tsx`:
-aprobar/rechazar publicaciones, antes sólo disponible en Android); una bandeja de
+de convocatorias); moderación del muro y, desde esta pasada, publicar un aviso propio
+igual que el Inquilino (`src/pages/ModeracionMuroPage.tsx`: aprobar/rechazar
+publicaciones — antes sólo disponible en Android — más el mismo formulario de
+publicar, compartido vía `src/components/PublishPost.tsx`); una bandeja de
 reclamos de sólo lectura (`src/pages/TicketsAdminPage.tsx`: a quién le corresponde cada
 ticket — a un proveedor del directorio o a Administración — lo elige el propio
 Inquilino al reportarlo, ver `Ticket.routing` en `types.ts`, sin equivalente en Android
@@ -129,18 +133,19 @@ visible para los dos roles, no sólo Inquilino — ver `src/pages/RendicionPage.
 
 "Mi perfil" (`src/pages/PerfilPage.tsx`) y "Cumpleaños" (`src/pages/CumpleanosPage.tsx`)
 son de los dos roles: cada uno carga su foto (Storage, `profile_photos/{uid}/...`),
-teléfono y fecha de nacimiento (sólo día/mes se muestra, nunca el año — ver
-`lib/birthdays.ts`), y eso se guarda a la vez en `users/{uid}` (privado, con los
-campos financieros) y en `buildings/{buildingId}/residentProfiles/{uid}` (copia
-pública sin esos campos, porque un vecino no puede leer el `users/{uid}` de otro —
-mismo criterio de denormalización que `posts.authorName`). Un `onSchedule` diario en
-Cloud Functions (`sendBirthdayReminders`, `functions/index.js`) avisa por FCM al
-tópico `building_{buildingId}` cuando a alguien le toca el cumpleaños.
+teléfono, fecha de nacimiento (sólo día/mes se muestra, nunca el año — ver
+`lib/birthdays.ts`) y piso/letra de su unidad (`floor`/`letter`, texto libre, sin
+validar contra nada — el Administrador puede corregirlo igual desde Unidades), y eso
+se guarda a la vez en `users/{uid}` (privado, con los campos financieros) y en
+`buildings/{buildingId}/residentProfiles/{uid}` (copia pública sin esos campos ni
+piso/letra, porque un vecino no puede leer el `users/{uid}` de otro — mismo criterio
+de denormalización que `posts.authorName`). Un `onSchedule` diario en Cloud Functions
+(`sendBirthdayReminders`, `functions/index.js`) avisa por FCM al tópico
+`building_{buildingId}` cuando a alguien le toca el cumpleaños.
 
 Cada pantalla nueva se construye leyendo el repositorio Kotlin equivalente
 (`data/repository/Firebase*.kt`) y replicando su misma colección/forma de documento/ruta
 de Storage, para que los dos clientes cumplan las mismas `firestore.rules`/`storage.rules`.
-Detalle de la v1 de liquidación: `docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`.
 
 Para desarrollar sin un proyecto de Firebase real: Firebase Local Emulator Suite
 (`firebase emulators:start --project demo-consorcio-transparente` desde la raíz,
@@ -153,8 +158,9 @@ lo declara en el puerto 5001); sin credenciales reales de Mercado Pago, la llama
 resuelve igual (confirma que el callable, el auth y la validación de rol del lado
 servidor andan) pero termina en el mismo `HttpsError` "unavailable" que tira la función
 cuando no puede crear la preferencia. A diferencia
-de Android, acá sí hay tests automatizados: `web/src/lib/liquidacion.test.ts` (cálculo
-puro, Vitest) y `web/tests/firestore-rules.test.ts` (reglas de Firestore nuevas,
+de Android, acá sí hay tests automatizados: `web/src/lib/` tiene varios módulos de
+cálculo puro cubiertos con Vitest (fechas de período, filtro de pagos, cumpleaños,
+etc.) y `web/tests/firestore-rules.test.ts` (reglas de Firestore nuevas,
 `@firebase/rules-unit-testing` contra el emulador real).
 
 ## Antes de compilar

@@ -35,6 +35,13 @@ export interface UserProfile {
   phone?: string;
   photoUrl?: string;
   birthDate?: Date | null;
+  /** Piso y letra de la unidad (ej. "4" y "B") — reemplaza al viejo modelo de
+   * `buildings/{id}/units` con alícuota (sacado del todo: la liquidación de
+   * expensas volvió a ser un monto manual por inquilino, no prorrateado). Lo edita
+   * el propio inquilino en "Mi perfil", o el Administrador desde Unidades — ambos
+   * sobre el mismo `users/{uid}`, sin un documento de unidad aparte. */
+  floor?: string;
+  letter?: string;
   notificationsSeenAt?: NotificationsSeenAt;
 }
 
@@ -81,34 +88,6 @@ export interface Expense {
   status: ExpenseStatus;
   createdByUid: string;
   createdAt: Date | null;
-}
-
-/** buildings/{buildingId}/units/{unitId} — sin uso hasta esta v1 (ver design doc). */
-export interface UnitInfo {
-  id: string;
-  label: string;
-  aliquot: number; // 0-100, % de alícuota
-  tenantUid: string; // "" = sin asignar
-  ownerUid: string; // sin usar en v1
-}
-
-/** Una fila del cálculo/snapshot de una liquidación — no es un documento propio. */
-export interface LiquidacionBreakdownRow {
-  unitId: string;
-  unitLabel: string;
-  tenantUid: string;
-  aliquot: number;
-  amount: number;
-}
-
-/** buildings/{buildingId}/liquidaciones/{period} — period = "yyyy-MM". Nuevo en esta v1. */
-export interface Liquidacion {
-  period: string;
-  totalExpenses: number;
-  breakdown: LiquidacionBreakdownRow[];
-  unassignedUnits: string[]; // unitIds sin tenantUid al momento de emitir
-  emittedAt: Date | null;
-  emittedByUid: string;
 }
 
 /** buildings/{buildingId}/votes/{voteId} — espejo de VoteTopic.kt (Android, HU-02). */

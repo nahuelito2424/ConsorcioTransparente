@@ -40,9 +40,10 @@ service cloud.firestore {
     // asignado puede autopromoverse a ADMINISTRADOR en el mismo momento en que se le
     // asigna el buildingId de un edificio recién creado por él (ver HU-09 / BuildingRepository).
     match /users/{uid} {
-      // El Administrador necesita leer y (para emitirLiquidacion, que escribe
-      // expensesAmount de cada inquilino) actualizar la lista de vecinos del propio
-      // edificio (ver useBuildingResidents.ts y useLiquidaciones.ts).
+      // El Administrador necesita leer y actualizar la lista de vecinos del propio
+      // edificio: monto de alquiler/expensas (VecinosActivity en Android,
+      // UnidadesPage.tsx en la web) y, en la web, también piso/letra de la unidad
+      // (mismo UnidadesPage.tsx — ver updateResident en useBuildingResidents.ts).
       allow read: if isSignedIn() && (request.auth.uid == uid ||
         (isAdmin() && belongsToBuilding(resource.data.buildingId)));
       allow create: if isSignedIn() && request.auth.uid == uid;
@@ -181,26 +182,6 @@ service cloud.firestore {
 
         allow update: if isAdmin() && belongsToBuilding(buildingId) &&
           (request.resource.data.status == "PAGADO" || request.resource.data.status == "RECHAZADO");
-      }
-
-      // Web para Administradores: unidades (etiqueta + alícuota) y liquidaciones de
-      // expensas emitidas. Sin uso desde Android — ver
-      // docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md.
-      match /units/{unitId} {
-        allow read: if belongsToBuilding(buildingId);
-        // aliquot es un % que entra directo en el cálculo de liquidación — fuera de
-        // 0-100 no tiene sentido y podría dejar a un inquilino con expensesAmount
-        // negativo (hallazgo de la revisión final: esto no estaba validado ni en la
-        // UI ni acá).
-        allow create, update: if isAdmin() && myBuildingId() == buildingId &&
-          request.resource.data.aliquot is number &&
-          request.resource.data.aliquot >= 0 && request.resource.data.aliquot <= 100;
-        allow delete: if isAdmin() && myBuildingId() == buildingId;
-      }
-
-      match /liquidaciones/{period} {
-        allow read: if belongsToBuilding(buildingId);
-        allow write: if isAdmin() && myBuildingId() == buildingId;
       }
 
       // Copia pública (dentro del edificio) de los datos no sensibles del perfil —

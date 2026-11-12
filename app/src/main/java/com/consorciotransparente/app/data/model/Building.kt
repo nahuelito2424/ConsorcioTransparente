@@ -18,14 +18,3 @@ data class Building(
     val cbu: String = "",
     val alias: String = ""
 )
-
-/**
- * Documento en "buildings/{buildingId}/units". Una unidad funcional (depto/local).
- */
-data class UnitInfo(
-    val id: String = "",
-    val label: String = "",       // ej. "7B"
-    val aliquot: Double = 0.0,    // porcentaje de alícuota para el prorrateo de expensas
-    val ownerUid: String = "",
-    val tenantUid: String = ""
-)
