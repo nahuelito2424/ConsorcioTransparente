@@ -8,6 +8,7 @@ import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
 import { EmptyState } from "../components/EmptyState";
 import { IconWall } from "../components/icons";
+import { PublishPost } from "../components/PublishPost";
 
 const dateTime = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" });
 
@@ -92,6 +93,8 @@ export function ModeracionMuroPage() {
         title="Muro — moderación"
         subtitle="Revisá las publicaciones de los vecinos antes de que se vean en el muro."
       />
+
+      <PublishPost buildingId={buildingId} uid={user?.uid ?? ""} fullName={user?.fullName ?? ""} />
 
       {loading ? (
         <p className="text-sm text-text-secondary">Cargando…</p>

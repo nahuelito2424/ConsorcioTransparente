@@ -58,29 +58,46 @@ export function usePosts(buildingId: string) {
     return unsubscribe;
   }, [buildingId]);
 
-  // Mismo path de Storage que FirebaseMuroRepository.kt: posts/{buildingId}/{uuid}.jpg.
-  async function createPost(title: string, body: string, authorUid: string, authorName: string, file: File | null) {
-    let imageUrl = "";
-    if (file) {
-      const fileName = `posts/${buildingId}/${crypto.randomUUID()}.jpg`;
-      const storageRef = ref(storage, fileName);
-      await uploadBytes(storageRef, file);
-      imageUrl = await getDownloadURL(storageRef);
-    }
+  return {
+    posts,
+    loading,
+    error,
+    createPost: (title: string, body: string, authorUid: string, authorName: string, file: File | null) =>
+      createPost(buildingId, title, body, authorUid, authorName, file),
+  };
+}
 
-    const postRef = doc(collection(db, "buildings", buildingId, "posts"));
-    await setDoc(postRef, {
-      title,
-      body,
-      imageUrl,
-      status: "PENDIENTE",
-      authorUid,
-      authorName,
-      createdAt: serverTimestamp(),
-    });
+/** Mismo path de Storage que FirebaseMuroRepository.kt: posts/{buildingId}/{uuid}.jpg.
+ * Standalone (no sólo dentro de usePosts()) porque PublishPost.tsx la usa tanto desde
+ * MuroPage.tsx (Inquilino) como desde ModeracionMuroPage.tsx (Administrador) — ninguna
+ * de las dos pantallas necesita suscribirse a los posts ya APROBADO que trae
+ * usePosts() sólo para poder publicar uno nuevo. */
+export async function createPost(
+  buildingId: string,
+  title: string,
+  body: string,
+  authorUid: string,
+  authorName: string,
+  file: File | null
+) {
+  let imageUrl = "";
+  if (file) {
+    const fileName = `posts/${buildingId}/${crypto.randomUUID()}.jpg`;
+    const storageRef = ref(storage, fileName);
+    await uploadBytes(storageRef, file);
+    imageUrl = await getDownloadURL(storageRef);
   }
 
-  return { posts, loading, error, createPost };
+  const postRef = doc(collection(db, "buildings", buildingId, "posts"));
+  await setDoc(postRef, {
+    title,
+    body,
+    imageUrl,
+    status: "PENDIENTE",
+    authorUid,
+    authorName,
+    createdAt: serverTimestamp(),
+  });
 }
 
 /** Todas las publicaciones del edificio, sin filtrar por status — para la cola de
