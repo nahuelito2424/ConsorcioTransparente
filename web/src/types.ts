@@ -42,6 +42,11 @@ export interface UserProfile {
    * sobre el mismo `users/{uid}`, sin un documento de unidad aparte. */
   floor?: string;
   letter?: string;
+  /** Coeficiente de copropiedad de la unidad, en porcentaje (ej. 2.35 = 2,35%) — lo
+   * carga sólo el Administrador desde Unidades; el propio inquilino puede verlo pero
+   * no editarlo (ver firestore.rules). Todavía no se usa para calcular nada: hoy el
+   * monto de expensas sigue siendo el que tipea el Administrador a mano. */
+  coefficient?: number;
   notificationsSeenAt?: NotificationsSeenAt;
 }
 

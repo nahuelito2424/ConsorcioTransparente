@@ -51,7 +51,13 @@ service cloud.firestore {
         (isAdmin() && belongsToBuilding(resource.data.buildingId)) ||
         (request.auth.uid == uid && request.resource.data.role == resource.data.role &&
           request.resource.data.rentAmount == resource.data.rentAmount &&
-          request.resource.data.expensesAmount == resource.data.expensesAmount) ||
+          request.resource.data.expensesAmount == resource.data.expensesAmount &&
+          // .get(key, default) en vez de comparar el campo directo: coefficient es
+          // nuevo y ningún users/{uid} existente lo tiene todavía, así que comparar
+          // sin default rompería la primera edición propia de cualquier inquilino
+          // (resource.data.coefficient indefinido hace fallar la regla entera, no
+          // evaluar false — mismo tipo de bug ya encontrado y corregido en posts).
+          request.resource.data.get("coefficient", 0) == resource.data.get("coefficient", 0)) ||
         (request.auth.uid == uid && resource.data.buildingId == "" && resource.data.role == "INQUILINO"
           && request.resource.data.role == "ADMINISTRADOR" && request.resource.data.buildingId != "")
       );

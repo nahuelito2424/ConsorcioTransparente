@@ -21,7 +21,10 @@ function ResidentRow({
   resident: UserProfile;
   showRent: boolean;
   showExpenses: boolean;
-  onUpdate: (uid: string, data: Partial<Pick<UserProfile, "floor" | "letter" | "rentAmount" | "expensesAmount">>) => void;
+  onUpdate: (
+    uid: string,
+    data: Partial<Pick<UserProfile, "floor" | "letter" | "rentAmount" | "expensesAmount" | "coefficient">>
+  ) => void;
   confirmingDelete: boolean;
   onRequestDelete: () => void;
   onCancelDelete: () => void;
@@ -31,6 +34,7 @@ function ResidentRow({
   const [letter, setLetter] = useState(resident.letter ?? "");
   const [rentAmount, setRentAmount] = useState(String(resident.rentAmount || ""));
   const [expensesAmount, setExpensesAmount] = useState(String(resident.expensesAmount || ""));
+  const [coefficient, setCoefficient] = useState(String(resident.coefficient || ""));
 
   return (
     <tr className="border-t border-border">
@@ -81,6 +85,22 @@ function ResidentRow({
           />
         </td>
       )}
+      {showExpenses && (
+        <td className="py-2.5 pr-4">
+          <input
+            type="number"
+            step="0.01"
+            value={coefficient}
+            onChange={(e) => setCoefficient(e.target.value)}
+            onBlur={() => {
+              const n = Number(coefficient) || 0;
+              if (n !== (resident.coefficient ?? 0)) onUpdate(resident.uid, { coefficient: n });
+            }}
+            placeholder="2.35"
+            className="border border-border rounded-xl px-2 py-1.5 w-24"
+          />
+        </td>
+      )}
       <td className="py-2.5">
         {confirmingDelete ? (
           <span className="whitespace-nowrap text-sm">
@@ -103,12 +123,17 @@ function ResidentRow({
 }
 
 /**
- * Unidades (sólo Administrador): piso, letra y monto de cada inquilino YA
- * REGISTRADO en el edificio — ya no hay un documento de "unidad" aparte
- * (buildings/{id}/units, con alícuota, se eliminó junto con la liquidación
- * automática por prorrateo). "Quitar asignación" no borra la cuenta del
- * inquilino: sólo limpia piso/letra/monto, igual que si nunca se le hubiera
- * asignado nada — ver conversación de diseño.
+ * Unidades (sólo Administrador): piso, letra, monto y coeficiente de
+ * copropiedad de cada inquilino YA REGISTRADO en el edificio — ya no hay un
+ * documento de "unidad" aparte (buildings/{id}/units con alícuota se eliminó
+ * junto con la liquidación automática por prorrateo; el coeficiente de
+ * copropiedad es ese mismo concepto, con su nombre técnico correcto, que
+ * vuelve acá para una futura liquidación automática de expensas — todavía no
+ * calcula nada). El inquilino puede ver su propio coeficiente (Mi perfil) pero
+ * no editarlo: sólo lo escribe el Administrador (ver firestore.rules).
+ * "Quitar asignación" no borra la cuenta del inquilino: sólo limpia
+ * piso/letra/monto/coeficiente, igual que si nunca se le hubiera asignado
+ * nada — ver conversación de diseño.
  */
 export function UnidadesPage() {
   const { user } = useAuth();
@@ -124,7 +149,7 @@ export function UnidadesPage() {
 
   async function handleUpdate(
     uid: string,
-    data: Partial<Pick<UserProfile, "floor" | "letter" | "rentAmount" | "expensesAmount">>
+    data: Partial<Pick<UserProfile, "floor" | "letter" | "rentAmount" | "expensesAmount" | "coefficient">>
   ) {
     setActionError(null);
     try {
@@ -138,7 +163,7 @@ export function UnidadesPage() {
     setActionError(null);
     setConfirmingDeleteUid(null);
     try {
-      await updateResident(uid, { floor: "", letter: "", rentAmount: 0, expensesAmount: 0 });
+      await updateResident(uid, { floor: "", letter: "", rentAmount: 0, expensesAmount: 0, coefficient: 0 });
     } catch {
       setActionError("No se pudo quitar la asignación. Probá de nuevo.");
     }
@@ -170,6 +195,7 @@ export function UnidadesPage() {
                 <th className="pb-2 pr-4">Letra</th>
                 {showRent && <th className="pb-2 pr-4">Alquiler</th>}
                 {showExpenses && <th className="pb-2 pr-4">Expensas</th>}
+                {showExpenses && <th className="pb-2 pr-4">Coeficiente (%)</th>}
                 <th className="pb-2"></th>
               </tr>
             </thead>

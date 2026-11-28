@@ -35,6 +35,7 @@ había quedado explícitamente fuera de alcance hasta terminar las 10 HU.
 | v5 — Sacar la alícuota, Admin publica en el Muro, logo → inicio | ✅ Implementada | `/unidades` (piso/letra/monto por inquilino, sin alícuota), `/muro` (Admin), `/perfil` (piso/letra) |
 | v6 — Muro: fix de borrado + auto-limpieza a 30 días | ✅ Implementada | `/muro` (web); `deleteOldPosts` en `functions/index.js` |
 | v7 — Visor de comprobantes/fotos con zoom (lightbox) | ✅ Implementada | Las dos plataformas: `/muro`, `/tickets`, `/facturas` (web); Muro, Tickets, Cobros, Rendición de cuentas, Historial de pagos (Android) |
+| v8 — Coeficiente de copropiedad en Unidades | ✅ Implementada | `/unidades` (columna nueva, sólo Admin), `/perfil` (lectura para el Inquilino) |
 
 Detalle completo de v1 (histórico, ver v5 para el reemplazo) en
 [`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](./superpowers/specs/2026-10-23-web-admin-liquidacion-design.md)
@@ -101,6 +102,19 @@ distribución confusa entre JitPack y Maven Central) y `ui/common/ImageLightbox.
 `RendicionCuentasActivity` y `HistorialPagosActivity`, y agregan el tap para
 verlas grandes en `TicketDetailActivity` y en el feed del Muro (`PostAdapter`/
 `ModerationAdapter`), que antes no lo tenían.
+
+La v8 agregó el coeficiente de copropiedad (`users/{uid}.coefficient`, en porcentaje —
+ese mismo concepto es el que la v1/v5 conocían como "alícuota", con su nombre técnico
+correcto) a Unidades: sólo lo edita el Administrador, el propio inquilino lo ve de sólo
+lectura en "Mi perfil" si ya se lo cargaron. `firestore.rules` agrega la misma
+protección que ya tenían `rentAmount`/`expensesAmount` en el self-update de
+`users/{uid}` (el inquilino no puede cambiar su propio coeficiente), pero comparando con
+`.get("coefficient", 0)` en vez del campo directo — ningún `users/{uid}` real tiene este
+campo todavía, y compararlo sin default haría fallar cualquier otra edición propia del
+inquilino (mismo tipo de bug de la v6, encontrado y evitado de entrada esta vez). Por
+ahora el coeficiente no calcula nada: el Administrador sigue tipeando el monto de
+expensas a mano, a la espera de la liquidación automática del backlog "Expensas
+dinámicas".
 
 ## Próximos pasos (orden sugerido)
 

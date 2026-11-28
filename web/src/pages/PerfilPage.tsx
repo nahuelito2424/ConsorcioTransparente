@@ -28,8 +28,10 @@ function initials(name: string): string {
  * con alícuota (eliminado junto con la liquidación automática por prorrateo): cada
  * inquilino carga el suyo acá, sin que haga falta un documento de unidad aparte —
  * el Administrador puede corregirlo desde Unidades (UnidadesPage.tsx), que edita el
- * mismo `users/{uid}`. No usa el `user` de useAuth.ts directamente para mostrar los
- * datos (ese hook
+ * mismo `users/{uid}`. El coeficiente de copropiedad se muestra acá de sólo lectura
+ * (nunca un `<input>`): sólo lo edita el Administrador desde Unidades, igual que
+ * pidió el usuario — ver firestore.rules. No usa el `user` de useAuth.ts directamente
+ * para mostrar los datos (ese hook
  * sólo lee el perfil una vez al loguearse, no en vivo — ver su propio comentario)
  * porque si se usara, después de guardar un cambio esta misma pantalla seguiría
  * mostrando los valores viejos hasta recargar. En cambio escucha users/{uid} por
@@ -201,6 +203,13 @@ export function PerfilPage() {
           </button>
         )}
         {!floor && !letter && <div className="mb-4" />}
+
+        {!!profile?.coefficient && (
+          <p className="text-xs text-text-secondary mb-4 -mt-2">
+            Coeficiente de copropiedad: <span className="font-semibold">{profile.coefficient}%</span> — lo
+            carga el Administrador, no se puede editar acá.
+          </p>
+        )}
 
         {error && <p className="text-tag-red-fg text-sm mb-4">{error}</p>}
         {saved && !error && <p className="text-tag-green-fg text-sm mb-4">Perfil guardado.</p>}

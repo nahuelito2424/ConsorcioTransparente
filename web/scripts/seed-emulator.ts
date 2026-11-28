@@ -74,6 +74,7 @@ async function seed() {
       birthDate: todaysBirthday,
       floor: "4",
       letter: "B",
+      coefficient: 3.2,
     },
     {
       uid: tenant2Uid,
@@ -83,6 +84,7 @@ async function seed() {
       birthDate: upcomingBirthday,
       floor: "7",
       letter: "C",
+      coefficient: 5.75,
     },
     {
       uid: tenant3Uid,
@@ -92,6 +94,7 @@ async function seed() {
       birthDate: null,
       floor: "",
       letter: "",
+      coefficient: 0,
     },
   ];
   for (const t of tenants) {
@@ -107,6 +110,7 @@ async function seed() {
       expensesAmount: t.expensesAmount,
       floor: t.floor,
       letter: t.letter,
+      coefficient: t.coefficient,
       photoUrl: "",
       birthDate: t.birthDate ? Timestamp.fromDate(t.birthDate) : null,
     });
@@ -259,7 +263,7 @@ async function seed() {
   console.log(`  Edificio: ${buildingId}`);
   console.log(`  Admin: admin@test.com / test1234`);
   console.log(`  Inquilinos: inquilino1@test.com (expensas $25.000, con pago PAGADO el mes pasado), inquilino2@test.com, inquilino3@test.com / test1234`);
-  console.log(`  Unidades: inquilino1 en 4B, inquilino2 en 7C, inquilino3 sin piso/letra todavía`);
+  console.log(`  Unidades: inquilino1 en 4B (coeficiente 3.2%), inquilino2 en 7C (coeficiente 5.75%), inquilino3 sin piso/letra/coeficiente todavía`);
   console.log(`  Gastos: 1 VERIFICADO ($50.000), 1 BLOQUEADO ($12.000)`);
   console.log(`  Cumpleaños: inquilino1 hoy, inquilino2 en 4 días, inquilino3 sin fecha cargada`);
 }

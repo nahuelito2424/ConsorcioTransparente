@@ -39,8 +39,11 @@ La v1 de la web incluyó por un tiempo una liquidación automática de expensas 
 alícuota (`/liquidacion`, `buildings/{id}/units`) — se eliminó del todo: el
 Administrador vuelve a tipear el monto de alquiler/expensas de cada inquilino a mano
 (`users/{uid}.rentAmount`/`.expensesAmount`), igual que ya hacía `VecinosActivity` en
-Android, ahora también desde la web (`UnidadesPage.tsx`, ver "Web" más abajo). La
-alícuota no se usa en ningún lado del sistema.
+Android, ahora también desde la web (`UnidadesPage.tsx`, ver "Web" más abajo). Ese
+concepto volvió después con su nombre técnico correcto, coeficiente de copropiedad
+(`users/{uid}.coefficient`, sólo lo edita el Administrador desde Unidades — ver "Web"
+más abajo), pero todavía no calcula nada: sigue siendo sólo un dato cargado a la
+espera de una futura liquidación automática de expensas.
 
 ## Stack y convenciones (detalle en `docs/arquitectura.md`)
 
@@ -109,9 +112,11 @@ Los dos roles de Android pueden loguearse (`src/auth/useAuth.ts`); qué pantalla
 cada uno lo decide el ruteo (`src/App.tsx`, `src/auth/RequireRole.tsx`,
 `src/auth/homeForRole.ts`), no el login. El Administrador tiene su panel (ver
 `isAdmin()` en `firestore.rules`, igual que en Android): asignación de piso, letra y
-monto de alquiler/expensas de cada inquilino ya registrado (`src/pages/UnidadesPage.tsx`,
-escribe `users/{uid}.floor`/`.letter`/`.rentAmount`/`.expensesAmount` directo — no hay
-unidades precreadas ni alícuota, ver "Estado actual" arriba); seguimiento de votaciones
+monto de alquiler/expensas y coeficiente de copropiedad de cada inquilino ya registrado
+(`src/pages/UnidadesPage.tsx`, escribe `users/{uid}.floor`/`.letter`/`.rentAmount`/
+`.expensesAmount`/`.coefficient` directo — no hay unidades precreadas, ver "Estado
+actual" arriba; el coeficiente lo ve pero no lo edita el propio inquilino, desde "Mi
+perfil"); seguimiento de votaciones
 (`src/pages/VotacionesPage.tsx`: progreso, quién falta votar, creación/edición/borrado
 de convocatorias); moderación del muro y, desde esta pasada, publicar un aviso propio
 igual que el Inquilino (`src/pages/ModeracionMuroPage.tsx`: aprobar/rechazar

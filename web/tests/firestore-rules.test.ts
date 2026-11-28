@@ -103,6 +103,34 @@ describe("users/{uid}.expensesAmount — la escritura real que mueve plata", () 
   });
 });
 
+describe("users/{uid}.coefficient — coeficiente de copropiedad (Unidades)", () => {
+  test("el Administrador del edificio puede cargar el coeficiente de su propio inquilino", async () => {
+    const adminA = testEnv.authenticatedContext("admin-a");
+    await assertSucceeds(updateDoc(doc(adminA.firestore(), "users/inquilino-a"), { coefficient: 3.5 }));
+  });
+
+  test("un Administrador de otro edificio no puede cargar el coeficiente de un inquilino ajeno", async () => {
+    const adminB = testEnv.authenticatedContext("admin-b");
+    await assertFails(updateDoc(doc(adminB.firestore(), "users/inquilino-a"), { coefficient: 3.5 }));
+  });
+
+  test("el propio Inquilino NO puede cambiar su coeficiente", async () => {
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertFails(updateDoc(doc(inquilinoA.firestore(), "users/inquilino-a"), { coefficient: 50 }));
+  });
+
+  // Regresión: la fixture de inquilino-a nunca tuvo `coefficient` (es un campo nuevo,
+  // ningún users/{uid} real lo tiene todavía). Comparar contra ese campo ausente sin
+  // .get(key, default) en la regla haría fallar esta edición completamente ajena al
+  // coeficiente — mismo tipo de bug ya encontrado y corregido en posts/{postId}.
+  test("el propio Inquilino puede seguir editando su piso/letra aunque nunca tuvo un coeficiente cargado", async () => {
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertSucceeds(
+      updateDoc(doc(inquilinoA.firestore(), "users/inquilino-a"), { floor: "9", letter: "A" })
+    );
+  });
+});
+
 // El rol ENCARGADO llegó a tener, por un tiempo, la misma paridad de permisos que
 // ADMINISTRADOR en votes/posts/providers (ver VotacionesPage, ModeracionMuroPage y
 // ProveedoresAdminPage) — se eliminó del sistema por completo, así que estas 3

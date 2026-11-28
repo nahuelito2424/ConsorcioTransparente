@@ -6,7 +6,10 @@ import type { UserProfile } from "../types";
 /** El Administrador asigna/corrige piso, letra y monto de un inquilino de su propio
  * edificio (UnidadesPage.tsx) — mismo campo `users/{uid}` que ya usa todo el flujo
  * de pagos y de perfil, nada de un documento de unidad aparte (ver types.ts). */
-export async function updateResident(uid: string, data: Partial<Pick<UserProfile, "floor" | "letter" | "rentAmount" | "expensesAmount">>) {
+export async function updateResident(
+  uid: string,
+  data: Partial<Pick<UserProfile, "floor" | "letter" | "rentAmount" | "expensesAmount" | "coefficient">>
+) {
   await updateDoc(doc(db, "users", uid), data);
 }
 
