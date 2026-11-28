@@ -6,6 +6,7 @@ import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import com.consorciotransparente.app.ui.BaseActivity
+import com.consorciotransparente.app.ui.common.showImageLightbox
 import androidx.lifecycle.ViewModelProvider
 import com.bumptech.glide.Glide
 import com.consorciotransparente.app.R
@@ -120,6 +121,7 @@ class TicketDetailActivity : BaseActivity() {
         if (ticket.photoUrl.isNotBlank()) {
             binding.imageProblem.visibility = View.VISIBLE
             Glide.with(this).load(ticket.photoUrl).centerCrop().into(binding.imageProblem)
+            binding.imageProblem.setOnClickListener { showImageLightbox(ticket.photoUrl) }
         }
 
         val (label, bg, fg) = when (ticket.status) {
@@ -159,6 +161,7 @@ class TicketDetailActivity : BaseActivity() {
                 if (ticket.purchaseReceiptUrl.isNotBlank()) {
                     binding.imagePurchaseReceipt.visibility = View.VISIBLE
                     Glide.with(this).load(ticket.purchaseReceiptUrl).centerCrop().into(binding.imagePurchaseReceipt)
+                    binding.imagePurchaseReceipt.setOnClickListener { showImageLightbox(ticket.purchaseReceiptUrl) }
                 }
                 binding.paymentSection.visibility = if (data.canManage || isReporter) View.VISIBLE else View.GONE
                 // Nunca al staff, ni siquiera si reportó este ticket ellos mismos: Mercado
@@ -173,6 +176,7 @@ class TicketDetailActivity : BaseActivity() {
                 if (ticket.purchaseReceiptUrl.isNotBlank()) {
                     binding.imagePurchaseReceipt.visibility = View.VISIBLE
                     Glide.with(this).load(ticket.purchaseReceiptUrl).centerCrop().into(binding.imagePurchaseReceipt)
+                    binding.imagePurchaseReceipt.setOnClickListener { showImageLightbox(ticket.purchaseReceiptUrl) }
                 }
                 binding.resolvedSection.visibility = View.VISIBLE
                 if (ticket.mercadoPagoPaymentId.isNotBlank()) {
@@ -181,6 +185,7 @@ class TicketDetailActivity : BaseActivity() {
                 } else if (ticket.paymentReceiptUrl.isNotBlank()) {
                     binding.imagePaymentReceipt.visibility = View.VISIBLE
                     Glide.with(this).load(ticket.paymentReceiptUrl).centerCrop().into(binding.imagePaymentReceipt)
+                    binding.imagePaymentReceipt.setOnClickListener { showImageLightbox(ticket.paymentReceiptUrl) }
                 }
             }
         }

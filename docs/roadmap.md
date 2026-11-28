@@ -34,6 +34,7 @@ había quedado explícitamente fuera de alcance hasta terminar las 10 HU.
 | v4 — "Mi perfil" + "Cumpleaños" | ✅ Implementada | `/perfil` (foto, teléfono, fecha de nacimiento) y `/cumpleanos` (próximos cumpleaños de los vecinos) para los dos roles |
 | v5 — Sacar la alícuota, Admin publica en el Muro, logo → inicio | ✅ Implementada | `/unidades` (piso/letra/monto por inquilino, sin alícuota), `/muro` (Admin), `/perfil` (piso/letra) |
 | v6 — Muro: fix de borrado + auto-limpieza a 30 días | ✅ Implementada | `/muro` (web); `deleteOldPosts` en `functions/index.js` |
+| v7 — Visor de comprobantes/fotos con zoom (lightbox) | ✅ Implementada | Las dos plataformas: `/muro`, `/tickets`, `/facturas` (web); Muro, Tickets, Cobros, Rendición de cuentas, Historial de pagos (Android) |
 
 Detalle completo de v1 (histórico, ver v5 para el reemplazo) en
 [`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](./superpowers/specs/2026-10-23-web-admin-liquidacion-design.md)
@@ -86,6 +87,20 @@ que borra toda publicación de `buildings/{id}/posts` con más de 30 días desde
 `createdAt`, sin importar su status — sólo Muro, no Tickets: un reclamo resuelto puede
 estar imputado a una liquidación de expensas (ver backlog "Expensas dinámicas") y hay
 que poder rastrearlo más allá de los 30 días.
+
+La v7 agregó un visor a pantalla completa con zoom para todo comprobante o foto de la
+plataforma, en las dos plataformas. En la web, `src/components/Lightbox.tsx` (zoom con
+rueda/pellizco y paneo con arrastre, armado a mano con CSS transform — sin librería
+nueva) se conectó en `MuroPage.tsx`, `ModeracionMuroPage.tsx`, `TicketsAdminPage.tsx` y
+`FacturasPage.tsx` (este último antes abría el comprobante en una pestaña nueva). En
+Android, `ui/common/ZoomableImageView.kt` (pinch-zoom y paneo con `Matrix`, mismo
+criterio sin librería nueva — `PhotoView`, la más usada para esto, quedó con una
+distribución confusa entre JitPack y Maven Central) y `ui/common/ImageLightbox.kt`
+(`Context.showImageLightbox(url)`, un `Dialog` a pantalla completa) reemplazan el
+`AlertDialog` con una `ImageView` fija que estaba duplicado igual en `CobrosActivity`,
+`RendicionCuentasActivity` y `HistorialPagosActivity`, y agregan el tap para
+verlas grandes en `TicketDetailActivity` y en el feed del Muro (`PostAdapter`/
+`ModerationAdapter`), que antes no lo tenían.
 
 ## Próximos pasos (orden sugerido)
 

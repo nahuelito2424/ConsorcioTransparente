@@ -10,6 +10,7 @@ import { Button } from "../../components/Button";
 import { PageHeader } from "../../components/PageHeader";
 import { EmptyState } from "../../components/EmptyState";
 import { IconReceipt } from "../../components/icons";
+import { Lightbox } from "../../components/Lightbox";
 import type { PaymentStatus } from "../../types";
 
 const currency = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
@@ -40,6 +41,7 @@ export function FacturasPage() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [redirecting, setRedirecting] = useState(false);
   const [mpError, setMpError] = useState<string | null>(null);
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   const loading = buildingLoading || paymentsLoading;
   const currentPayment = payments.find((p) => p.period === currentPeriod) ?? null;
@@ -134,14 +136,12 @@ export function FacturasPage() {
                     )}
                     {currentPayment.receiptUrl && (
                       <p className="text-sm mt-2">
-                        <a
-                          href={currentPayment.receiptUrl}
-                          target="_blank"
-                          rel="noreferrer"
+                        <button
+                          onClick={() => setLightboxSrc(currentPayment.receiptUrl)}
                           className="underline decoration-dashed text-text-secondary"
                         >
                           Ver comprobante subido
-                        </a>
+                        </button>
                       </p>
                     )}
                   </div>
@@ -208,6 +208,8 @@ export function FacturasPage() {
           )}
         </>
       )}
+
+      <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
     </div>
   );
 }

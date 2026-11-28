@@ -16,6 +16,7 @@ import com.bumptech.glide.Glide
 import com.consorciotransparente.app.R
 import com.consorciotransparente.app.databinding.ActivityCobrosBinding
 import com.consorciotransparente.app.ui.BaseActivity
+import com.consorciotransparente.app.ui.common.showImageLightbox
 import com.consorciotransparente.app.util.Resource
 import java.text.NumberFormat
 import java.util.Locale
@@ -91,6 +92,7 @@ class CobrosActivity : BaseActivity() {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(240))
             adjustViewBounds = true
             scaleType = ImageView.ScaleType.FIT_CENTER
+            setOnClickListener { showImageLightbox(payment.receiptUrl) }
         }
         Glide.with(this).load(payment.receiptUrl).into(imageView)
 

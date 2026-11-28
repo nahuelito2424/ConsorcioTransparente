@@ -9,6 +9,7 @@ import { PageHeader } from "../components/PageHeader";
 import { EmptyState } from "../components/EmptyState";
 import { IconWall } from "../components/icons";
 import { PublishPost } from "../components/PublishPost";
+import { Lightbox } from "../components/Lightbox";
 
 const dateTime = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" });
 
@@ -24,7 +25,15 @@ const statusTone: Record<PostStatus, string> = {
   RECHAZADO: "bg-tag-red-bg text-tag-red-fg",
 };
 
-function PostRow({ post, buildingId }: { post: Post; buildingId: string }) {
+function PostRow({
+  post,
+  buildingId,
+  onOpenImage,
+}: {
+  post: Post;
+  buildingId: string;
+  onOpenImage: (url: string) => void;
+}) {
   const [updating, setUpdating] = useState(false);
 
   async function setStatus(status: PostStatus) {
@@ -51,7 +60,12 @@ function PostRow({ post, buildingId }: { post: Post; buildingId: string }) {
       </div>
       <p className="text-sm text-text-primary whitespace-pre-wrap mb-3">{post.body}</p>
       {post.imageUrl && (
-        <img src={post.imageUrl} alt="" className="rounded-xl max-h-64 object-cover mb-3" />
+        <img
+          src={post.imageUrl}
+          alt=""
+          onClick={() => onOpenImage(post.imageUrl)}
+          className="rounded-xl max-h-64 object-cover mb-3 cursor-zoom-in"
+        />
       )}
       {post.status !== "APROBADO" && (
         <Button variant="primary" disabled={updating} onClick={() => setStatus("APROBADO")} className="mr-2">
@@ -77,6 +91,7 @@ export function ModeracionMuroPage() {
   const { user } = useAuth();
   const buildingId = user?.buildingId ?? "";
   const { posts, loading, error } = useAllPosts(buildingId);
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   // Entrar a esta pantalla es "ya lo vi" — resetea el contador de la campanita y del
   // link "Muro" del menú (ver useNotifications.ts) a 0 para este Administrador.
@@ -111,7 +126,7 @@ export function ModeracionMuroPage() {
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {pending.map((post) => (
-                  <PostRow key={post.id} post={post} buildingId={buildingId} />
+                  <PostRow key={post.id} post={post} buildingId={buildingId} onOpenImage={setLightboxSrc} />
                 ))}
               </div>
             </div>
@@ -122,13 +137,15 @@ export function ModeracionMuroPage() {
               <h2 className="font-serif text-lg font-bold text-text-primary mb-3">Ya revisadas</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {reviewed.map((post) => (
-                  <PostRow key={post.id} post={post} buildingId={buildingId} />
+                  <PostRow key={post.id} post={post} buildingId={buildingId} onOpenImage={setLightboxSrc} />
                 ))}
               </div>
             </div>
           )}
         </div>
       )}
+
+      <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
     </div>
   );
 }

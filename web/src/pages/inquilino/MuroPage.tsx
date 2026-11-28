@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useAuth } from "../../auth/useAuth";
 import { usePosts } from "../../hooks/usePosts";
 import { Card } from "../../components/Card";
@@ -5,6 +6,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { EmptyState } from "../../components/EmptyState";
 import { IconWall } from "../../components/icons";
 import { PublishPost } from "../../components/PublishPost";
+import { Lightbox } from "../../components/Lightbox";
 
 const dateTime = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" });
 
@@ -12,6 +14,7 @@ export function MuroPage() {
   const { user } = useAuth();
   const buildingId = user?.buildingId ?? "";
   const { posts, loading, error: loadError } = usePosts(buildingId);
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   return (
     <div>
@@ -38,13 +41,20 @@ export function MuroPage() {
                 {post.createdAt && ` — ${dateTime.format(post.createdAt)}`}
               </p>
               {post.imageUrl && (
-                <img src={post.imageUrl} alt="" className="rounded-xl mb-3 max-h-64 object-cover" />
+                <img
+                  src={post.imageUrl}
+                  alt=""
+                  onClick={() => setLightboxSrc(post.imageUrl)}
+                  className="rounded-xl mb-3 max-h-64 object-cover cursor-zoom-in"
+                />
               )}
               <p className="text-sm text-text-primary whitespace-pre-wrap">{post.body}</p>
             </Card>
           ))}
         </ul>
       )}
+
+      <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
     </div>
   );
 }

@@ -1,23 +1,19 @@
 package com.consorciotransparente.app.ui.rendicion
 
-import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.bumptech.glide.Glide
 import com.consorciotransparente.app.R
 import com.consorciotransparente.app.data.model.Expense
 import com.consorciotransparente.app.data.model.ExpenseCategory
 import com.consorciotransparente.app.databinding.ActivityRendicionCuentasBinding
 import com.consorciotransparente.app.ui.BaseActivity
+import com.consorciotransparente.app.ui.common.showImageLightbox
 import com.consorciotransparente.app.util.Resource
 import com.consorciotransparente.app.util.currentPeriod
 import com.consorciotransparente.app.util.shiftPeriod
@@ -144,28 +140,8 @@ class RendicionCuentasActivity : BaseActivity() {
     }
 
     private fun showReceiptDialog(expense: Expense) {
-        val imageView = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(240))
-            adjustViewBounds = true
-            scaleType = ImageView.ScaleType.FIT_CENTER
-        }
-        Glide.with(this).load(expense.receiptUrl).into(imageView)
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val padding = dpToPx(16)
-            setPadding(padding, padding, padding, padding)
-            addView(imageView)
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle(expense.description)
-            .setView(container)
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
+        showImageLightbox(expense.receiptUrl)
     }
-
-    private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
 
     private fun descargarPdf() {
         val state = lastState ?: return

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAllTickets } from "../hooks/useTickets";
 import { markNotificationSeen } from "../hooks/useNotifications";
 import { useAuth } from "../auth/useAuth";
@@ -7,6 +7,7 @@ import { Card } from "../components/Card";
 import { PageHeader } from "../components/PageHeader";
 import { EmptyState } from "../components/EmptyState";
 import { IconTicket, IconProvider } from "../components/icons";
+import { Lightbox } from "../components/Lightbox";
 
 const dateTime = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" });
 
@@ -50,6 +51,7 @@ export function TicketsAdminPage() {
   const { user } = useAuth();
   const buildingId = user?.buildingId ?? "";
   const { tickets, loading, error } = useAllTickets(buildingId);
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   useEffect(() => {
     if (user?.uid) markNotificationSeen(user.uid, "tickets");
@@ -85,13 +87,20 @@ export function TicketsAdminPage() {
               </div>
               <p className="text-sm text-text-primary mb-3">{ticket.description}</p>
               {ticket.photoUrl && (
-                <img src={ticket.photoUrl} alt="" className="rounded-xl max-h-56 object-cover mb-3" />
+                <img
+                  src={ticket.photoUrl}
+                  alt=""
+                  onClick={() => setLightboxSrc(ticket.photoUrl)}
+                  className="rounded-xl max-h-56 object-cover mb-3 cursor-zoom-in"
+                />
               )}
               <RoutingInfo ticket={ticket} />
             </Card>
           ))}
         </div>
       )}
+
+      <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
     </div>
   );
 }

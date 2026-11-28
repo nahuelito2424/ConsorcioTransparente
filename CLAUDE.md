@@ -91,7 +91,11 @@ visual: **"Bento Grid"** (tarjetas modulares redondeadas, paleta navy/pastel —
 (`app/src/main/res/values/themes.xml`) y la que reemplazó a la dirección anterior
 ("libro contable", ver `docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`,
 hoy sólo histórico). Cualquier pantalla nueva se construye con esos componentes
-compartidos, no con clases de Tailwind repetidas a mano.
+compartidos, no con clases de Tailwind repetidas a mano. El visor de comprobantes y
+fotos con zoom a pantalla completa (`src/components/Lightbox.tsx`, sin librería
+nueva: CSS transform a mano) es transversal a toda la web — el equivalente Android es
+`ui/common/ZoomableImageView.kt` + `ui/common/ImageLightbox.kt`
+(`Context.showImageLightbox(url)`, también sin librería nueva).
 
 Sin sesión iniciada, `/` muestra una landing pública (`src/pages/LandingPage.tsx`: logo,
 vista previa de cada función, botones a `/login` y `/registro`) en vez de mandar directo

@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.consorciotransparente.app.data.model.Post
 import com.consorciotransparente.app.databinding.ItemPostBinding
+import com.consorciotransparente.app.ui.common.showImageLightbox
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -41,6 +42,7 @@ class PostAdapter : RecyclerView.Adapter<PostAdapter.PostViewHolder>() {
             if (post.imageUrl.isNotBlank()) {
                 binding.imagePost.visibility = View.VISIBLE
                 Glide.with(binding.imagePost).load(post.imageUrl).centerCrop().into(binding.imagePost)
+                binding.imagePost.setOnClickListener { binding.imagePost.context.showImageLightbox(post.imageUrl) }
             } else {
                 binding.imagePost.visibility = View.GONE
             }
