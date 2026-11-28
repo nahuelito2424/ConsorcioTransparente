@@ -97,10 +97,16 @@ service cloud.firestore {
       // publicación MIENTRAS siga PENDIENTE (todavía sin revisar) — una vez aprobada
       // o rechazada, sólo el Administrador puede tocarla, para que nadie edite un
       // post ya moderado y le cambie el contenido después de aprobado.
+      // `update` y `delete` están separados (y no combinados como antes en un solo
+      // `allow update, delete`) porque un `delete` no tiene `request.resource` — comparar
+      // contra `request.resource.data` ahí hace que la regla evalúe siempre a false. Ese
+      // bug real dejaba al autor sin poder borrar su propio post PENDIENTE: el cliente
+      // lo sacaba de la vista de forma optimista y Firestore revertía el cambio al
+      // rechazar el borrado, así que volvía a aparecer solo.
       match /posts/{postId} {
         allow read: if belongsToBuilding(buildingId);
         allow create: if belongsToBuilding(buildingId) && request.resource.data.status == "PENDIENTE";
-        allow update, delete: if belongsToBuilding(buildingId) && (
+        allow update: if belongsToBuilding(buildingId) && (
           isAdmin() ||
           (
             resource.data.authorUid == request.auth.uid &&
@@ -108,6 +114,10 @@ service cloud.firestore {
             request.resource.data.authorUid == resource.data.authorUid &&
             request.resource.data.status == "PENDIENTE"
           )
+        );
+        allow delete: if belongsToBuilding(buildingId) && (
+          isAdmin() ||
+          (resource.data.authorUid == request.auth.uid && resource.data.status == "PENDIENTE")
         );
       }
 

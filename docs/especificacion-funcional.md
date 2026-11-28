@@ -86,6 +86,11 @@ Cualquier vecino puede proponer una publicación (texto + imagen opcional), pero
 estado `PENDIENTE` y no aparece en el muro hasta que el Administrador la aprueba desde
 una cola de moderación. Evita contenido indebido o irrelevante en el espacio común de
 comunicación. Reforzado en `firestore.rules`, no solo escondiendo el botón en la UI.
+El propio autor puede editar o borrar su publicación mientras siga `PENDIENTE` (web,
+`src/components/PublishPost.tsx`); el Administrador puede borrar cualquier publicación
+en cualquier momento. Toda publicación (de cualquier status) se borra sola a los 30
+días de creada (`deleteOldPosts`, `functions/index.js`) para que el muro no acumule
+historial para siempre — no aplica a Tickets (reclamos), que no se borran solos.
 
 ### HU-06 — Reserva de Espacios Comunes ✅ implementada
 Turnera por franjas horarias y día para cada amenity del edificio (SUM, parrilla,

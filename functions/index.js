@@ -31,6 +31,12 @@
  * nacimiento no importa). Mismo tópico "building_{buildingId}" que
  * sendDueDateReminders, porque es un aviso para todo el edificio.
  *
+ * deleteOldPosts (HU-05, Muro): corre una vez por día y borra toda publicación de
+ * buildings/{id}/posts con más de 30 días desde createdAt, sin importar su status —
+ * evita que el Muro acumule historial para siempre. Sólo Muro: los Tickets (reclamos)
+ * quedan afuera a propósito, porque un reclamo resuelto puede estar imputado a una
+ * liquidación de expensas y hay que poder rastrearlo.
+ *
  * No se despliegan solas: hay que correr `firebase deploy --only functions` una
  * vez configurado el proyecto de Firebase (ver README.md de la raíz).
  */
@@ -165,6 +171,26 @@ exports.sendBirthdayReminders = onSchedule("every day 09:00", async () => {
     } catch (err) {
       console.warn(`No se pudo notificar los cumpleaños del edificio ${buildingId}:`, err.message);
     }
+  }
+});
+
+exports.deleteOldPosts = onSchedule("every day 03:00", async () => {
+  const db = getFirestore();
+  const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+  const buildingsSnap = await db.collection("buildings").get();
+
+  for (const buildingDoc of buildingsSnap.docs) {
+    const oldPostsSnap = await db
+      .collection("buildings").doc(buildingDoc.id)
+      .collection("posts")
+      .where("createdAt", "<=", cutoff)
+      .get();
+    if (oldPostsSnap.empty) continue;
+
+    const batch = db.batch();
+    oldPostsSnap.forEach((postDoc) => batch.delete(postDoc.ref));
+    await batch.commit();
   }
 });
 

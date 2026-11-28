@@ -302,6 +302,55 @@ describe("buildings/{buildingId}/posts — moderación y edición del propio aut
       updateDoc(doc(inquilinoB.firestore(), "buildings/building-a/posts/p6"), { title: "Hackeada" })
     );
   });
+
+  // Regresión del bug real: `delete` no tiene `request.resource`, así que la regla
+  // vieja (un solo `allow update, delete` que comparaba contra request.resource.data)
+  // rechazaba siempre el borrado del propio autor — el cliente lo sacaba de la vista
+  // de forma optimista y volvía a aparecer cuando Firestore revertía el cambio.
+  test("el autor puede borrar su propia publicación mientras sigue PENDIENTE", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/posts/p7"), {
+        title: "Pendiente",
+        body: "...",
+        imageUrl: "",
+        status: "PENDIENTE",
+        authorUid: "inquilino-a",
+        authorName: "Inquilino A",
+      });
+    });
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertSucceeds(deleteDoc(doc(inquilinoA.firestore(), "buildings/building-a/posts/p7")));
+  });
+
+  test("el autor NO puede borrar su publicación una vez aprobada", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/posts/p8"), {
+        title: "Ya aprobada",
+        body: "...",
+        imageUrl: "",
+        status: "APROBADO",
+        authorUid: "inquilino-a",
+        authorName: "Inquilino A",
+      });
+    });
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertFails(deleteDoc(doc(inquilinoA.firestore(), "buildings/building-a/posts/p8")));
+  });
+
+  test("el Administrador puede borrar una publicación en cualquier estado", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/posts/p9"), {
+        title: "Ya aprobada",
+        body: "...",
+        imageUrl: "",
+        status: "APROBADO",
+        authorUid: "inquilino-a",
+        authorName: "Inquilino A",
+      });
+    });
+    const adminA = testEnv.authenticatedContext("admin-a");
+    await assertSucceeds(deleteDoc(doc(adminA.firestore(), "buildings/building-a/posts/p9")));
+  });
 });
 
 describe("providers/{providerId}", () => {

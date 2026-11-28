@@ -33,6 +33,7 @@ había quedado explícitamente fuera de alcance hasta terminar las 10 HU.
 | v3 — Rediseño "Bento Grid" + panel de gestión Admin | ✅ Implementada | Landing (`/`) y `/registro` públicos; `/votaciones`, `/muro` (moderación), `/tickets` (derivación), `/proveedores` (alta) para Admin |
 | v4 — "Mi perfil" + "Cumpleaños" | ✅ Implementada | `/perfil` (foto, teléfono, fecha de nacimiento) y `/cumpleanos` (próximos cumpleaños de los vecinos) para los dos roles |
 | v5 — Sacar la alícuota, Admin publica en el Muro, logo → inicio | ✅ Implementada | `/unidades` (piso/letra/monto por inquilino, sin alícuota), `/muro` (Admin), `/perfil` (piso/letra) |
+| v6 — Muro: fix de borrado + auto-limpieza a 30 días | ✅ Implementada | `/muro` (web); `deleteOldPosts` en `functions/index.js` |
 
 Detalle completo de v1 (histórico, ver v5 para el reemplazo) en
 [`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](./superpowers/specs/2026-10-23-web-admin-liquidacion-design.md)
@@ -73,6 +74,18 @@ web) y un logo clickeable que vuelve a `/` en todas las pantallas logueadas y p�
 de la web (`src/components/Layout.tsx` y las pantallas de login/registro/landing) —
 deliberadamente sólo en la web, no en Android, que no tiene ningún toolbar persistente
 hoy.
+
+La v6 corrigió un bug real del Muro: la regla vieja de `posts/{postId}` combinaba
+`update` y `delete` en una sola condición que comparaba contra `request.resource.data`
+— inexistente en un `delete` — así que el propio autor nunca podía borrar su
+publicación PENDIENTE (el cliente la sacaba de la vista de forma optimista y volvía a
+aparecer cuando Firestore revertía el borrado rechazado). `firestore.rules` ahora separa
+`allow update` de `allow delete`. La misma pasada agregó `deleteOldPosts` en
+`functions/index.js`, un `onSchedule` diario (mismo patrón que `sendBirthdayReminders`)
+que borra toda publicación de `buildings/{id}/posts` con más de 30 días desde
+`createdAt`, sin importar su status — sólo Muro, no Tickets: un reclamo resuelto puede
+estar imputado a una liquidación de expensas (ver backlog "Expensas dinámicas") y hay
+que poder rastrearlo más allá de los 30 días.
 
 ## Próximos pasos (orden sugerido)
 
