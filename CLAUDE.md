@@ -152,6 +152,19 @@ de denormalización que `posts.authorName`). Un `onSchedule` diario en Cloud Fun
 (`sendBirthdayReminders`, `functions/index.js`) avisa por FCM al tópico
 `building_{buildingId}` cuando a alguien le toca el cumpleaños.
 
+El alquiler (sólo alquiler, no expensas) se actualiza solo todos los meses por IPC:
+`applyMonthlyRentIpcIncrease` (`onSchedule`, día 1 de cada mes, `functions/index.js`)
+trae el dato de la API de Series de Tiempo de datos.gob.ar y le aplica el % al
+`rentAmount` de cada inquilino, dejando un registro en
+`buildings/{id}/rentAdjustments` (sólo lo escribe el servidor). Facturas (las dos
+plataformas) muestra Alquiler y Expensas por separado, cada uno con de dónde sale su
+monto, pero el pago sigue siendo uno solo combinado — nunca dos pagos independientes
+(decisión explícita del usuario). Si la API no respondió ese mes,
+`applyManualRentIpcIncrease` (`onCall`, sólo Administrador) deja cargar el % a mano
+para todo el edificio; su panel con el historial y el botón de carga manual vive sólo
+en `UnidadesPage.tsx` (web) — sin equivalente en Android, mismo criterio que otras
+pantallas de administración que quedaron sólo en la web.
+
 Cada pantalla nueva se construye leyendo el repositorio Kotlin equivalente
 (`data/repository/Firebase*.kt`) y replicando su misma colección/forma de documento/ruta
 de Storage, para que los dos clientes cumplan las mismas `firestore.rules`/`storage.rules`.

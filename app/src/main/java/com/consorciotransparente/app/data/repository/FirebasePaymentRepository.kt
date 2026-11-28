@@ -4,6 +4,7 @@ import android.net.Uri
 import com.consorciotransparente.app.data.model.Payment
 import com.consorciotransparente.app.data.model.PaymentMethod
 import com.consorciotransparente.app.data.model.PaymentStatus
+import com.consorciotransparente.app.data.model.RentAdjustment
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
@@ -91,5 +92,12 @@ class FirebasePaymentRepository(
             .await()
         val data = result.getData() as? Map<*, *>
         return data?.get("initPoint") as? String ?: error("Mercado Pago no devolvió una URL de pago.")
+    }
+
+    override suspend fun getCurrentRentAdjustment(buildingId: String, uid: String, period: String): RentAdjustment? {
+        val doc = db.collection("buildings").document(buildingId)
+            .collection("rentAdjustments").document(docId(uid, period))
+            .get().await()
+        return doc.toObject(RentAdjustment::class.java)?.copy(id = doc.id)
     }
 }

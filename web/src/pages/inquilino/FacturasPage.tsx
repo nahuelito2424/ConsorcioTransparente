@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAuth } from "../../auth/useAuth";
 import { useBuilding } from "../../hooks/useBuilding";
 import { useMyPayments } from "../../hooks/useMyPayments";
+import { useMyRentAdjustment } from "../../hooks/useRentAdjustments";
 import { toPeriod } from "../../lib/period";
 import { StatusStamp } from "../../components/StatusStamp";
 import { Dropzone } from "../../components/Dropzone";
@@ -14,7 +15,6 @@ import { Lightbox } from "../../components/Lightbox";
 import type { PaymentStatus } from "../../types";
 
 const currency = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
-const breakdownLabel: Record<string, string> = { alquiler: "Alquiler", expensas: "Expensas" };
 
 function stampFor(status: PaymentStatus) {
   if (status === "PAGADO") return { status: "ok" as const, label: "Pagado" };
@@ -35,6 +35,11 @@ export function FacturasPage() {
   } = useMyPayments(buildingId, user?.uid ?? "");
   const loadError = buildingError ?? paymentsError;
   const currentPeriod = toPeriod(new Date());
+  const { adjustment: rentAdjustment, loading: adjustmentLoading } = useMyRentAdjustment(
+    buildingId,
+    user?.uid ?? "",
+    currentPeriod
+  );
 
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -43,7 +48,7 @@ export function FacturasPage() {
   const [mpError, setMpError] = useState<string | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
-  const loading = buildingLoading || paymentsLoading;
+  const loading = buildingLoading || paymentsLoading || adjustmentLoading;
   const currentPayment = payments.find((p) => p.period === currentPeriod) ?? null;
   const history = payments.filter((p) => p.period !== currentPeriod);
 
@@ -107,24 +112,50 @@ export function FacturasPage() {
         <p className="text-tag-red-fg text-sm">{loadError}</p>
       ) : (
         <>
-          <Card className="p-6 mb-8 max-w-xl">
-            {total <= 0 ? (
+          {total <= 0 ? (
+            <Card className="p-6 mb-8 max-w-xl">
               <p className="text-sm text-text-secondary">
                 No tenés un monto de alquiler/expensas cargado todavía — consultá con tu administración.
               </p>
-            ) : (
-              <>
+            </Card>
+          ) : (
+            <>
+              {/* Se paga todo junto (un solo pago más abajo), pero cada concepto muestra
+                  acá, por separado, de dónde sale su monto — pedido explícito del usuario. */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 max-w-2xl">
+                {breakdown.alquiler !== undefined && (
+                  <Card className="p-5">
+                    <p className="text-xs uppercase tracking-wide text-text-secondary mb-1">Alquiler</p>
+                    <p className="font-serif text-xl font-bold text-text-primary mb-2">
+                      {currency.format(breakdown.alquiler)}
+                    </p>
+                    {rentAdjustment ? (
+                      <p className="text-xs text-text-secondary">
+                        {currency.format(rentAdjustment.previousAmount)} + {(rentAdjustment.ipcPercent * 100).toFixed(2)}%
+                        {rentAdjustment.source === "AUTO" ? " de IPC (INDEC)" : " de IPC (carga manual)"} ={" "}
+                        {currency.format(rentAdjustment.newAmount)}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-text-secondary">
+                        Monto base — todavía sin actualización por IPC este mes.
+                      </p>
+                    )}
+                  </Card>
+                )}
+                {breakdown.expensas !== undefined && (
+                  <Card className="p-5">
+                    <p className="text-xs uppercase tracking-wide text-text-secondary mb-1">Expensas</p>
+                    <p className="font-serif text-xl font-bold text-text-primary mb-2">
+                      {currency.format(breakdown.expensas)}
+                    </p>
+                    <p className="text-xs text-text-secondary">Monto cargado por el Administrador.</p>
+                  </Card>
+                )}
+              </div>
+
+              <Card className="p-6 mb-8 max-w-xl">
                 <p className="font-serif text-2xl font-bold mb-1 text-text-primary">{currency.format(total)}</p>
                 <p className="text-xs uppercase tracking-wide text-text-secondary mb-4">Total del período</p>
-
-                <ul className="text-sm mb-4 space-y-1">
-                  {Object.entries(breakdown).map(([key, amount]) => (
-                    <li key={key} className="flex justify-between border-t border-border pt-1">
-                      <span>{breakdownLabel[key] ?? key}</span>
-                      <span>{currency.format(amount)}</span>
-                    </li>
-                  ))}
-                </ul>
 
                 {currentPayment && (
                   <div className="mb-4">
@@ -175,9 +206,9 @@ export function FacturasPage() {
                     </Button>
                   </div>
                 )}
-              </>
-            )}
-          </Card>
+              </Card>
+            </>
+          )}
 
           <h2 className="font-serif text-lg font-bold text-text-primary mb-3">Historial</h2>
           {history.length === 0 ? (

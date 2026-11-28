@@ -2,6 +2,7 @@ package com.consorciotransparente.app.data.repository
 
 import android.net.Uri
 import com.consorciotransparente.app.data.model.Payment
+import com.consorciotransparente.app.data.model.RentAdjustment
 
 /**
  * Implementa HU-03 (pago por transferencia) y HU-04 (Mercado Pago). El pago por
@@ -32,4 +33,9 @@ interface PaymentRepository {
      * createMercadoPagoPreference) — acá no se manda ningún monto.
      */
     suspend fun createMercadoPagoPreference(buildingId: String, period: String): String
+
+    /** Backlog "Gestión de Alquileres con IPC": el ajuste de este período, si ya se
+     * aplicó (automático o manual) — null si todavía no, el monto sigue siendo el
+     * base sin IPC este mes. */
+    suspend fun getCurrentRentAdjustment(buildingId: String, uid: String, period: String): RentAdjustment?
 }

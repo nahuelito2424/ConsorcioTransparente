@@ -2,11 +2,109 @@ import { useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { useBuilding } from "../hooks/useBuilding";
 import { updateResident, useBuildingResidents } from "../hooks/useBuildingResidents";
+import { applyManualRentIpcIncrease, useBuildingRentAdjustments } from "../hooks/useRentAdjustments";
 import { Card } from "../components/Card";
+import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
 import { EmptyState } from "../components/EmptyState";
 import { IconUsers } from "../components/icons";
 import type { UserProfile } from "../types";
+
+const currency = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
+
+/** Historial de aumentos de alquiler por IPC + carga manual del % para todo el
+ * edificio de una sola vez, por si applyMonthlyRentIpcIncrease no pudo traer el dato
+ * del INDEC ese mes (ver functions/index.js). Sólo tiene sentido si el edificio cobra
+ * alquiler. */
+function RentIpcSection({ buildingId, residents }: { buildingId: string; residents: UserProfile[] }) {
+  const { adjustments, loading } = useBuildingRentAdjustments(buildingId);
+  const [percent, setPercent] = useState("");
+  const [applying, setApplying] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+
+  const nameByUid = new Map(residents.map((r) => [r.uid, r.fullName || r.email]));
+
+  async function handleApply() {
+    const n = Number(percent);
+    if (!n && n !== 0) return;
+    setApplying(true);
+    setFeedback(null);
+    try {
+      const applied = await applyManualRentIpcIncrease(buildingId, n);
+      setFeedback({ ok: true, message: `Aplicado a ${applied} inquilino(s).` });
+      setPercent("");
+    } catch (err) {
+      setFeedback({
+        ok: false,
+        message: err instanceof Error ? err.message : "No se pudo aplicar el aumento. Probá de nuevo.",
+      });
+    } finally {
+      setApplying(false);
+    }
+  }
+
+  return (
+    <div className="mt-8">
+      <h2 className="font-serif text-lg font-bold text-text-primary mb-1">Alquiler — historial de IPC</h2>
+      <p className="text-sm text-text-secondary mb-3">
+        El día 1 de cada mes el sistema trae el IPC del INDEC y actualiza el alquiler de todo el edificio solo. Si
+        ese mes no pudo (la API no respondió), cargá el % a mano acá para que se aplique igual.
+      </p>
+
+      <Card className="p-5 mb-4 max-w-md">
+        <label htmlFor="ipc-manual" className="block text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">
+          % de IPC de este mes (carga manual)
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="ipc-manual"
+            type="number"
+            step="0.01"
+            value={percent}
+            onChange={(e) => setPercent(e.target.value)}
+            placeholder="2.17"
+            className="border border-border rounded-xl px-3 py-2 w-32"
+          />
+          <Button variant="primary" disabled={!percent || applying} onClick={handleApply}>
+            {applying ? "Aplicando…" : "Aplicar a todo el edificio"}
+          </Button>
+        </div>
+        {feedback && (
+          <p className={`text-sm mt-2 ${feedback.ok ? "text-tag-green-fg" : "text-tag-red-fg"}`}>{feedback.message}</p>
+        )}
+      </Card>
+
+      {!loading && adjustments.length > 0 && (
+        <Card className="p-5 overflow-x-auto">
+          <table className="w-full text-sm min-w-[560px]">
+            <thead>
+              <tr className="text-left text-xs uppercase tracking-wide text-text-secondary">
+                <th className="pb-2 pr-4">Período</th>
+                <th className="pb-2 pr-4">Inquilino</th>
+                <th className="pb-2 pr-4">Antes</th>
+                <th className="pb-2 pr-4">% IPC</th>
+                <th className="pb-2 pr-4">Ahora</th>
+                <th className="pb-2">Vía</th>
+              </tr>
+            </thead>
+            <tbody>
+              {adjustments.map((a) => (
+                <tr key={a.id} className="border-t border-border">
+                  <td className="py-2.5 pr-4">{a.period}</td>
+                  <td className="py-2.5 pr-4">{nameByUid.get(a.uid) ?? a.uid}</td>
+                  <td className="py-2.5 pr-4">{currency.format(a.previousAmount)}</td>
+                  <td className="py-2.5 pr-4">{(a.ipcPercent * 100).toFixed(2)}%</td>
+                  <td className="py-2.5 pr-4">{currency.format(a.newAmount)}</td>
+                  <td className="py-2.5">{a.source === "AUTO" ? "INDEC" : "Manual"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+    </div>
+  );
+}
 
 function ResidentRow({
   resident,
@@ -173,7 +271,7 @@ export function UnidadesPage() {
     <div>
       <PageHeader
         title="Unidades"
-        subtitle="Piso, letra y monto de expensas/alquiler de cada inquilino registrado en el edificio."
+        subtitle="Piso, letra, monto y coeficiente de cada inquilino registrado en el edificio."
       />
 
       {buildingError && <p className="text-tag-red-fg text-sm mb-4">{buildingError}</p>}
@@ -217,6 +315,8 @@ export function UnidadesPage() {
           </table>
         </Card>
       )}
+
+      {showRent && <RentIpcSection buildingId={buildingId} residents={residents} />}
     </div>
   );
 }

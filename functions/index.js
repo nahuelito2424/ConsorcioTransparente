@@ -37,6 +37,17 @@
  * quedan afuera a propósito, porque un reclamo resuelto puede estar imputado a una
  * liquidación de expensas y hay que poder rastrearlo.
  *
+ * applyMonthlyRentIpcIncrease (backlog "Gestión de Alquileres con IPC"): corre el día
+ * 1 de cada mes, trae el último dato de la API de Series de Tiempo de datos.gob.ar
+ * (serie 145.3_INGNACUAL_DICI_M_38, "IPC. Tasa de variación mensual. Nivel General.
+ * Nacional" — pública, sin API key, mantenida por el Estado) y le aplica ese % al
+ * rentAmount de cada inquilino con monto cargado, dejando un registro por inquilino y
+ * mes en buildings/{id}/rentAdjustments (el "de dónde sale el monto" que muestra
+ * Facturas). Si la API no responde ese mes, no escribe nada y queda pendiente de
+ * applyManualRentIpcIncrease. applyManualRentIpcIncrease (onCall, sólo Administrador)
+ * hace el mismo cálculo con un % que carga el Admin a mano, para ese caso. Ninguna de
+ * las dos toca Expensas — ese cálculo automático es el backlog "Expensas dinámicas".
+ *
  * No se despliegan solas: hay que correr `firebase deploy --only functions` una
  * vez configurado el proyecto de Firebase (ver README.md de la raíz).
  */
@@ -192,6 +203,124 @@ exports.deleteOldPosts = onSchedule("every day 03:00", async () => {
     oldPostsSnap.forEach((postDoc) => batch.delete(postDoc.ref));
     await batch.commit();
   }
+});
+
+const INDEC_IPC_SERIES_ID = "145.3_INGNACUAL_DICI_M_38";
+
+function toPeriod(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
+async function fetchLatestIpcPercent() {
+  const url = `https://apis.datos.gob.ar/series/api/series/?ids=${INDEC_IPC_SERIES_ID}&sort=desc&limit=1&format=json`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`La API del INDEC respondió ${res.status}`);
+  const json = await res.json();
+  const point = json.data?.[0];
+  if (!Array.isArray(point) || typeof point[1] !== "number") {
+    throw new Error("La API del INDEC devolvió un formato inesperado");
+  }
+  return { ipcPeriod: point[0], percent: point[1] };
+}
+
+/**
+ * Le aplica `percent` (fracción, ej. 0.0217 = 2,17%) al rentAmount de cada inquilino
+ * con monto cargado en `buildingId`, dejando un registro en rentAdjustments. Idempotente
+ * por período: si ya existe un ajuste para este inquilino en este período (reintento,
+ * doble corrida del schedule), lo saltea en vez de aplicarlo dos veces. Devuelve cuántos
+ * inquilinos recibieron el aumento.
+ */
+async function applyRentIncreaseToBuilding(db, buildingId, period, percent, ipcPeriod, source) {
+  const usersSnap = await db.collection("users")
+    .where("buildingId", "==", buildingId)
+    .where("role", "==", "INQUILINO")
+    .get();
+
+  let applied = 0;
+  for (const userDoc of usersSnap.docs) {
+    const user = userDoc.data();
+    if (!(user.rentAmount > 0)) continue;
+
+    const adjustmentRef = db.collection("buildings").doc(buildingId)
+      .collection("rentAdjustments").doc(`${userDoc.id}_${period}`);
+    if ((await adjustmentRef.get()).exists) continue;
+
+    const previousAmount = user.rentAmount;
+    const addedAmount = Math.round(previousAmount * percent);
+    const newAmount = previousAmount + addedAmount;
+
+    await adjustmentRef.set({
+      uid: userDoc.id,
+      period,
+      previousAmount,
+      ipcPercent: percent,
+      addedAmount,
+      newAmount,
+      source,
+      ipcPeriod,
+      appliedAt: new Date(),
+    });
+    await userDoc.ref.update({ rentAmount: newAmount });
+    applied++;
+  }
+  return applied;
+}
+
+exports.applyMonthlyRentIpcIncrease = onSchedule("1 of month 03:00", async () => {
+  const db = getFirestore();
+  const period = toPeriod(new Date());
+
+  let ipcPeriod;
+  let percent;
+  try {
+    ({ ipcPeriod, percent } = await fetchLatestIpcPercent());
+  } catch (err) {
+    console.warn("No se pudo traer el IPC del INDEC este mes — queda pendiente de carga manual:", err.message);
+    return;
+  }
+
+  const buildingsSnap = await db.collection("buildings").where("chargesRent", "==", true).get();
+  for (const buildingDoc of buildingsSnap.docs) {
+    try {
+      const applied = await applyRentIncreaseToBuilding(db, buildingDoc.id, period, percent, ipcPeriod, "AUTO");
+      console.log(`IPC ${(percent * 100).toFixed(2)}% aplicado a ${applied} inquilino(s) del edificio ${buildingDoc.id} (${period}).`);
+    } catch (err) {
+      console.error(`Error aplicando el IPC al edificio ${buildingDoc.id}:`, err.message);
+    }
+  }
+});
+
+/**
+ * Fallback para cuando applyMonthlyRentIpcIncrease no pudo traer el IPC: el
+ * Administrador carga el % a mano para todo su edificio de una sola vez. Mismo cálculo
+ * y mismo registro en rentAdjustments que la vía automática, sólo que `source` queda
+ * en "MANUAL" y sin un ipcPeriod real (no hay dato del INDEC detrás).
+ */
+exports.applyManualRentIpcIncrease = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Tenés que iniciar sesión.");
+  const { buildingId, percent } = request.data || {};
+  if (!buildingId || typeof percent !== "number" || percent < -50 || percent > 50) {
+    throw new HttpsError("invalid-argument", "Falta buildingId, o el porcentaje no es válido.");
+  }
+
+  const db = getFirestore();
+  const callerSnap = await db.collection("users").doc(request.auth.uid).get();
+  const caller = callerSnap.data();
+  if (!caller || caller.role !== "ADMINISTRADOR" || caller.buildingId !== buildingId) {
+    throw new HttpsError("permission-denied", "Sólo el Administrador de este edificio puede hacer esto.");
+  }
+
+  const period = toPeriod(new Date());
+  const applied = await applyRentIncreaseToBuilding(db, buildingId, period, percent / 100, "", "MANUAL");
+  if (applied === 0) {
+    throw new HttpsError(
+      "failed-precondition",
+      "No hay ningún inquilino con monto de alquiler cargado, o ya se aplicó un aumento este período."
+    );
+  }
+  return { applied };
 });
 
 exports.onTicketCreated = onDocumentCreated(

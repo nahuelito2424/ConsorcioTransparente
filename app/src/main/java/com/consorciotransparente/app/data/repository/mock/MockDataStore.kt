@@ -11,6 +11,7 @@ import com.consorciotransparente.app.data.model.Post
 import com.consorciotransparente.app.data.model.PostStatus
 import com.consorciotransparente.app.data.model.Provider
 import com.consorciotransparente.app.data.model.ProviderReview
+import com.consorciotransparente.app.data.model.RentAdjustment
 import com.consorciotransparente.app.data.model.Reservation
 import com.consorciotransparente.app.data.model.ResidentProfile
 import com.consorciotransparente.app.data.model.Role
@@ -197,6 +198,12 @@ object MockDataStore {
             createdAt = Date()
         )
     )
+
+    // Vacío a propósito: en el flavor mock no corre ningún schedule ni hay un botón de
+    // carga manual (eso quedó sólo en la web, ver roadmap). Si el chequeador activa
+    // "Cobra alquiler" y le asigna un monto al inquilino desde Vecinos, Facturas debe
+    // mostrar el monto base sin IPC todavía — igual que un edificio real recién creado.
+    val rentAdjustments = mutableListOf<RentAdjustment>()
 
     val providers = mutableListOf(
         Provider(id = "provider-1", name = "Plomería del Sur", category = "Plomería", phone = "11-4444-5555"),

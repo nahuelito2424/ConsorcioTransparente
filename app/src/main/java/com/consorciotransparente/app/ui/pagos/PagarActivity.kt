@@ -116,6 +116,33 @@ class PagarActivity : BaseActivity() {
                 setTextColor(getColor(R.color.text_primary))
             }
             binding.breakdownContainer.addView(row)
+
+            // "De dónde sale el monto" de cada concepto, por separado (pedido explícito
+            // del usuario) — el pago sigue siendo uno solo combinado más abajo, esto es
+            // sólo informativo. Sobre el monto congelado de un pago ya existente no tiene
+            // sentido: ese número ya quedó fijo, no hace falta explicarlo de nuevo.
+            if (!showFrozenAmount) {
+                val detail = TextView(this).apply {
+                    textSize = 11f
+                    setTextColor(getColor(R.color.text_secondary))
+                    setPadding(0, 2, 0, 8)
+                }
+                when (concept) {
+                    "alquiler" -> {
+                        val adjustment = data.rentAdjustment
+                        detail.text = if (adjustment != null) {
+                            val sourceLabel = if (adjustment.source == "AUTO") "IPC INDEC" else "IPC carga manual"
+                            "${currencyFormat.format(adjustment.previousAmount)} + " +
+                                "${String.format(spanishArgentina, "%.2f", adjustment.ipcPercent * 100)}% $sourceLabel = " +
+                                currencyFormat.format(adjustment.newAmount)
+                        } else {
+                            "Monto base — todavía sin actualización por IPC este mes."
+                        }
+                    }
+                    "expensas" -> detail.text = "Cargado por el Administrador."
+                }
+                binding.breakdownContainer.addView(detail)
+            }
         }
         val totalRow = TextView(this).apply {
             text = "${getString(R.string.pagar_total)}: ${currencyFormat.format(displayTotal)}"

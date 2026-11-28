@@ -131,6 +131,62 @@ describe("users/{uid}.coefficient — coeficiente de copropiedad (Unidades)", ()
   });
 });
 
+describe("buildings/{buildingId}/rentAdjustments — el 'de dónde sale el monto' del alquiler", () => {
+  test("el propio Inquilino puede leer su ajuste de alquiler", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/rentAdjustments/inquilino-a_2026-11"), {
+        uid: "inquilino-a",
+        period: "2026-11",
+        previousAmount: 20000,
+        ipcPercent: 0.03,
+        addedAmount: 600,
+        newAmount: 20600,
+        source: "AUTO",
+        ipcPeriod: "2026-10-01",
+      });
+    });
+    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
+    await assertSucceeds(getDoc(doc(inquilinoA.firestore(), "buildings/building-a/rentAdjustments/inquilino-a_2026-11")));
+  });
+
+  test("otro Inquilino del mismo edificio no puede leer el ajuste de alquiler ajeno", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("users/inquilino-b"), { role: "INQUILINO", buildingId: "building-a" });
+      await setDoc(context.firestore().doc("buildings/building-a/rentAdjustments/inquilino-a_2026-11"), {
+        uid: "inquilino-a",
+        period: "2026-11",
+        previousAmount: 20000,
+        ipcPercent: 0.03,
+        addedAmount: 600,
+        newAmount: 20600,
+        source: "AUTO",
+        ipcPeriod: "2026-10-01",
+      });
+    });
+    const inquilinoB = testEnv.authenticatedContext("inquilino-b");
+    await assertFails(getDoc(doc(inquilinoB.firestore(), "buildings/building-a/rentAdjustments/inquilino-a_2026-11")));
+  });
+
+  // Sólo lo escribe el servidor (Admin SDK, no pasa por estas reglas) — ni siquiera el
+  // Administrador puede escribir esto desde el cliente, para que nadie se autoasigne
+  // un aumento "a mano" saltándose applyManualRentIpcIncrease.
+  test("ni el Administrador puede escribir un ajuste de alquiler desde el cliente", async () => {
+    const adminA = testEnv.authenticatedContext("admin-a");
+    await assertFails(
+      setDoc(adminA.firestore().doc("buildings/building-a/rentAdjustments/inquilino-a_2026-11"), {
+        uid: "inquilino-a",
+        period: "2026-11",
+        previousAmount: 20000,
+        ipcPercent: 0.5,
+        addedAmount: 10000,
+        newAmount: 30000,
+        source: "MANUAL",
+        ipcPeriod: "",
+      })
+    );
+  });
+});
+
 // El rol ENCARGADO llegó a tener, por un tiempo, la misma paridad de permisos que
 // ADMINISTRADOR en votes/posts/providers (ver VotacionesPage, ModeracionMuroPage y
 // ProveedoresAdminPage) — se eliminó del sistema por completo, así que estas 3

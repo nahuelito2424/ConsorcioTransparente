@@ -200,6 +200,17 @@ service cloud.firestore {
           (request.resource.data.status == "PAGADO" || request.resource.data.status == "RECHAZADO");
       }
 
+      // Backlog "Gestión de Alquileres con IPC": el "de dónde sale el monto" del
+      // alquiler. Sólo lo escribe el servidor con el Admin SDK (que no pasa por estas
+      // reglas) — applyMonthlyRentIpcIncrease (onSchedule) o applyManualRentIpcIncrease
+      // (onCall, sólo Administrador) en functions/index.js — nunca el cliente directo,
+      // para que nadie se autoasigne un aumento o lo manipule.
+      match /rentAdjustments/{adjustmentId} {
+        allow read: if belongsToBuilding(buildingId) &&
+          (resource.data.uid == request.auth.uid || isAdmin());
+        allow write: if false;
+      }
+
       // Copia pública (dentro del edificio) de los datos no sensibles del perfil —
       // nombre, foto, fecha de nacimiento. Existe porque users/{uid} sólo lo puede
       // leer su propio dueño o el Administrador (ahí vive rentAmount/expensesAmount,

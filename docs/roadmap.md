@@ -36,6 +36,7 @@ había quedado explícitamente fuera de alcance hasta terminar las 10 HU.
 | v6 — Muro: fix de borrado + auto-limpieza a 30 días | ✅ Implementada | `/muro` (web); `deleteOldPosts` en `functions/index.js` |
 | v7 — Visor de comprobantes/fotos con zoom (lightbox) | ✅ Implementada | Las dos plataformas: `/muro`, `/tickets`, `/facturas` (web); Muro, Tickets, Cobros, Rendición de cuentas, Historial de pagos (Android) |
 | v8 — Coeficiente de copropiedad en Unidades | ✅ Implementada | `/unidades` (columna nueva, sólo Admin), `/perfil` (lectura para el Inquilino) |
+| v9 — Alquiler con actualización automática por IPC | ✅ Implementada | `/facturas` (desglose por concepto, las dos plataformas), `/unidades` (historial + carga manual, sólo web) |
 
 Detalle completo de v1 (histórico, ver v5 para el reemplazo) en
 [`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](./superpowers/specs/2026-10-23-web-admin-liquidacion-design.md)
@@ -115,6 +116,23 @@ inquilino (mismo tipo de bug de la v6, encontrado y evitado de entrada esta vez)
 ahora el coeficiente no calcula nada: el Administrador sigue tipeando el monto de
 expensas a mano, a la espera de la liquidación automática del backlog "Expensas
 dinámicas".
+
+La v9 agregó la actualización automática del alquiler por IPC — sólo alquiler, las
+expensas siguen siendo manuales hasta el backlog "Expensas dinámicas". Fuente de
+datos: la API de Series de Tiempo de datos.gob.ar (serie `145.3_INGNACUAL_DICI_M_38`,
+"IPC. Tasa de variación mensual. Nivel General. Nacional" — pública, sin API key,
+redistribuida por el propio Estado), consultada por `applyMonthlyRentIpcIncrease`
+(`onSchedule`, día 1 de cada mes) en `functions/index.js`. Deja un registro por
+inquilino y mes en `buildings/{id}/rentAdjustments` (monto anterior, % aplicado, monto
+nuevo), que es el "de dónde sale el monto" que ahora muestra Facturas — separado por
+concepto (Alquiler/Expensas) en las dos plataformas, pero el pago sigue siendo uno
+solo combinado, no dos pagos independientes (decisión explícita del usuario). Si la
+API del INDEC no respondió ese mes, no se aplica nada automático y queda pendiente de
+`applyManualRentIpcIncrease` (`onCall`, sólo Administrador, con su panel sólo en la web
+— Unidades — igual criterio que otras pantallas de administración que quedaron sólo
+ahí esta sesión). Ambas funciones comparten `applyRentIncreaseToBuilding`, que es
+idempotente por período: una doble corrida del mismo mes no aplica el aumento dos
+veces.
 
 ## Próximos pasos (orden sugerido)
 

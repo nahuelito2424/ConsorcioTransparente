@@ -6,6 +6,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.consorciotransparente.app.data.model.Payment
+import com.consorciotransparente.app.data.model.RentAdjustment
 import com.consorciotransparente.app.data.repository.AuthRepository
 import com.consorciotransparente.app.data.repository.BuildingRepository
 import com.consorciotransparente.app.data.repository.PaymentRepository
@@ -20,7 +21,8 @@ data class PagoUiState(
     val total: Double,
     val cbu: String,
     val alias: String,
-    val payment: Payment?
+    val payment: Payment?,
+    val rentAdjustment: RentAdjustment?
 )
 
 /** HU-03: lo que un inquilino debe pagar este mes y cómo pagarlo (transferencia + comprobante). */
@@ -57,6 +59,11 @@ class PagarViewModel(
                     if (building?.chargesExpenses == true && user.expensesAmount > 0.0) put("expensas", user.expensesAmount)
                 }
                 val payment = paymentRepo.getCurrentPayment(buildingId, uid, period)
+                val rentAdjustment = if (breakdown.containsKey("alquiler")) {
+                    paymentRepo.getCurrentRentAdjustment(buildingId, uid, period)
+                } else {
+                    null
+                }
 
                 _state.value = Resource.Success(
                     PagoUiState(
@@ -65,7 +72,8 @@ class PagarViewModel(
                         total = breakdown.values.sum(),
                         cbu = building?.cbu.orEmpty(),
                         alias = building?.alias.orEmpty(),
-                        payment = payment
+                        payment = payment,
+                        rentAdjustment = rentAdjustment
                     )
                 )
             } catch (e: Exception) {

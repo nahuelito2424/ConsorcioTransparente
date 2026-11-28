@@ -201,3 +201,22 @@ export interface Payment {
   rejectionReason: string;
   createdAt: Date | null;
 }
+
+/** buildings/{buildingId}/rentAdjustments/{uid}_{period} — el "de dónde sale el
+ * monto" del alquiler: queda un registro por inquilino y mes con el monto anterior,
+ * el % de IPC aplicado (fracción, ej. 0.0217 = 2,17%) y el monto nuevo. Lo escribe
+ * sólo el servidor (ver firestore.rules): `applyMonthlyRentIpcIncrease` si la API del
+ * INDEC respondió ese mes, o `applyManualRentIpcIncrease` si el Administrador lo
+ * cargó a mano porque falló. Nunca lo escribe el cliente directo. */
+export interface RentAdjustment {
+  id: string;
+  uid: string;
+  period: string;
+  previousAmount: number;
+  ipcPercent: number;
+  addedAmount: number;
+  newAmount: number;
+  source: "AUTO" | "MANUAL";
+  ipcPeriod: string;
+  appliedAt: Date | null;
+}

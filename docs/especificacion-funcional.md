@@ -65,7 +65,11 @@ que aprueba/rechaza el Administrador) o por Mercado Pago (HU-04). El monto de ca
 inquilino (`users/{uid}.rentAmount`/`.expensesAmount`) lo asigna el Administrador a
 mano, tanto en `VecinosActivity` (celular) como en `UnidadesPage.tsx` (web) — la web
 tuvo durante un tiempo un cálculo automático por alícuota (`/liquidacion`) que se
-eliminó del todo (ver "Prorrateo automático de expensas por alícuota" más abajo).
+eliminó del todo (ver "Prorrateo automático de expensas por alícuota" más abajo). El
+alquiler (sólo el alquiler, no las expensas) se actualiza solo todos los meses por
+IPC (backlog "Gestión de Alquileres con IPC"): el inquilino ve, por separado, cuánto es
+alquiler y cuánto expensas, y dentro de cada uno de dónde sale ese monto — pero el pago
+en sí sigue siendo uno solo combinado, no dos pagos independientes.
 
 ### HU-04 — Integración con Pasarela de Pago (Mercado Pago) ✅ implementada
 El inquilino puede pagar alquiler/expensas con Mercado Pago (botón "Pagar con Mercado
