@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../auth/useAuth";
-import { useExpenses } from "../hooks/useExpenses";
+import { useExpenses, applyExpensasLiquidacion } from "../hooks/useExpenses";
+import { useBuildingResidents } from "../hooks/useBuildingResidents";
+import { calcularExpensasLiquidacion } from "../lib/expensasLiquidacion";
 import { toPeriod } from "../lib/period";
 import { Select } from "../components/Select";
 import { Dropzone } from "../components/Dropzone";
@@ -38,6 +40,9 @@ function ExpenseFields({
   file,
   setFile,
   receiptHint,
+  imputedToUid,
+  setImputedToUid,
+  residentOptions,
 }: {
   description: string;
   setDescription: (v: string) => void;
@@ -50,6 +55,9 @@ function ExpenseFields({
   file: File | null;
   setFile: (f: File | null) => void;
   receiptHint: string;
+  imputedToUid?: string;
+  setImputedToUid?: (v: string) => void;
+  residentOptions?: { value: string; label: string }[];
 }) {
   return (
     <>
@@ -86,6 +94,27 @@ function ExpenseFields({
       <div className="mb-4">
         <Dropzone file={file} onChange={setFile} />
       </div>
+
+      {setImputedToUid && residentOptions && (
+        <>
+          <label className="block text-xs uppercase tracking-wide text-text-secondary mb-1">
+            ¿Es un gasto individual de un inquilino?
+          </label>
+          <div className="mb-4">
+            <Select
+              value={imputedToUid ?? ""}
+              onChange={setImputedToUid}
+              options={[{ value: "", label: "No — gasto general del edificio" }, ...residentOptions]}
+              className="w-full"
+            />
+          </div>
+          {imputedToUid && (
+            <p className="text-xs text-text-secondary mb-4 -mt-2">
+              No se prorratea entre todos: se suma completo sólo a la liquidación de este inquilino.
+            </p>
+          )}
+        </>
+      )}
     </>
   );
 }
@@ -207,10 +236,65 @@ function ExpenseRow({
   );
 }
 
+/** "Calcular expensas de este mes" (backlog "Expensas dinámicas"): preview en vivo del
+ * resultado de calcularExpensasLiquidacion y el botón que lo aplica de una sola vez a
+ * todo el edificio — ver applyExpensasLiquidacion en useExpenses.ts. Bloqueado (con el
+ * aviso explícito que pidió el usuario) mientras falte el coeficiente de algún
+ * inquilino con unidad asignada. */
+function ExpensasLiquidacionSection({ buildingId, expenses, period }: { buildingId: string; expenses: Expense[]; period: string }) {
+  const residents = useBuildingResidents(buildingId);
+  const [applying, setApplying] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const result = calcularExpensasLiquidacion(expenses, residents, period);
+  const tenantCount = Object.keys(result.perTenant).length;
+
+  async function handleApply() {
+    setApplying(true);
+    setFeedback(null);
+    try {
+      await applyExpensasLiquidacion(result.perTenant);
+      setFeedback({ ok: true, message: `Expensas actualizadas para ${tenantCount} inquilino(s).` });
+    } catch {
+      setFeedback({ ok: false, message: "No se pudo aplicar el cálculo. Probá de nuevo." });
+    } finally {
+      setApplying(false);
+    }
+  }
+
+  return (
+    <Card className="p-5 mt-8 max-w-xl">
+      <h2 className="font-serif text-lg font-bold text-text-primary mb-1">Calcular expensas de {period}</h2>
+      <p className="text-sm text-text-secondary mb-3">
+        Gastos comunes a prorratear este período: <strong>{currency.format(result.gastosComunes)}</strong>. Cada
+        inquilino paga ese total multiplicado por su coeficiente de copropiedad (Unidades), más lo que se le haya
+        imputado individualmente desde un reclamo.
+      </p>
+
+      {result.missingCoefficients.length > 0 ? (
+        <p className="text-sm text-tag-red-fg">
+          Falta cargar el coeficiente de copropiedad de:{" "}
+          {result.missingCoefficients.map((m) => m.fullName).join(", ")}. Cargalo en Unidades antes de calcular.
+        </p>
+      ) : (
+        <>
+          <Button variant="primary" onClick={handleApply} disabled={applying || tenantCount === 0}>
+            {applying ? "Aplicando…" : `Calcular y aplicar a ${tenantCount} inquilino(s)`}
+          </Button>
+          {feedback && (
+            <p className={`text-sm mt-2 ${feedback.ok ? "text-tag-green-fg" : "text-tag-red-fg"}`}>{feedback.message}</p>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
 export function GastosPage() {
   const { user } = useAuth();
   const buildingId = user?.buildingId ?? "";
   const { expenses, loading, error: loadError, createExpense, updateExpense, deleteExpense } = useExpenses(buildingId);
+  const residents = useBuildingResidents(buildingId);
+  const residentOptions = residents.map((r) => ({ value: r.uid, label: r.fullName || r.email }));
   const currentPeriod = toPeriod(new Date());
 
   const [showForm, setShowForm] = useState(false);
@@ -219,6 +303,7 @@ export function GastosPage() {
   const [providerName, setProviderName] = useState("");
   const [amount, setAmount] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [imputedToUid, setImputedToUid] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -241,12 +326,14 @@ export function GastosPage() {
         amount: n,
         createdByUid: user.uid,
         file,
+        imputedToUid,
       });
       setDescription("");
       setCategory("OTRO");
       setProviderName("");
       setAmount("");
       setFile(null);
+      setImputedToUid("");
       setShowForm(false);
     } catch {
       setError("No se pudo guardar el gasto. Probá de nuevo.");
@@ -291,6 +378,9 @@ export function GastosPage() {
               file={file}
               setFile={setFile}
               receiptHint="Comprobante (imagen, opcional — sin comprobante queda BLOQUEADO)"
+              imputedToUid={imputedToUid}
+              setImputedToUid={setImputedToUid}
+              residentOptions={residentOptions}
             />
 
             {error && <p className="text-tag-red-fg text-sm mb-4">{error}</p>}
@@ -333,6 +423,8 @@ export function GastosPage() {
           </table>
         </Card>
       )}
+
+      <ExpensasLiquidacionSection buildingId={buildingId} expenses={expenses} period={currentPeriod} />
     </div>
   );
 }

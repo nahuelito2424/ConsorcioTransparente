@@ -34,8 +34,23 @@ interface TicketRepository {
     /** Escenario 3: comprobante de compra de materiales y monto real a cobrar. */
     suspend fun uploadPurchaseReceipt(buildingId: String, ticketId: String, amount: Double, receipt: Uri)
 
-    /** Escenario 3/4: comprobante de pago manual (Admin, o respaldo del inquilino) y cierre del ticket. */
-    suspend fun markPaid(buildingId: String, ticketId: String, receipt: Uri)
+    /**
+     * Escenario 3/4: comprobante de pago manual y cierre del ticket. Lo puede usar
+     * tanto el Admin (reparación real, pagada por el consorcio) como, de respaldo, el
+     * propio inquilino que ya pagó por su cuenta — ver el comentario de clase.
+     * Backlog "Expensas dinámicas": [expenseImputedToUid] decide si además se deja un
+     * gasto —
+     *  - null: no crea ningún gasto (el inquilino se pagó a sí mismo con su plata, no
+     *    es dinero del consorcio — caso del respaldo del propio inquilino).
+     *  - "" (string vacío): gasto general del edificio, se prorratea entre todos.
+     *  - un uid: gasto individual de ese inquilino, se suma completo sólo a su propia
+     *    liquidación de expensas, sin prorratear.
+     * Sólo el Admin puede elegir entre estos tres casos (ver TicketDetailActivity);
+     * el inquilino nunca ve esta decisión. Recibe el [Ticket] completo (no sólo su id)
+     * porque el gasto necesita su descripción/categoría/monto, y [markedByUid] porque
+     * el gasto necesita createdByUid, igual que AddExpenseViewModel.
+     */
+    suspend fun markPaid(buildingId: String, ticket: Ticket, receipt: Uri, markedByUid: String, expenseImputedToUid: String?)
 
     /**
      * Escenario 3: Mercado Pago, sólo para quien reportó el ticket. El Admin sigue

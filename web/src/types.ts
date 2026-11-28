@@ -82,7 +82,11 @@ export type ExpenseCategory =
 
 export type ExpenseStatus = "VERIFICADO" | "BLOQUEADO";
 
-/** buildings/{buildingId}/expenses/{expenseId} */
+/** buildings/{buildingId}/expenses/{expenseId}. `imputedToUid` (backlog "Expensas
+ * dinámicas"): si está cargado, este gasto es individual de ese inquilino — no entra
+ * en los gastos comunes a prorratear, se suma completo sólo a su propia liquidación
+ * (ver lib/expensasLiquidacion.ts). Vacío/sin cargar = gasto general del edificio,
+ * como siempre. */
 export interface Expense {
   id: string;
   description: string;
@@ -93,6 +97,7 @@ export interface Expense {
   status: ExpenseStatus;
   createdByUid: string;
   createdAt: Date | null;
+  imputedToUid?: string;
 }
 
 /** buildings/{buildingId}/votes/{voteId} — espejo de VoteTopic.kt (Android, HU-02). */

@@ -149,6 +149,13 @@ Ciclo completo de un ticket de reparación:
 4. **Resuelto** — queda archivado con el comprobante de pago adjunto (o, si se pagó por
    Mercado Pago, con el id de ese pago en vez de una imagen).
 
+Backlog "Expensas dinámicas": cuando el Administrador confirma el pago manual (no
+cuando paga el propio inquilino por Mercado Pago, que ya salió de su bolsillo), elige
+si el gasto es general del edificio (se prorratea entre todos por coeficiente de
+copropiedad) o individual de quien reportó el ticket (se suma completo sólo a su
+propia liquidación de expensas, sin prorratear) — ver `markPaid` en
+`TicketRepository.kt` y `lib/expensasLiquidacion.ts` (web).
+
 ## 4. Reglas de negocio transversales
 
 - **Multi-tenant por edificio**: casi todos los datos (gastos, votaciones, muro,

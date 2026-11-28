@@ -17,7 +17,8 @@ class MockExpenseRepository : ExpenseRepository {
         providerName: String,
         amount: Double,
         createdByUid: String,
-        receiptImage: Uri?
+        receiptImage: Uri?,
+        imputedToUid: String
     ): Expense {
         // No hay Storage real en mock: la propia Uri local hace las veces de "url subida".
         val receiptUrl = receiptImage?.toString() ?: ""
@@ -30,6 +31,7 @@ class MockExpenseRepository : ExpenseRepository {
             receiptUrl = receiptUrl,
             status = if (receiptUrl.isNotBlank()) ExpenseStatus.VERIFICADO.name else ExpenseStatus.BLOQUEADO.name,
             createdByUid = createdByUid,
+            imputedToUid = imputedToUid,
             createdAt = Date()
         )
         MockDataStore.expenses.add(0, expense)

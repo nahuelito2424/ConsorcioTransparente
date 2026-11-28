@@ -26,6 +26,7 @@ interface ExpenseRepository {
         providerName: String,
         amount: Double,
         createdByUid: String,
-        receiptImage: Uri?
+        receiptImage: Uri?,
+        imputedToUid: String = ""
     ): Expense
 }

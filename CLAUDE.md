@@ -42,8 +42,12 @@ Administrador vuelve a tipear el monto de alquiler/expensas de cada inquilino a 
 Android, ahora también desde la web (`UnidadesPage.tsx`, ver "Web" más abajo). Ese
 concepto volvió después con su nombre técnico correcto, coeficiente de copropiedad
 (`users/{uid}.coefficient`, sólo lo edita el Administrador desde Unidades — ver "Web"
-más abajo), pero todavía no calcula nada: sigue siendo sólo un dato cargado a la
-espera de una futura liquidación automática de expensas.
+más abajo), y ahora sí calcula: expensas = gastos comunes VERIFICADO del período ×
+coeficiente de cada inquilino, más lo que se le haya imputado individualmente — "Gastos
+del mes" tiene el botón "Calcular y aplicar" que lo escribe en
+`users/{uid}.expensesAmount` (ver `lib/expensasLiquidacion.ts`). El campo de Unidades
+sigue siendo editable a mano para corregir un caso puntual, igual criterio que el
+fallback manual del IPC de alquiler.
 
 ## Stack y convenciones (detalle en `docs/arquitectura.md`)
 

@@ -1,5 +1,6 @@
 package com.consorciotransparente.app.ui.tickets
 
+import android.app.AlertDialog
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -33,6 +34,7 @@ class TicketDetailActivity : BaseActivity() {
     private lateinit var ticketId: String
     private var purchaseReceiptUri: Uri? = null
     private var paymentReceiptUri: Uri? = null
+    private var currentUiState: TicketDetailUiState? = null
     private val currencyFormat = NumberFormat.getCurrencyInstance(Locale.Builder().setLanguage("es").setRegion("AR").build())
 
     private val pickPurchaseReceipt = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -109,11 +111,30 @@ class TicketDetailActivity : BaseActivity() {
         viewModel.load(buildingId, ticketId)
     }
 
+    // Backlog "Expensas dinámicas": sólo el Admin elige si el gasto es general o
+    // individual — el inquilino que marca su propio ticket pagado (respaldo, ver
+    // comentario de clase de TicketRepository) nunca ve este diálogo, porque esa plata
+    // ya salió de su propio bolsillo, no es un gasto del consorcio.
     private fun confirmMarkPaid(receipt: Uri) {
-        viewModel.markPaid(buildingId, ticketId, receipt)
+        val data = currentUiState ?: return
+        if (!data.canManage) {
+            viewModel.markPaid(buildingId, receipt, expenseImputedToUid = null)
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("¿Este gasto es general o de un inquilino?")
+            .setMessage("Si es un daño o gasto particular de quien reportó el ticket, se le suma completo a su propia liquidación de expensas, sin prorratear entre todos.")
+            .setPositiveButton("Gasto general del edificio") { _, _ ->
+                viewModel.markPaid(buildingId, receipt, expenseImputedToUid = "")
+            }
+            .setNegativeButton("Individual de este inquilino") { _, _ ->
+                viewModel.markPaid(buildingId, receipt, expenseImputedToUid = data.ticket.reportedByUid)
+            }
+            .show()
     }
 
     private fun render(data: TicketDetailUiState) {
+        currentUiState = data
         val ticket = data.ticket
         binding.textCategory.text = ticket.category.ifBlank { "Otro" }
         binding.textDescription.text = ticket.description

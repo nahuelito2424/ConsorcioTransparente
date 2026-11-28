@@ -3,6 +3,7 @@ package com.consorciotransparente.app.data.repository
 import android.net.Uri
 import com.consorciotransparente.app.data.model.Ticket
 import com.consorciotransparente.app.data.model.TicketStatus
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.functions.FirebaseFunctions
@@ -66,11 +67,48 @@ class FirebaseTicketRepository(
         ).await()
     }
 
-    override suspend fun markPaid(buildingId: String, ticketId: String, receipt: Uri) {
+    override suspend fun markPaid(
+        buildingId: String,
+        ticket: Ticket,
+        receipt: Uri,
+        markedByUid: String,
+        expenseImputedToUid: String?
+    ) {
         val url = uploadImage(buildingId, "payment", receipt)
-        ticketsRef(buildingId).document(ticketId).update(
+        ticketsRef(buildingId).document(ticket.id).update(
             mapOf("paymentReceiptUrl" to url, "status" to TicketStatus.RESUELTO.name)
         ).await()
+
+        // No existía ningún vínculo entre Tickets y Gastos: un ticket pagado nunca
+        // entraba en "gastos comunes a prorratear" (backlog "Expensas dinámicas"), ni
+        // general ni individual. Se arregla acá para el pago que confirma el Admin
+        // (expenseImputedToUid != null) — no para el respaldo del propio inquilino
+        // (null), que se pagó con su propia plata y no es un gasto del consorcio.
+        if (expenseImputedToUid != null) {
+            db.collection("buildings").document(buildingId).collection("expenses").document().set(
+                mapOf(
+                    "description" to ticket.description,
+                    "category" to mapTicketCategoryToExpenseCategory(ticket.category),
+                    "providerName" to "",
+                    "amount" to ticket.budgetAmount,
+                    "receiptUrl" to url,
+                    "status" to "VERIFICADO",
+                    "createdByUid" to markedByUid,
+                    "imputedToUid" to expenseImputedToUid,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        }
+    }
+
+    private fun mapTicketCategoryToExpenseCategory(category: String): String = when (
+        category.trim().lowercase().replace("í", "i").replace("ñ", "n")
+    ) {
+        "plomeria" -> "PLOMERIA"
+        "electricidad" -> "ELECTRICIDAD"
+        "gas" -> "GAS"
+        "albanileria" -> "ALBANILERIA"
+        else -> "OTRO"
     }
 
     override suspend fun createTicketMercadoPagoPreference(buildingId: String, ticketId: String): String {

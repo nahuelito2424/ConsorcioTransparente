@@ -69,13 +69,15 @@ class TicketDetailViewModel(
         }
     }
 
-    fun markPaid(buildingId: String, ticketId: String, receipt: Uri) {
+    /** @param expenseImputedToUid ver el comentario de markPaid en TicketRepository. */
+    fun markPaid(buildingId: String, receipt: Uri, expenseImputedToUid: String?) {
+        val current = (state.value as? Resource.Success)?.data ?: return
         _actionState.value = Resource.Loading
         viewModelScope.launch {
             try {
-                ticketRepo.markPaid(buildingId, ticketId, receipt)
+                ticketRepo.markPaid(buildingId, current.ticket, receipt, current.uid, expenseImputedToUid)
                 _actionState.value = Resource.Success(Unit)
-                load(buildingId, ticketId)
+                load(buildingId, current.ticket.id)
             } catch (e: Exception) {
                 _actionState.value = Resource.Error(e.message ?: "No se pudo confirmar el pago.")
             }

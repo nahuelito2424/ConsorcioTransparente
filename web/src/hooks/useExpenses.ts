@@ -1,5 +1,16 @@
 import { useEffect, useState } from "react";
-import { collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "../firebase";
 import type { Expense, ExpenseCategory } from "../types";
@@ -11,6 +22,9 @@ interface CreateExpenseParams {
   amount: number;
   createdByUid: string;
   file: File | null;
+  /** Backlog "Expensas dinámicas": uid del inquilino si este gasto es individual
+   * (no se prorratea) — "" (default) es un gasto general del edificio, como antes. */
+  imputedToUid?: string;
 }
 
 interface UpdateExpenseParams {
@@ -23,7 +37,8 @@ interface UpdateExpenseParams {
 
 /**
  * buildings/{buildingId}/expenses — mismo modelo que HU-01/Facturas (Android).
- * Consumida también por Liquidación (suma de VERIFICADO del período) e Inicio (KPI).
+ * Consumida también por GastosPage.tsx ("Calcular expensas", ver
+ * lib/expensasLiquidacion.ts) e Inicio (KPI).
  */
 export function useExpenses(buildingId: string) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -76,6 +91,7 @@ export function useExpenses(buildingId: string) {
       receiptUrl,
       status: receiptUrl ? "VERIFICADO" : "BLOQUEADO",
       createdByUid: params.createdByUid,
+      imputedToUid: params.imputedToUid ?? "",
       createdAt: serverTimestamp(),
     });
   }
@@ -106,4 +122,17 @@ export function useExpenses(buildingId: string) {
   }
 
   return { expenses, loading, error, createExpense, updateExpense, deleteExpense };
+}
+
+/** Escribe el resultado de calcularExpensasLiquidacion (lib/expensasLiquidacion.ts) en
+ * users/{uid}.expensesAmount de cada inquilino, de una sola vez — mismo campo y misma
+ * regla de Firestore que ya usa la carga manual de Unidades (UnidadesPage.tsx sigue
+ * disponible para corregir un caso puntual a mano después, igual criterio que el
+ * fallback manual del IPC de alquiler). */
+export async function applyExpensasLiquidacion(perTenant: Record<string, number>) {
+  const batch = writeBatch(db);
+  for (const [uid, expensesAmount] of Object.entries(perTenant)) {
+    batch.update(doc(db, "users", uid), { expensesAmount });
+  }
+  await batch.commit();
 }

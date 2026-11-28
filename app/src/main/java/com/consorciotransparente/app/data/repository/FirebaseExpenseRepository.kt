@@ -33,7 +33,8 @@ class FirebaseExpenseRepository(
         providerName: String,
         amount: Double,
         createdByUid: String,
-        receiptImage: Uri?
+        receiptImage: Uri?,
+        imputedToUid: String
     ): Expense {
         val receiptUrl = receiptImage?.let { uploadReceipt(buildingId, it) } ?: ""
         val expense = Expense(
@@ -43,7 +44,8 @@ class FirebaseExpenseRepository(
             amount = amount,
             receiptUrl = receiptUrl,
             status = if (receiptUrl.isNotBlank()) ExpenseStatus.VERIFICADO.name else ExpenseStatus.BLOQUEADO.name,
-            createdByUid = createdByUid
+            createdByUid = createdByUid,
+            imputedToUid = imputedToUid
         )
         val ref = expensesRef(buildingId).document()
         ref.set(expense).await()

@@ -1,6 +1,8 @@
 package com.consorciotransparente.app.data.repository.mock
 
 import android.net.Uri
+import com.consorciotransparente.app.data.model.Expense
+import com.consorciotransparente.app.data.model.ExpenseStatus
 import com.consorciotransparente.app.data.model.Ticket
 import com.consorciotransparente.app.data.model.TicketStatus
 import com.consorciotransparente.app.data.repository.TicketRepository
@@ -40,8 +42,42 @@ class MockTicketRepository : TicketRepository {
         }
     }
 
-    override suspend fun markPaid(buildingId: String, ticketId: String, receipt: Uri) {
-        update(ticketId) { it.copy(paymentReceiptUrl = receipt.toString(), status = TicketStatus.RESUELTO.name) }
+    override suspend fun markPaid(
+        buildingId: String,
+        ticket: Ticket,
+        receipt: Uri,
+        markedByUid: String,
+        expenseImputedToUid: String?
+    ) {
+        val url = receipt.toString()
+        update(ticket.id) { it.copy(paymentReceiptUrl = url, status = TicketStatus.RESUELTO.name) }
+
+        if (expenseImputedToUid != null) {
+            MockDataStore.expenses.add(
+                0,
+                Expense(
+                    id = MockDataStore.newId("exp"),
+                    description = ticket.description,
+                    category = mapTicketCategoryToExpenseCategory(ticket.category),
+                    amount = ticket.budgetAmount,
+                    receiptUrl = url,
+                    status = ExpenseStatus.VERIFICADO.name,
+                    createdByUid = markedByUid,
+                    imputedToUid = expenseImputedToUid,
+                    createdAt = Date()
+                )
+            )
+        }
+    }
+
+    private fun mapTicketCategoryToExpenseCategory(category: String): String = when (
+        category.trim().lowercase().replace("í", "i").replace("ñ", "n")
+    ) {
+        "plomeria" -> "PLOMERIA"
+        "electricidad" -> "ELECTRICIDAD"
+        "gas" -> "GAS"
+        "albanileria" -> "ALBANILERIA"
+        else -> "OTRO"
     }
 
     override suspend fun createTicketMercadoPagoPreference(buildingId: String, ticketId: String): String {

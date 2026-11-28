@@ -37,6 +37,7 @@ había quedado explícitamente fuera de alcance hasta terminar las 10 HU.
 | v7 — Visor de comprobantes/fotos con zoom (lightbox) | ✅ Implementada | Las dos plataformas: `/muro`, `/tickets`, `/facturas` (web); Muro, Tickets, Cobros, Rendición de cuentas, Historial de pagos (Android) |
 | v8 — Coeficiente de copropiedad en Unidades | ✅ Implementada | `/unidades` (columna nueva, sólo Admin), `/perfil` (lectura para el Inquilino) |
 | v9 — Alquiler con actualización automática por IPC | ✅ Implementada | `/facturas` (desglose por concepto, las dos plataformas), `/unidades` (historial + carga manual, sólo web) |
+| v10 — Expensas dinámicas + imputación de reclamos | ✅ Implementada | `/gastos` (calcular y aplicar, sólo web); confirmar pago de un ticket (Android) |
 
 Detalle completo de v1 (histórico, ver v5 para el reemplazo) en
 [`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](./superpowers/specs/2026-10-23-web-admin-liquidacion-design.md)
@@ -133,6 +134,32 @@ API del INDEC no respondió ese mes, no se aplica nada automático y queda pendi
 ahí esta sesión). Ambas funciones comparten `applyRentIncreaseToBuilding`, que es
 idempotente por período: una doble corrida del mismo mes no aplica el aumento dos
 veces.
+
+La v10 cerró el círculo de la v8 (coeficiente): expensas dejó de ser un monto manual
+y pasa a calcularse — `expensa_unidad = gastos comunes a prorratear × coeficiente de
+copropiedad + lo imputado individualmente`, fórmula explícita del usuario.
+"Gastos comunes a prorratear" reutiliza directamente lo que ya existía (HU-01,
+`GastosPage.tsx`/`lib/rendicion.ts`): la suma de los gastos `VERIFICADO` del período —
+no se inventó una colección nueva de "ítems". `lib/expensasLiquidacion.ts` (función
+pura, con tests) hace el cálculo y bloquea con un aviso explícito si falta el
+coeficiente de algún inquilino con unidad asignada (piso o letra cargado); el botón
+"Calcular y aplicar" de `GastosPage.tsx` lo escribe en `users/{uid}.expensesAmount` —
+mismo campo y misma regla que ya usaba la carga manual de Unidades, que sigue
+disponible para corregir un caso puntual a mano. Un gasto puede imputarse a un
+inquilino puntual (`Expense.imputedToUid`) desde el propio formulario de "Agregar
+gasto" (web) o, backlog "imputación de reclamos", desde Android: al confirmar el pago
+manual de un ticket (`TicketDetailActivity`, sólo si lo confirma el Administrador — el
+respaldo del propio inquilino pagando con su plata no genera gasto, ver comentario de
+`markPaid` en `TicketRepository.kt`), un diálogo nuevo pregunta si es un gasto general
+del edificio o individual de quien reportó el ticket. Esto también corrigió un hueco
+real: un ticket pagado nunca había entrado en "gastos comunes" ni general ni individual
+— ahora cualquier ticket que el Admin marca pagado (general o individual) crea el
+`Expense` correspondiente, con la categoría del ticket mapeada a `ExpenseCategory`.
+Deliberadamente sólo en Android: el flujo completo de presupuesto/comprobante de un
+ticket (HU-10) no existe en la web (`TicketsAdminPage.tsx` sigue siendo de sólo
+lectura); y deliberadamente sólo en la web: el panel de "Calcular expensas" — mismo
+criterio que el historial de IPC de la v9, sin pantalla equivalente en
+`VecinosActivity`.
 
 ## Próximos pasos (orden sugerido)
 
