@@ -103,7 +103,8 @@ gantt
     Diseño del fondo de reserva               :done, e2, 2026-11-30, 1d
     section 7. Cierre
     Pruebas de punta a punta y entregables    :active, f1, 2026-12-01, 2026-12-04
-    Corrección de defectos DEF-01 a DEF-03    :f2, 2026-12-07, 2026-12-09
+    Corrección de defectos DEF-01 y DEF-02    :done, f2, 2026-12-01, 1d
+    DEF-03 (24 h en reglas)                   :f2b, 2026-12-07, 2026-12-09
     Despliegue final (reglas, functions, hosting) :f3, 2026-12-10, 2026-12-11
     Ensayo y defensa                          :crit, f4, 2026-12-14, 2026-12-18
 ```
@@ -202,7 +203,8 @@ Figura 4. Ruta crítica del proyecto.
 | ID | Tarea | Inicio | Fin | Duración | Depende de | Recurso |
 |---|---|---|---|---|---|---|
 | 7.1 | Pruebas de punta a punta y entregables (12 documentos) | 01/12 | 04/12 | 4 días | H7 | Autor |
-| 7.2 | Corregir DEF-01 (registro), DEF-02 (Inicio en $ 0) y DEF-03 (24 h en reglas) | 07/12 | 09/12 | 3 días | 7.1 | Autor |
+| 7.2 | Corregir DEF-01 (registro) y DEF-02 (Inicio en $ 0) — **hecho el 01/12** | 01/12 | 01/12 | 1 día | 7.1 | Autor |
+| 7.2b | Llevar el margen de 24 h de las reservas a las reglas (DEF-03) | 07/12 | 09/12 | 3 días | 7.2 | Autor |
 | 7.3 | Volver a correr las 93 pruebas | 09/12 | 09/12 | 1 día | 7.2 | Autor |
 | 7.4 | Desplegar reglas, índices, functions (plan Blaze + secretos) y hosting | 10/12 | 11/12 | 2 días | 7.3 | Autor |
 | 7.5 | Generar el APK final y verificarlo en un teléfono real | 11/12 | 11/12 | 1 día | 7.4 | Autor |

@@ -51,7 +51,7 @@ Fuente: docs/especificacion-funcional.md (secciones 1, 4 y 5) · documentos «Di
 <li>Funciones de servidor y Mercado Pago sin probar en producción (requieren plan Blaze).</li>
 <li>Funciones repartidas de forma asimétrica entre web y app.</li>
 <li>Sin voto ponderado por coeficiente ni fondo de reserva.</li>
-<li>Defectos conocidos: aviso de registro, métrica de Inicio, margen de 24 h.</li>
+<li>Defecto abierto: margen de 24 h de las reservas sólo en Android.</li>
 <li>Sin app para iOS.</li>
 </ul>
 </div>
@@ -84,7 +84,7 @@ Figura 1. Matriz FODA de Consorcio Transparente.
 | F6 | **Rendición de cuentas** mensual por categoría, visible para todos y exportable a PDF. | 4 | `RendicionPage.tsx`, `RendicionPdfGenerator.kt`. |
 | F7 | **Accesibilidad e inclusión**: modo simple, contraste AA, navegación por teclado, protocolos sin conexión. | 3 | `BaseActivity`, `SimpleModePrefs`, `EmergencyProtocols.kt`. |
 | F8 | **Costo bajo de operación**: sin servidores que mantener; el nivel gratuito de Firebase alcanza para un piloto. | 4 | Arquitectura BaaS. |
-| F9 | **Calidad verificada**: 93 casos ejecutados, 91 aprobados; los 2 fallidos son defectos documentados. | 3 | Documento «Casos de prueba». |
+| F9 | **Calidad verificada**: 93 casos ejecutados y aprobados; los dos defectos que encontraron las pruebas ya se corrigieron. | 3 | Documento «Casos de prueba». |
 | F10 | **Demostrable sin infraestructura**: APK `mock` con datos de ejemplo. | 2 | Flavor `mock`. |
 
 ### 3.2 Debilidades
@@ -97,7 +97,7 @@ Figura 1. Matriz FODA de Consorcio Transparente.
 | D4 | **Servidor no probado en producción**: funciones y Mercado Pago dependen del plan Blaze y de credenciales. | 4 | Requisitos RFW-19, RFW-28, RFM-24 en estado parcial. |
 | D5 | **Asimetrías entre plataformas**: aprobar pagos y gestionar tickets sólo en Android; Unidades y expensas sólo en la web. | 3 | `docs/roadmap.md`. |
 | D6 | **Funciones legales pendientes**: voto ponderado por coeficiente, fondo de reserva (art. 2050 CCyC), libro de actas. | 3 | RFW-26, RFW-40. |
-| D7 | **Defectos abiertos**: DEF-01 (registro), DEF-02 (Inicio en $ 0), DEF-03 (24 h). | 2 | Documento «Casos de prueba», sección 6. |
+| D7 | **Defecto abierto**: DEF-03 (el margen de 24 h de las reservas sólo lo controla Android). DEF-01 y DEF-02 ya se corrigieron. | 1 | Documento «Casos de prueba», sección 6. |
 | D8 | **Sin iOS**. | 3 | Pospuesto en el roadmap. |
 
 ## 4. Factores externos
@@ -136,7 +136,7 @@ Figura 1. Matriz FODA de Consorcio Transparente.
 
 | Prioridad | Acción | Estrategia | Plazo | Indicador |
 |---|---|---|---|---|
-| <span class="b alta">ALTA</span> | Corregir DEF-01, DEF-02 y DEF-03 | DA2 | Antes de la defensa (09/12/2026) | 93 de 93 pruebas aprobadas |
+| <span class="b alta">ALTA</span> | Llevar el margen de 24 h de las reservas a las reglas (DEF-03); DEF-01 y DEF-02 ya corregidos | DA2 | Antes de la defensa (09/12/2026) | Regla con test propio |
 | <span class="b alta">ALTA</span> | Desplegar Cloud Functions y probar Mercado Pago con credenciales de prueba | DA1 | 11/12/2026 | Pago aprobado por webhook en el proyecto real |
 | <span class="b media">MEDIA</span> | Fondo de reserva (diseño ya escrito) | DO1 | Primer trimestre de 2027 | Pantalla y regla implementadas |
 | <span class="b media">MEDIA</span> | Aprobación de pagos y tickets en la web | DO2 | Primer trimestre de 2027 | Paridad de funciones del Administrador |
@@ -146,4 +146,4 @@ Figura 1. Matriz FODA de Consorcio Transparente.
 
 ## 7. Conclusión
 
-El balance es favorable: las fortalezas del producto apuntan directamente a las oportunidades más fuertes del contexto (obligación legal de rendir cuentas, desconfianza y baja participación), y las principales amenazas ya tienen mitigaciones en el diseño (dos medios de pago, carga manual del IPC, modo simple). Las debilidades más urgentes son de **cierre**, no de concepto: probar el servidor en producción y corregir tres defectos acotados. Las de mediano plazo (fondo de reserva, voto ponderado, iOS) amplían el alcance sin cambiar la arquitectura.
+El balance es favorable: las fortalezas del producto apuntan directamente a las oportunidades más fuertes del contexto (obligación legal de rendir cuentas, desconfianza y baja participación), y las principales amenazas ya tienen mitigaciones en el diseño (dos medios de pago, carga manual del IPC, modo simple). Las debilidades más urgentes son de **cierre**, no de concepto: probar el servidor en producción y cerrar el último defecto abierto (el margen de 24 h de las reservas). Las de mediano plazo (fondo de reserva, voto ponderado, iOS) amplían el alcance sin cambiar la arquitectura.

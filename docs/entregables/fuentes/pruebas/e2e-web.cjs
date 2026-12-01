@@ -47,9 +47,10 @@ async function expectText(p, text, timeout = 6000) {
     await p.getByRole("button", { name: "Crear cuenta" }).click();
     await p.waitForTimeout(3500);
     const sinEdificio = await p.getByText("todavía no está asignado a un edificio").count();
-    const msg = await p.getByText("No encontramos un edificio con ese código").count();
+    const msg = await p.getByText("no encontramos un edificio con ese código").count();
     if (!msg) { const e = new Error(`No se muestra «No encontramos un edificio con ese código»: la cuenta se crea, se inicia sesión y se redirige a ${new URL(p.url()).pathname}${sinEdificio ? " con «Tu usuario todavía no está asignado a un edificio.»" : ""}`); e.page = p; throw e; }
-    return { page: p, detail: "Mensaje de código inexistente mostrado." };
+    await expectText(p, "Cuenta creada, sin edificio");
+    return { page: p, detail: "Se muestra «Cuenta creada, sin edificio»: «Tu cuenta se creó, pero no encontramos un edificio con ese código…», con el botón «Entrar»." };
   }, browser);
 
   await run("E2E-02", "Registro con contraseña de menos de 6 caracteres", async (b) => {
@@ -70,10 +71,11 @@ async function expectText(p, text, timeout = 6000) {
     await p.fill("#reg-name", "Vecino Nuevo"); await p.fill("#reg-email", `nuevo${stamp}@test.com`);
     await p.fill("#reg-password", "test1234"); await p.fill("#reg-building", "building-demo");
     await p.getByRole("button", { name: "Crear cuenta" }).click();
-    await p.waitForTimeout(3500);
+    await expectText(p, "Cuenta creada");
+    await p.getByRole("button", { name: "Entrar" }).click(); await p.waitForTimeout(3000);
     await expectText(p, "Vecino Nuevo");
     await expectText(p, "Mis facturas");
-    return { page: p, detail: `Cuenta creada con rol Inquilino; inicia sesión y entra a ${new URL(p.url()).pathname} del edificio (la pantalla «Cuenta creada» no llega a verse).` };
+    return { page: p, detail: `Pantalla «Cuenta creada»; «Entrar» lleva a ${new URL(p.url()).pathname} con la cuenta de Inquilino asignada al edificio.` };
   }, browser);
 
   await run("E2E-04", "Ingreso con contraseña incorrecta", async (b) => {

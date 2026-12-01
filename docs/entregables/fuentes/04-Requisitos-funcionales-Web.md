@@ -54,8 +54,8 @@ Fuente: web/src/App.tsx · web/src/components/Layout.tsx · web/src/auth/Require
 | ID | Requisito | Actor | Estado | Prioridad | Criterio de aceptación |
 |---|---|---|---|---|---|
 | RFW-01 | El sistema debe mostrar una landing pública con la propuesta del producto y una tarjeta por función. | Visitante | <span class="b ok">IMPLEMENTADO</span> | Media | En `/` sin sesión se ve «La gestión de tu consorcio, transparente y sin planillas sueltas», los botones «Soy inquilino nuevo» y «Ya tengo cuenta» y las 8 tarjetas de funciones. |
-| RFW-02 | El sistema debe permitir crear una cuenta de Inquilino con nombre, correo, contraseña y código de edificio opcional. | Visitante | <span class="b ok">IMPLEMENTADO</span> | Alta | En `/registro`, con datos válidos se crea la cuenta y se inicia sesión en «Mis facturas» (E2E-03). Campos obligatorios y contraseña de 6 caracteres como mínimo: el navegador bloquea el envío (E2E-02) y la app tiene además el mensaje «Completá tu nombre, correo y una contraseña de al menos 6 caracteres.» |
-| RFW-03 | El sistema debe validar que el código de edificio corresponda a un edificio existente y avisarlo. | Visitante | <span class="b par">PARCIAL</span> | Alta | Con un código inexistente la cuenta queda sin edificio, pero el mensaje «No encontramos un edificio con ese código…» no llega a verse porque la pantalla redirige al iniciarse la sesión (defecto DEF-01, caso E2E-01). |
+| RFW-02 | El sistema debe permitir crear una cuenta de Inquilino con nombre, correo, contraseña y código de edificio opcional. | Visitante | <span class="b ok">IMPLEMENTADO</span> | Alta | En `/registro`, con datos válidos se muestra «Cuenta creada» y «Entrar» lleva a «Mis facturas» (E2E-03). Campos obligatorios y contraseña de 6 caracteres como mínimo: el navegador bloquea el envío (E2E-02) y la app tiene además el mensaje «Completá tu nombre, correo y una contraseña de al menos 6 caracteres.» |
+| RFW-03 | El sistema debe validar que el código de edificio corresponda a un edificio existente y avisarlo. | Visitante | <span class="b ok">IMPLEMENTADO</span> | Alta | Con un código inexistente la cuenta queda sin edificio y se muestra «Cuenta creada, sin edificio»: «Tu cuenta se creó, pero no encontramos un edificio con ese código. Pedile el código correcto a tu Administrador para que te asigne.» (E2E-01; defecto DEF-01 corregido). |
 | RFW-04 | El sistema debe crear toda cuenta nueva con rol Inquilino. | Sistema | <span class="b ok">IMPLEMENTADO</span> | Alta | El documento `users/{uid}` se crea con `role = "INQUILINO"`; la regla impide auto-asignarse Administrador salvo al crear un edificio. |
 | RFW-05 | El sistema debe permitir ingresar con correo y contraseña a los dos roles. | Inquilino, Administrador | <span class="b ok">IMPLEMENTADO</span> | Alta | En `/login` («Ingresá con tu cuenta de Administrador o Inquilino»), con credenciales válidas el Inquilino llega a `/facturas` y el Administrador a `/`. |
 | RFW-06 | El sistema debe impedir el acceso a pantallas de otro rol. | Sistema | <span class="b ok">IMPLEMENTADO</span> | Alta | `RequireRole` redirige si el rol no está permitido para la ruta. |
@@ -198,7 +198,7 @@ Fuente: pages/inquilino/ReservasPage.tsx · ProveedoresPage.tsx · ProveedoresAd
 
 | Módulo | Requisitos | Implementados | Parciales | No implementados |
 |---|---|---|---|---|
-| Acceso y cuenta | 12 | 10 | 1 | 1 |
+| Acceso y cuenta | 12 | 11 | 0 | 1 |
 | Inicio y Unidades | 7 | 6 | 1 | 0 |
 | Gastos y expensas | 7 | 6 | 0 | 1 |
 | Pagos | 7 | 5 | 1 | 1 |
@@ -206,11 +206,11 @@ Fuente: pages/inquilino/ReservasPage.tsx · ProveedoresPage.tsx · ProveedoresAd
 | Muro | 6 | 5 | 1 | 0 |
 | Reclamos | 6 | 4 | 1 | 1 |
 | Reservas, proveedores, protocolos y comunidad | 9 | 8 | 0 | 1 |
-| **Total** | **61** | **49** | **6** | **6** |
+| **Total** | **61** | **50** | **5** | **6** |
 
 ## 14. Observaciones
 
-1. Cinco de los seis requisitos **parciales** dependen de las Cloud Functions desplegadas en el plan Blaze y, para Mercado Pago, de credenciales reales; el código está completo. El sexto (RFW-03) es un defecto de la pantalla de registro encontrado en las pruebas de punta a punta.
+1. Los cinco requisitos **parciales** dependen de las Cloud Functions desplegadas en el plan Blaze y, para Mercado Pago, de credenciales reales; el código está completo. RFW-03 estuvo parcial por un defecto de la pantalla de registro (DEF-01) que encontraron las pruebas de punta a punta y que ya se corrigió.
 2. Hay asimetrías deliberadas con Android: la web no aprueba comprobantes ni gestiona el ciclo completo de tickets; a cambio, sólo la web tiene Unidades, el cálculo de expensas, el historial de IPC y la derivación de reclamos.
 3. El margen de 24 horas para cancelar reservas (HU-06) sólo existe en la interfaz de Android; conviene llevarlo a `firestore.rules`.
 4. La landing todavía menciona «encargados», rol eliminado.

@@ -148,7 +148,7 @@ Fuente: AndroidManifest.xml · res/navigation/nav_graph.xml · res/menu/bottom_n
 | ID | Requisito | Actor | Estado | Criterio de aceptación |
 |---|---|---|---|---|
 | RFM-08 | La app debe saludar al usuario y mostrar su edificio y unidad. | Todos | <span class="b ok">IMPLEMENTADO</span> | «Hola, {nombre}», nombre del edificio y departamento, etiqueta «Al día». |
-| RFM-09 | La app debe mostrar el monto de expensas del mes, el día de vencimiento, las votaciones activas y los gastos auditados. | Todos | <span class="b par">PARCIAL</span> | Se ven vencimiento, votaciones activas y gastos auditados; el valor de «Expensas del mes» está fijo en $ 0 en `DashboardFragment.kt` (línea 81) y no lee el monto del usuario. |
+| RFM-09 | La app debe mostrar el monto de expensas del mes, el día de vencimiento, las votaciones activas y los gastos auditados. | Todos | <span class="b ok">IMPLEMENTADO</span> | «Expensas del mes» muestra `expensesAmount` del usuario (por ejemplo, $ 50.000,00 en el flavor mock), más «Día de vencimiento», «Votaciones activas» y «Facturas auditadas». Antes estaba fijo en $ 0 (defecto DEF-02, corregido). |
 | RFM-10 | La app debe mostrar las novedades del edificio. | Todos | <span class="b ok">IMPLEMENTADO</span> | Bloque «Novedades del edificio». |
 
 ### 5.3 Facturas y gastos (HU-01)
@@ -288,12 +288,11 @@ Fuente: README.md · CLAUDE.md · app/build.gradle.kts
 
 ## 9. Verificación
 
-Las capturas de este documento y del manual se tomaron el 01/12/2026 instalando `app-mock-debug.apk` (compilado desde el commit `3491656`) en un emulador «Medium Phone» con Android 16 (API 36), recorriendo con los dos usuarios de prueba cada pantalla del menú. Todas las pantallas listadas en el mapa abrieron sin errores. Se observó el defecto de RFM-09 (Expensas del mes en $ 0 en Inicio).
+Las capturas de este documento y del manual se tomaron el 01/12/2026 instalando `app-mock-debug.apk` (compilado desde el commit `3491656`) en un emulador «Medium Phone» con Android 16 (API 36), recorriendo con los dos usuarios de prueba cada pantalla del menú. Todas las pantallas listadas en el mapa abrieron sin errores. El defecto de RFM-09 (Expensas del mes en $ 0 en Inicio) se corrigió y se volvió a verificar en el emulador: Inicio y Pagar muestran $ 50.000,00 para el inquilino de prueba.
 
 ## 10. Pendiente
 
-1. Corregir «Expensas del mes» de Inicio para que muestre `rentAmount + expensesAmount` del usuario (RFM-09).
-2. Llevar el margen de 24 horas de las reservas a `firestore.rules` (hoy sólo lo controla la interfaz).
-3. Agregar tests de ViewModels con los repositorios Mock (RNFM-07).
-4. Agregar a la app la derivación de reclamos y la vista de piso/letra que ya tiene la web.
-5. Implementar el fondo de reserva (art. 2050 CCyC).
+1. Llevar el margen de 24 horas de las reservas a `firestore.rules` (hoy sólo lo controla la interfaz).
+2. Agregar tests de ViewModels con los repositorios Mock (RNFM-07).
+3. Agregar a la app la derivación de reclamos y la vista de piso/letra que ya tiene la web.
+4. Implementar el fondo de reserva (art. 2050 CCyC).

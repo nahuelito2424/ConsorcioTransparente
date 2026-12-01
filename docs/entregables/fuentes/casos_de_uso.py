@@ -21,7 +21,7 @@ SUBSISTEMAS = [
           "Crea `users/{uid}` con rol `INQUILINO` y el `buildingId` validado.",
           "Muestra «Cuenta creada» (web) o entra a la app (Android)."],
          ["2a. Datos incompletos o contraseña de menos de 6 caracteres: «Completá tu nombre, correo y una contraseña de al menos 6 caracteres.»",
-          "4a. Código inexistente: «No encontramos un edificio con ese código. Verificalo con tu Administrador.» (web); en Android la cuenta queda sin edificio.",
+          "4a. Código inexistente: la cuenta queda sin edificio; la web muestra «Cuenta creada, sin edificio» («Tu cuenta se creó, pero no encontramos un edificio con ese código…»).",
           "3a. Correo ya registrado: Firebase Auth rechaza el alta y se muestra el error."],
          ["Existe `users/{uid}` con rol `INQUILINO`."],
          "auth/RegisterPage.tsx · ui/auth/RegisterActivity.kt · FirebaseAuthRepository.register"),

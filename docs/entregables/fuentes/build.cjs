@@ -19,7 +19,7 @@ const META = {
   carrera: "Analista de Sistemas · Escuela Da Vinci",
   version: "1.0",
   fecha: "1 de diciembre de 2026",
-  base: "commit 3491656 · rama develop",
+  base: "commit 3491656 (develop) + correcciones de DEF-01 y DEF-02",
 };
 
 function slug(s) {

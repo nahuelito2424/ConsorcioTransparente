@@ -44,9 +44,9 @@ Fuente: web/src/pages/LandingPage.tsx · web/src/components/Layout.tsx · docs/e
 1. En la portada, elegí **Soy inquilino nuevo** (o **Crear cuenta** arriba a la derecha). En la app, tocá «¿No tenés cuenta? Registrate».
 2. Completá **Nombre completo**, **Correo electrónico** y **Contraseña** (al menos 6 caracteres).
 3. En **Código de edificio** pegá el código que te pasó tu Administrador. Es opcional: si todavía no lo tenés, el Administrador puede asignarte después.
-4. Presioná **Crear cuenta**. Entrás directamente a tu cuenta.
+4. Presioná **Crear cuenta**. Aparece «Cuenta creada»; presioná **Entrar** para ir a tu cuenta.
 
-Si el código no corresponde a ningún edificio, la cuenta se crea igual pero sin edificio, y vas a ver el aviso «Tu usuario todavía no está asignado a un edificio.» Pedile el código correcto a tu Administrador.
+Si el código no corresponde a ningún edificio, la cuenta se crea igual pero sin edificio, y la pantalla lo avisa: «Tu cuenta se creó, pero no encontramos un edificio con ese código. Pedile el código correcto a tu Administrador para que te asigne.» Hasta que te asignen, al entrar vas a ver «Tu usuario todavía no está asignado a un edificio.»
 
 <div class="phones2">
 

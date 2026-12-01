@@ -86,14 +86,14 @@ MANUALES = [
      "Lista de pasos y teléfonos con «Llamar»; el contenido está dentro de la app.", "Pasó", "apk_inq_protocolo_incendio.png"),
     ("CP-A-14", "Métrica «Expensas del mes» en Inicio", "Inquilino", ["Inquilino con monto de expensas asignado."],
      ["Abrir Inicio."],
-     "La tarjeta muestra el monto de expensas del usuario.", "Falló", "apk_inq_inicio.png"),
+     "La tarjeta muestra el monto de expensas del usuario.", "Pasó", "apk_inq_inicio.png"),
 ]
-DEFECTO_A14 = "Muestra «$ 0,00» siempre: `DashboardFragment.kt` asigna `currencyFormat.format(0)` en lugar del monto del usuario."
+DEFECTO_A14 = "Muestra «$ 50.000,00», el monto de expensas del inquilino de prueba. En la primera corrida mostraba «$ 0,00» siempre (DEF-02); se corrigió y se volvió a ejecutar."
 
 CAT_E2E = {  # id: (módulo, requisito, precondición, pasos, resultado esperado)
-    "E2E-01": ("Registro", "RFW-03", "Edificio `building-demo` existente.", ["Ir a /registro.", "Completar nombre, correo nuevo y contraseña válida.", "Código de edificio «no-existe-123».", "«Crear cuenta»."], "Mensaje «No encontramos un edificio con ese código. Verificalo con tu Administrador.» y el usuario queda sin edificio."),
+    "E2E-01": ("Registro", "RFW-03", "Edificio `building-demo` existente.", ["Ir a /registro.", "Completar nombre, correo nuevo y contraseña válida.", "Código de edificio «no-existe-123».", "«Crear cuenta»."], "La cuenta queda sin edificio y se avisa: «Cuenta creada, sin edificio — Tu cuenta se creó, pero no encontramos un edificio con ese código…»."),
     "E2E-02": ("Registro", "RFW-02", "—", ["Ir a /registro.", "Contraseña «123».", "«Crear cuenta»."], "No se crea la cuenta; se indica que la contraseña necesita al menos 6 caracteres."),
-    "E2E-03": ("Registro", "RFW-02", "Edificio `building-demo` existente.", ["Ir a /registro.", "Datos válidos y código «building-demo».", "«Crear cuenta»."], "La cuenta se crea con rol Inquilino y asignada al edificio."),
+    "E2E-03": ("Registro", "RFW-02", "Edificio `building-demo` existente.", ["Ir a /registro.", "Datos válidos y código «building-demo».", "«Crear cuenta»."], "Pantalla «Cuenta creada»; «Entrar» lleva a «Mis facturas» con la cuenta de Inquilino asignada al edificio."),
     "E2E-04": ("Ingreso", "RFW-05", "Usuario inquilino1 existente.", ["Ir a /login.", "Contraseña incorrecta.", "«Ingresar»."], "No se ingresa; se muestra un error."),
     "E2E-05": ("Seguridad por rol", "RFW-06", "Sesión de Inquilino.", ["Navegar a /unidades."], "El Inquilino no ve Unidades; se lo redirige."),
     "E2E-06": ("Gastos (HU-01)", "RFW-21", "Sesión de Administrador.", ["Ir a /gastos.", "«+ Agregar gasto».", "Descripción y monto 38000, sin comprobante.", "Guardar."], "El gasto aparece con estado BLOQUEADO."),
@@ -136,7 +136,7 @@ def main():
          "| Dato | Valor |", "|---|---|",
          f"| Casos de prueba ejecutados | {total} |",
          f"| Pasaron | {ok} ({ok * 100 // total} %) |",
-         f"| Fallaron | {total - ok} (defectos reales, sección 6) |",
+         f"| Fallaron | {total - ok} (los 2 defectos de la primera corrida se corrigieron, sección 6) |",
          f"| Automatizados (Vitest) | {n_auto}: {nr} de reglas de seguridad y {nu} unitarios |",
          f"| De punta a punta (web, Playwright) | {n_e2e} |",
          f"| Manuales (APK Android) | {n_man} |", "",
@@ -177,7 +177,7 @@ def main():
         o.append(f"| {suite} | `{path}` | {len(xs)} | {p} | {len(xs) - p} | {b('passed' if p == len(xs) else 'failed')} |")
     o.append(f"| Punta a punta web | `pruebas/e2e-web.cjs` | {n_e2e} | {ok_e2e} | {n_e2e - ok_e2e} | {b('Pasó' if ok_e2e == n_e2e else 'Falló')} |")
     o.append(f"| Manuales APK | — | {n_man} | {ok_man} | {n_man - ok_man} | {b('Pasó' if ok_man == n_man else 'Falló')} |")
-    o += ["", f"Vitest: {vt['numPassedTests']} de {vt['numTotalTests']} casos y {vt['numPassedTestSuites']} de {vt['numTotalTestSuites']} grupos aprobados. Punta a punta: corrida limpia del 01/12/2026 a las 19:39 (UTC−3), con la base vaciada y sembrada antes de empezar.", "",
+    o += ["", f"Vitest: {vt['numPassedTests']} de {vt['numTotalTests']} casos y {vt['numPassedTestSuites']} de {vt['numTotalTestSuites']} grupos aprobados. Punta a punta: corrida limpia del 01/12/2026 a las 20:38 (UTC−3), después de corregir los defectos, con la base vaciada y sembrada antes de empezar.", "",
           "Fuente: pruebas/vitest.json · pruebas/e2e.json", "",
           "## 5. Catálogo de casos de prueba", "",
           "### 5.1 Pruebas de punta a punta de la web", "",
@@ -205,10 +205,11 @@ def main():
         if a[0].startswith("CP-U"):
             o.append(f"| {a[0]} | `{a[2]}` | {a[3].translate(ESC)} | {b(a[4])} |")
     o += ["", "## 6. Defectos encontrados", "",
-          "| ID | Caso | Severidad | Descripción | Causa en el código | Corrección sugerida |", "|---|---|---|---|---|---|",
-          "| DEF-01 | E2E-01 | Media | Al registrarse con un código de edificio inexistente no se muestra el mensaje de error: la cuenta se crea, se inicia sesión y el usuario ve «Tu usuario todavía no está asignado a un edificio.» sin saber por qué. | `RegisterPage.tsx`: `createUserWithEmailAndPassword` inicia sesión y el `<Navigate to=\"/\">` (línea 74) se ejecuta antes de que se muestre el error o la pantalla «Cuenta creada». | Validar el código antes de redirigir, o no redirigir mientras `submitting` sea `true`. |",
-          "| DEF-02 | CP-A-14 | Baja | En Inicio de la APK, «Expensas del mes» muestra siempre $ 0,00. | `DashboardFragment.kt`, línea 81: `currencyFormat.format(0)`. | Mostrar `rentAmount + expensesAmount` del usuario. |",
-          "| DEF-03 | Revisión de código | Baja | El margen de 24 horas para cancelar una reserva sólo lo controla la app Android; la web y las reglas permiten cancelar en cualquier momento. | `ReservasActivity.canModify` sin equivalente en `ReservasPage.tsx` ni en `firestore.rules`. | Llevar la condición a la regla de `reservations`. |", "",
+          "Las pruebas de la primera corrida (01/12/2026, 19:39) encontraron dos defectos reales; se corrigieron el mismo día y todos los casos se volvieron a ejecutar con resultado aprobado. El tercero surgió de la revisión del código y sigue abierto.", "",
+          "| ID | Caso | Severidad | Descripción | Causa | Corrección | Estado |", "|---|---|---|---|---|---|---|",
+          "| DEF-01 | E2E-01 | Media | Al registrarse con un código de edificio inexistente no se mostraba ningún aviso: la cuenta se creaba, se iniciaba sesión y el usuario veía «Tu usuario todavía no está asignado a un edificio.» sin saber por qué. | `RegisterPage.tsx`: `createUserWithEmailAndPassword` inicia sesión y el `<Navigate to=\"/\">` redirigía antes de mostrar el error o «Cuenta creada». | La redirección se suspende mientras dura el alta (`registering`); con código inválido se muestra «Cuenta creada, sin edificio» y el botón «Entrar». | <span class=\"b ok\">CORREGIDO</span> |",
+          "| DEF-02 | CP-A-14 | Baja | En Inicio de la APK, «Expensas del mes» mostraba siempre $ 0,00. | `DashboardFragment.kt`: `currencyFormat.format(0)`. | Se muestra `data.user.expensesAmount`; el inquilino del flavor mock tiene $ 50.000 cargados. | <span class=\"b ok\">CORREGIDO</span> |",
+          "| DEF-03 | Revisión de código | Baja | El margen de 24 horas para cancelar una reserva sólo lo controla la app Android; la web y las reglas permiten cancelar en cualquier momento. | `ReservasActivity.canModify` sin equivalente en `ReservasPage.tsx` ni en `firestore.rules`. | Llevar la condición a la regla de `reservations`. | <span class=\"b no\">ABIERTO</span> |", "",
           "## 7. Limitaciones", "",
           "1. **Cloud Functions y Mercado Pago**: no se probaron en ejecución porque requieren el plan Blaze y credenciales reales; se verificaron por lectura de código y con `node --check`. Sin credenciales, el emulador devuelve `unavailable` al pedir una preferencia.",
           "2. **Notificaciones push**: no se puede verificar la llegada real sin el proyecto de Firebase de producción; en el flavor `mock` el repositorio de notificaciones no hace nada.",
