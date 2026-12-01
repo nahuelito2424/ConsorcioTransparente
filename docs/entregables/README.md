@@ -1,6 +1,6 @@
 # Entregables de la tesis — Consorcio Transparente
 
-Doce documentos en PDF, generados a partir del código del commit `3491656` (rama `develop`).
+Dieciséis documentos en PDF, generados a partir del código del commit `3491656` (rama `develop`).
 
 | # | Documento | Archivo |
 |---|---|---|
@@ -16,6 +16,10 @@ Doce documentos en PDF, generados a partir del código del commit `3491656` (ram
 | 10 | Diagrama de Gantt | `10-Gantt.pdf` |
 | 11 | Análisis FODA | `11-FODA.pdf` |
 | 12 | Mapa de empatía | `12-Mapa-de-empatia.pdf` |
+| 13 | Propuesta de Proyecto (formato PL04) | `13-Propuesta-de-Proyecto.pdf` |
+| 14 | Benchmarking y competencia | `14-Benchmarking.pdf` |
+| 15 | SCAMPER y exploración de ideas | `15-SCAMPER.pdf` |
+| 16 | Análisis de viabilidad | `16-Analisis-de-viabilidad.pdf` |
 
 ## Fuentes
 

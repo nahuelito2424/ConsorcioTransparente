@@ -120,3 +120,6 @@ figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 1.5mm; font-styl
 .landscape { page: wide; page-break-before: always; }
 .landscape .diagram svg { max-height: 138mm; }
 .landscape h2 { margin-bottom: 2mm; }
+
+blockquote { margin: 2mm 0 4mm; padding: 2mm 3mm; background: var(--yellow-bg); border-left: 4px solid var(--yellow-fg); border-radius: 4px; }
+blockquote p { margin: 0; }
