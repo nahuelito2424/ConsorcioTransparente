@@ -24,6 +24,14 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  // Desde que arranca el alta hasta que se muestra el resultado, la pantalla no tiene
+  // que redirigir: createUserWithEmailAndPassword ya deja la sesión iniciada, y el
+  // <Navigate> de abajo se comía el error del código de edificio y la pantalla
+  // "Cuenta creada" (defecto DEF-01 de los casos de prueba).
+  const [registering, setRegistering] = useState(false);
+  // La cuenta se creó pero el código no corresponde a ningún edificio: no es un error
+  // del formulario (reintentar con el mismo correo fallaría, la cuenta ya existe).
+  const [noBuilding, setNoBuilding] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -35,10 +43,13 @@ export function RegisterPage() {
     }
 
     setSubmitting(true);
+    setRegistering(true);
+    let accountCreated = false;
     try {
       const code = buildingCode.trim();
       const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
       const uid = result.user.uid;
+      accountCreated = true;
 
       const profile: UserProfile = {
         uid,
@@ -59,20 +70,54 @@ export function RegisterPage() {
         const buildingSnap = await getDoc(doc(db, "buildings", code));
         if (!buildingSnap.exists()) {
           await updateDoc(doc(db, "users", uid), { buildingId: "" });
-          throw new Error("No encontramos un edificio con ese código. Verificalo con tu Administrador.");
+          setNoBuilding(true);
+          return;
         }
       }
 
       setDone(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo crear la cuenta.");
+      // Si falló antes de crear la cuenta (por ejemplo, correo ya registrado), el
+      // formulario vuelve a su comportamiento normal.
+      if (!accountCreated) setRegistering(false);
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (!authLoading && user) {
+  if (!authLoading && user && !registering) {
     return <Navigate to="/" replace />;
+  }
+
+  // Normalmente la sesión ya quedó iniciada al crear la cuenta; si no (useAuth la
+  // cierra cuando lee el perfil antes de que exista), se manda a iniciar sesión.
+  const continueButton = user ? (
+    <Link to="/">
+      <Button className="w-full">Entrar</Button>
+    </Link>
+  ) : (
+    <Link to="/login">
+      <Button className="w-full">Ir a iniciar sesión</Button>
+    </Link>
+  );
+
+  if (noBuilding) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background px-4">
+        <div className="w-full max-w-sm bg-white border border-border rounded-2xl shadow-bento p-8 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-tag-yellow-bg text-tag-yellow-fg flex items-center justify-center mx-auto mb-4 font-bold text-xl">
+            !
+          </div>
+          <h1 className="font-serif text-xl font-bold text-text-primary mb-2">Cuenta creada, sin edificio</h1>
+          <p className="text-sm text-text-secondary mb-6">
+            Tu cuenta se creó, pero no encontramos un edificio con ese código. Pedile el código
+            correcto a tu Administrador para que te asigne.
+          </p>
+          {continueButton}
+        </div>
+      </div>
+    );
   }
 
   if (done) {
@@ -84,12 +129,10 @@ export function RegisterPage() {
           </div>
           <h1 className="font-serif text-xl font-bold text-text-primary mb-2">Cuenta creada</h1>
           <p className="text-sm text-text-secondary mb-6">
-            Ya podés ingresar con tu correo y contraseña. Si tu edificio todavía no te asignó una
-            unidad, vas a ver un aviso hasta que lo haga el Administrador.
+            Ya podés usar la app. Si tu edificio todavía no te asignó una unidad, vas a ver un
+            aviso hasta que lo haga el Administrador.
           </p>
-          <Link to="/login">
-            <Button className="w-full">Ir a iniciar sesión</Button>
-          </Link>
+          {continueButton}
         </div>
       </div>
     );

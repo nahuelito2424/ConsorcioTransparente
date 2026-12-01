@@ -78,7 +78,9 @@ class DashboardFragment : Fragment() {
         }
 
         val currencyFormat = NumberFormat.getCurrencyInstance(Locale.Builder().setLanguage("es").setRegion("AR").build())
-        binding.metricExpensesValue.text = currencyFormat.format(0)
+        // Expensas que le corresponden al usuario este mes (las asigna o calcula el
+        // Administrador en users/{uid}.expensesAmount); antes estaba fijo en 0 (DEF-02).
+        binding.metricExpensesValue.text = currencyFormat.format(data.user?.expensesAmount ?: 0.0)
         binding.metricDueDate.text = building?.expensesDueDay?.toString()?.plus("") ?: "-"
         binding.metricVotes.text = data.summary.activeVotesCount.toString()
         binding.metricExpensesAudited.text = data.summary.verifiedExpensesCount.toString()

@@ -49,7 +49,9 @@ object MockDataStore {
         email = "inquilino@mock.com",
         role = Role.INQUILINO.name,
         buildingId = BUILDING_ID,
-        unitId = "4B"
+        unitId = "4B",
+        // Con monto cargado para que Inicio y Pagar muestren un valor real en el flavor mock.
+        expensesAmount = 50000.0
     )
 
     val users = mutableListOf(adminUser, inquilinoUser)
