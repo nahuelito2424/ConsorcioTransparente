@@ -1,0 +1,103 @@
+{
+  "fecha": "2026-12-01T22:39:19.514Z",
+  "results": [
+    {
+      "id": "E2E-01",
+      "name": "Registro con código de edificio inexistente",
+      "status": "Falló",
+      "detail": "No se muestra «No encontramos un edificio con ese código»: la cuenta se crea, se inicia sesión y se redirige a / con «Tu usuario todavía no está asignado a un edificio.»",
+      "ms": 4013
+    },
+    {
+      "id": "E2E-02",
+      "name": "Registro con contraseña de menos de 6 caracteres",
+      "status": "Pasó",
+      "detail": "El navegador bloquea el envío (minLength=6): «Please lengthen this text to 6 characters or more (you are currently using 3 characters).».",
+      "ms": 1907
+    },
+    {
+      "id": "E2E-03",
+      "name": "Registro válido con código de edificio",
+      "status": "Pasó",
+      "detail": "Cuenta creada con rol Inquilino; inicia sesión y entra a /facturas del edificio (la pantalla «Cuenta creada» no llega a verse).",
+      "ms": 3927
+    },
+    {
+      "id": "E2E-04",
+      "name": "Ingreso con contraseña incorrecta",
+      "status": "Pasó",
+      "detail": "Permanece en /login con mensaje de error.",
+      "ms": 2910
+    },
+    {
+      "id": "E2E-05",
+      "name": "Inquilino no accede a una ruta del Administrador",
+      "status": "Pasó",
+      "detail": "Redirigido a /facturas.",
+      "ms": 5490
+    },
+    {
+      "id": "E2E-06",
+      "name": "Administrador carga un gasto sin comprobante: queda Bloqueado",
+      "status": "Pasó",
+      "detail": "Fila nueva con estado BLOQUEADO.",
+      "ms": 8224
+    },
+    {
+      "id": "E2E-07",
+      "name": "Inquilino publica un aviso: queda pendiente y no se ve en el muro",
+      "status": "Pasó",
+      "detail": "Aviso enviado a moderación.",
+      "ms": 7725
+    },
+    {
+      "id": "E2E-08",
+      "name": "Administrador aprueba el aviso y el Inquilino lo ve en el muro",
+      "status": "Pasó",
+      "detail": "Aprobado por el Administrador y visible para otro vecino.",
+      "ms": 13047
+    },
+    {
+      "id": "E2E-09",
+      "name": "Administrador intenta crear una votación sin tema",
+      "status": "Pasó",
+      "detail": "El campo «Tema a tratar» es obligatorio: el navegador bloquea el envío («Please fill out this field.»).",
+      "ms": 6286
+    },
+    {
+      "id": "E2E-10",
+      "name": "Inquilino vota y no puede volver a votar",
+      "status": "Pasó",
+      "detail": "Tras votar se muestran los resultados y desaparece el botón «Votar».",
+      "ms": 10706
+    },
+    {
+      "id": "E2E-11",
+      "name": "Inquilino reserva una franja y otro vecino la ve ocupada",
+      "status": "Pasó",
+      "detail": "Franja 13:00-17:00 del 2026-12-10 figura ocupada para el segundo vecino.",
+      "ms": 16817
+    },
+    {
+      "id": "E2E-12",
+      "name": "Reclamo derivado a proveedor sin elegir proveedor",
+      "status": "Pasó",
+      "detail": "Validación de derivación mostrada.",
+      "ms": 5541
+    },
+    {
+      "id": "E2E-13",
+      "name": "Administrador da de alta un proveedor sin teléfono",
+      "status": "Pasó",
+      "detail": "«Teléfono» es obligatorio: el navegador bloquea el envío («Please fill out this field.»); no se crea el proveedor.",
+      "ms": 6668
+    },
+    {
+      "id": "E2E-14",
+      "name": "Rendición de cuentas excluye gastos sin comprobante",
+      "status": "Pasó",
+      "detail": "Aviso de gastos pendientes de comprobante, fuera del total.",
+      "ms": 5826
+    }
+  ]
+}

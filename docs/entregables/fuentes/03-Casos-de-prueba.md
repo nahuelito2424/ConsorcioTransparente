@@ -1,0 +1,336 @@
+---
+titulo: Casos de prueba
+subtitulo: Estrategia de pruebas, entorno, resultados de las corridas y catálogo de casos de Consorcio Transparente: pruebas automatizadas, pruebas de punta a punta de la web y pruebas manuales de la APK.
+---
+
+## 1. Introducción y alcance
+
+Este documento describe cómo se prueba Consorcio Transparente y presenta los casos de prueba tal como existen y se ejecutaron sobre el commit `3491656` (rama `develop`). No contiene casos inventados para el documento: los casos automatizados se toman de los tests del repositorio, los de punta a punta de un script de Playwright que se corrió contra la web real con el emulador de Firebase, y los manuales de un recorrido de la APK en un emulador Android. Todos los resultados provienen de corridas del **01/12/2026**.
+
+| Dato | Valor |
+|---|---|
+| Casos de prueba ejecutados | 93 |
+| Pasaron | 91 (97 %) |
+| Fallaron | 2 (defectos reales, sección 6) |
+| Automatizados (Vitest) | 65: 37 de reglas de seguridad y 28 unitarios |
+| De punta a punta (web, Playwright) | 14 |
+| Manuales (APK Android) | 14 |
+
+Fuente: web/tests/firestore-rules.test.ts · web/src/**/*.test.ts · docs/entregables/fuentes/pruebas/*
+
+## 2. Estrategia de pruebas
+
+La arquitectura del sistema define dónde tiene que estar cada prueba: como no hay backend propio, **la seguridad vive en las reglas de Firestore** y se prueba contra el emulador real; los **cálculos de negocio** son funciones puras en `web/src/lib/` y se prueban aislados; y el **comportamiento visible** se prueba recorriendo la interfaz.
+
+| Nivel | Qué prueba | Herramienta | Dependencias | Casos |
+|---|---|---|---|---|
+| Reglas de seguridad | Que cada rol pueda y no pueda leer o escribir lo que corresponde (moderación, un voto, montos, coeficiente, proveedores, perfiles). | Vitest 5 + `@firebase/rules-unit-testing` 6 | Emulador de Firestore (puerto 8080) | 37 |
+| Unitarias | Cálculo de expensas por coeficiente, rendición por categoría, períodos, filtros de pago, cumpleaños. | Vitest 5 | Ninguna | 28 |
+| Punta a punta (web) | Flujos completos en el navegador: registro, ingreso, permisos por ruta, gastos, muro, votación, reservas, reclamos, proveedores, rendición. | Playwright 1.64 (Chromium) | Emulador (Auth, Firestore, Storage) + Vite | 14 |
+| Manuales (Android) | Pantallas y flujos de la APK con los dos roles. | Emulador Android + adb | APK `mockDebug` | 14 |
+
+### Convenciones
+
+- Cada prueba arma sus propios datos: los tests de reglas crean usuarios y edificios en cada caso; las de punta a punta parten de una semilla limpia (`pruebas/semilla-demo.cjs`).
+- Los tests de reglas usan un proyecto `demo-*` del emulador y **borran sus datos** al terminar; por eso la semilla de punta a punta se carga después.
+- Los nombres de los casos están en español y describen la regla que fijan.
+- La app Android no tiene tests automatizados (carpetas `test`/`androidTest` vacías); se cubre con pruebas manuales.
+
+## 3. Entorno y comandos
+
+| Elemento | Valor |
+|---|---|
+| Sistema operativo | Windows 11 Pro |
+| Node.js | 20+ (el del sistema) |
+| Vitest | 5.0 |
+| Playwright | 1.64 con Chromium incluido |
+| Firebase CLI / Emulator Suite | Auth 9099, Firestore 8080, Storage 9199; proyecto `demo-consorcio-transparente`; Java del JBR de Android Studio |
+| Android | Emulador «Medium Phone» API 36, `app-mock-debug.apk` |
+| Base del código | commit `3491656`, rama `develop` |
+
+| Objetivo | Comando |
+|---|---|
+| Levantar el emulador | `firebase emulators:start --only auth,firestore,storage --project demo-consorcio-transparente` |
+| Tests unitarios y de reglas | `cd web && npx vitest run` |
+| Reporte JSON | `npx vitest run --reporter=json --outputFile=vitest.json` |
+| Sembrar datos de demostración | `node docs/entregables/fuentes/pruebas/semilla-demo.cjs` |
+| Web contra el emulador | `VITE_USE_EMULATOR=true VITE_FIREBASE_PROJECT_ID=demo-consorcio-transparente npx vite` |
+| Pruebas de punta a punta | `node docs/entregables/fuentes/pruebas/e2e-web.cjs <carpeta-salida>` |
+| APK de prueba | `./gradlew assembleMockDebug` |
+
+## 4. Resultados de las corridas
+
+<div class="kpis"><div class="kpi"><b>93</b><span>casos ejecutados</span></div><div class="kpi"><b>91</b><span>pasaron</span></div><div class="kpi"><b>2</b><span>fallaron</span></div><div class="kpi"><b>3.6 s</b><span>duración de Vitest</span></div></div>
+
+| Suite | Archivo | Casos | Pasaron | Fallaron | Estado |
+|---|---|---|---|---|---|
+| Reglas de seguridad | `web/tests/firestore-rules.test.ts` | 37 | 37 | 0 | <span class="b ok">PASÓ</span> |
+| Navegación de períodos | `web/src/components/PeriodPicker.test.ts` | 4 | 4 | 0 | <span class="b ok">PASÓ</span> |
+| Cumpleaños | `web/src/lib/birthdays.test.ts` | 7 | 7 | 0 | <span class="b ok">PASÓ</span> |
+| Cálculo de expensas | `web/src/lib/expensasLiquidacion.test.ts` | 5 | 5 | 0 | <span class="b ok">PASÓ</span> |
+| Filtro de pagos | `web/src/lib/paymentFilter.test.ts` | 4 | 4 | 0 | <span class="b ok">PASÓ</span> |
+| Períodos AAAA-MM | `web/src/lib/period.test.ts` | 2 | 2 | 0 | <span class="b ok">PASÓ</span> |
+| Rendición de cuentas | `web/src/lib/rendicion.test.ts` | 6 | 6 | 0 | <span class="b ok">PASÓ</span> |
+| Punta a punta web | `pruebas/e2e-web.cjs` | 14 | 13 | 1 | <span class="b no">FALLÓ</span> |
+| Manuales APK | — | 14 | 13 | 1 | <span class="b no">FALLÓ</span> |
+
+Vitest: 65 de 65 casos y 24 de 24 grupos aprobados. Punta a punta: corrida limpia del 01/12/2026 a las 19:39 (UTC−3), con la base vaciada y sembrada antes de empezar.
+
+Fuente: pruebas/vitest.json · pruebas/e2e.json
+
+## 5. Catálogo de casos de prueba
+
+### 5.1 Pruebas de punta a punta de la web
+
+Cada ficha indica el requisito que verifica (documento «Requisitos funcionales — Web»), los pasos, el resultado esperado, el obtenido y la captura tomada al final del caso.
+
+<div class="ficha"><div class="fh"><span>E2E-01 · Registro con código de edificio inexistente</span><span class="b no">FALLÓ</span></div><table><tr><td>Módulo</td><td>Registro</td></tr><tr><td>Requisito</td><td>RFW-03</td></tr><tr><td>Precondición</td><td>Edificio <code>building-demo</code> existente.</td></tr><tr><td>Pasos</td><td><ol><li>Ir a /registro.</li><li>Completar nombre, correo nuevo y contraseña válida.</li><li>Código de edificio «no-existe-123».</li><li>«Crear cuenta».</li></ol></td></tr><tr><td>Resultado esperado</td><td>Mensaje «No encontramos un edificio con ese código. Verificalo con tu Administrador.» y el usuario queda sin edificio.</td></tr><tr><td>Resultado obtenido</td><td>No se muestra «No encontramos un edificio con ese código»: la cuenta se crea, se inicia sesión y se redirige a / con «Tu usuario todavía no está asignado a un edificio.»</td></tr><tr><td>Duración</td><td>4.0 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-01.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-02 · Registro con contraseña de menos de 6 caracteres</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Registro</td></tr><tr><td>Requisito</td><td>RFW-02</td></tr><tr><td>Precondición</td><td>—</td></tr><tr><td>Pasos</td><td><ol><li>Ir a /registro.</li><li>Contraseña «123».</li><li>«Crear cuenta».</li></ol></td></tr><tr><td>Resultado esperado</td><td>No se crea la cuenta; se indica que la contraseña necesita al menos 6 caracteres.</td></tr><tr><td>Resultado obtenido</td><td>El navegador bloquea el envío (minLength=6): «Please lengthen this text to 6 characters or more (you are currently using 3 characters).».</td></tr><tr><td>Duración</td><td>1.9 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-02.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-03 · Registro válido con código de edificio</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Registro</td></tr><tr><td>Requisito</td><td>RFW-02</td></tr><tr><td>Precondición</td><td>Edificio <code>building-demo</code> existente.</td></tr><tr><td>Pasos</td><td><ol><li>Ir a /registro.</li><li>Datos válidos y código «building-demo».</li><li>«Crear cuenta».</li></ol></td></tr><tr><td>Resultado esperado</td><td>La cuenta se crea con rol Inquilino y asignada al edificio.</td></tr><tr><td>Resultado obtenido</td><td>Cuenta creada con rol Inquilino; inicia sesión y entra a /facturas del edificio (la pantalla «Cuenta creada» no llega a verse).</td></tr><tr><td>Duración</td><td>3.9 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-03.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-04 · Ingreso con contraseña incorrecta</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Ingreso</td></tr><tr><td>Requisito</td><td>RFW-05</td></tr><tr><td>Precondición</td><td>Usuario inquilino1 existente.</td></tr><tr><td>Pasos</td><td><ol><li>Ir a /login.</li><li>Contraseña incorrecta.</li><li>«Ingresar».</li></ol></td></tr><tr><td>Resultado esperado</td><td>No se ingresa; se muestra un error.</td></tr><tr><td>Resultado obtenido</td><td>Permanece en /login con mensaje de error.</td></tr><tr><td>Duración</td><td>2.9 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-04.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-05 · Inquilino no accede a una ruta del Administrador</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Seguridad por rol</td></tr><tr><td>Requisito</td><td>RFW-06</td></tr><tr><td>Precondición</td><td>Sesión de Inquilino.</td></tr><tr><td>Pasos</td><td><ol><li>Navegar a /unidades.</li></ol></td></tr><tr><td>Resultado esperado</td><td>El Inquilino no ve Unidades; se lo redirige.</td></tr><tr><td>Resultado obtenido</td><td>Redirigido a /facturas.</td></tr><tr><td>Duración</td><td>5.5 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-05.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-06 · Administrador carga un gasto sin comprobante: queda Bloqueado</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Gastos (HU-01)</td></tr><tr><td>Requisito</td><td>RFW-21</td></tr><tr><td>Precondición</td><td>Sesión de Administrador.</td></tr><tr><td>Pasos</td><td><ol><li>Ir a /gastos.</li><li>«+ Agregar gasto».</li><li>Descripción y monto 38000, sin comprobante.</li><li>Guardar.</li></ol></td></tr><tr><td>Resultado esperado</td><td>El gasto aparece con estado BLOQUEADO.</td></tr><tr><td>Resultado obtenido</td><td>Fila nueva con estado BLOQUEADO.</td></tr><tr><td>Duración</td><td>8.2 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-06.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-07 · Inquilino publica un aviso: queda pendiente y no se ve en el muro</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Muro (HU-05)</td></tr><tr><td>Requisito</td><td>RFW-41</td></tr><tr><td>Precondición</td><td>Sesión de Inquilino.</td></tr><tr><td>Pasos</td><td><ol><li>Ir a /muro.</li><li>«Publicar un aviso».</li><li>Título y mensaje.</li><li>«Enviar a moderación».</li></ol></td></tr><tr><td>Resultado esperado</td><td>Aviso «Tu publicación se va a ver en el muro apenas se apruebe.»</td></tr><tr><td>Resultado obtenido</td><td>Aviso enviado a moderación.</td></tr><tr><td>Duración</td><td>7.7 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-07.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-08 · Administrador aprueba el aviso y el Inquilino lo ve en el muro</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Muro (HU-05)</td></tr><tr><td>Requisito</td><td>RFW-44</td></tr><tr><td>Precondición</td><td>Publicación de E2E-07 pendiente.</td></tr><tr><td>Pasos</td><td><ol><li>Como Administrador, «Aprobar».</li><li>Como otro Inquilino, abrir /muro.</li></ol></td></tr><tr><td>Resultado esperado</td><td>El aviso aprobado es visible para el resto de los vecinos.</td></tr><tr><td>Resultado obtenido</td><td>Aprobado por el Administrador y visible para otro vecino.</td></tr><tr><td>Duración</td><td>13.0 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-08.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-09 · Administrador intenta crear una votación sin tema</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Votaciones (HU-02)</td></tr><tr><td>Requisito</td><td>RFW-34</td></tr><tr><td>Precondición</td><td>Sesión de Administrador.</td></tr><tr><td>Pasos</td><td><ol><li>Ir a /votaciones.</li><li>«+ Nueva votación».</li><li>Enviar sin tema.</li></ol></td></tr><tr><td>Resultado esperado</td><td>No se crea la votación; se exige el tema.</td></tr><tr><td>Resultado obtenido</td><td>El campo «Tema a tratar» es obligatorio: el navegador bloquea el envío («Please fill out this field.»).</td></tr><tr><td>Duración</td><td>6.3 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-09.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-10 · Inquilino vota y no puede volver a votar</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Votaciones (HU-02)</td></tr><tr><td>Requisito</td><td>RFW-37</td></tr><tr><td>Precondición</td><td>Votación «Pintura del hall de entrada» abierta.</td></tr><tr><td>Pasos</td><td><ol><li>Como inquilino1, elegir «Blanco roto».</li><li>«Votar».</li><li>Recargar la página.</li></ol></td></tr><tr><td>Resultado esperado</td><td>Se ven los resultados y no vuelve a aparecer el botón «Votar».</td></tr><tr><td>Resultado obtenido</td><td>Tras votar se muestran los resultados y desaparece el botón «Votar».</td></tr><tr><td>Duración</td><td>10.7 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-10.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-11 · Inquilino reserva una franja y otro vecino la ve ocupada</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Reservas (HU-06)</td></tr><tr><td>Requisito</td><td>RFW-54</td></tr><tr><td>Precondición</td><td>Franja libre dentro de 9 días.</td></tr><tr><td>Pasos</td><td><ol><li>Como inquilino4, reservar 13:00-17:00.</li><li>Como inquilino5, abrir la misma fecha.</li></ol></td></tr><tr><td>Resultado esperado</td><td>La franja figura ocupada para el segundo vecino.</td></tr><tr><td>Resultado obtenido</td><td>Franja 13:00-17:00 del 2026-12-10 figura ocupada para el segundo vecino.</td></tr><tr><td>Duración</td><td>16.8 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-11.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-12 · Reclamo derivado a proveedor sin elegir proveedor</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Reclamos (HU-10)</td></tr><tr><td>Requisito</td><td>RFW-48</td></tr><tr><td>Precondición</td><td>Proveedor de Plomería en el directorio.</td></tr><tr><td>Pasos</td><td><ol><li>Ir a /tickets → «Reportar un problema».</li><li>Categoría Plomería, «Un proveedor de Plomería ya registrado» sin elegir proveedor.</li><li>«Reportar».</li></ol></td></tr><tr><td>Resultado esperado</td><td>Mensaje «Elegí un proveedor de la lista, o dejalo para Administración.»</td></tr><tr><td>Resultado obtenido</td><td>Validación de derivación mostrada.</td></tr><tr><td>Duración</td><td>5.5 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-12.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-13 · Administrador da de alta un proveedor sin teléfono</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Proveedores (HU-08)</td></tr><tr><td>Requisito</td><td>RFW-58</td></tr><tr><td>Precondición</td><td>Sesión de Administrador.</td></tr><tr><td>Pasos</td><td><ol><li>Ir a /proveedores.</li><li>«+ Agregar proveedor».</li><li>Sólo el nombre.</li><li>Guardar.</li></ol></td></tr><tr><td>Resultado esperado</td><td>No se crea el proveedor; se exige el teléfono.</td></tr><tr><td>Resultado obtenido</td><td>«Teléfono» es obligatorio: el navegador bloquea el envío («Please fill out this field.»); no se crea el proveedor.</td></tr><tr><td>Duración</td><td>6.7 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-13.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>E2E-14 · Rendición de cuentas excluye gastos sin comprobante</span><span class="b ok">PASÓ</span></div><table><tr><td>Módulo</td><td>Rendición de cuentas</td></tr><tr><td>Requisito</td><td>RFW-60</td></tr><tr><td>Precondición</td><td>Hay un gasto BLOQUEADO en el período.</td></tr><tr><td>Pasos</td><td><ol><li>Ir a /rendicion.</li></ol></td></tr><tr><td>Resultado esperado</td><td>Los gastos sin comprobante quedan fuera del total con un aviso «pendiente(s) de comprobante».</td></tr><tr><td>Resultado obtenido</td><td>Aviso de gastos pendientes de comprobante, fuera del total.</td></tr><tr><td>Duración</td><td>5.8 s</td></tr><tr><td>Evidencia</td><td><img src="capturas/e2e_E2E-14.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+### 5.2 Pruebas manuales de la APK
+
+Ejecutadas el 01/12/2026 con `app-mock-debug.apk` en el emulador, con los usuarios de prueba `inquilino@mock.com` y `admin@mock.com`.
+
+<div class="ficha"><div class="fh"><span>CP-A-01 · Ingreso del Inquilino</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Inquilino</td></tr><tr><td>Precondiciones</td><td>APK mock instalada.<br>Pantalla de ingreso.</td></tr><tr><td>Pasos</td><td><ol><li>Ingresar «inquilino@mock.com» y cualquier contraseña.</li><li>Tocar «Ingresar».</li></ol></td></tr><tr><td>Resultado esperado</td><td>Se abre Inicio con «Hola, Inés», el edificio y la unidad, y el menú inferior.</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_inq_inicio.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-02 · Ingreso con campos vacíos</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Visitante</td></tr><tr><td>Precondiciones</td><td>Pantalla de ingreso.</td></tr><tr><td>Pasos</td><td><ol><li>Tocar «Ingresar» sin completar los campos.</li></ol></td></tr><tr><td>Resultado esperado</td><td>Se muestra «Completá tu correo y contraseña» y no se ingresa.</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_login_vacio.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-03 · Menú «Más» según el rol</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Inquilino y Administrador</td></tr><tr><td>Precondiciones</td><td>Sesión iniciada.</td></tr><tr><td>Pasos</td><td><ol><li>Abrir «Más» como Inquilino.</li><li>Cerrar sesión e ingresar como Administrador.</li><li>Abrir «Más».</li></ol></td></tr><tr><td>Resultado esperado</td><td>El Inquilino no ve «Configuración del edificio», «Vecinos» ni «Panel de cobros»; el Administrador sí.</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_adm_mas.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-04 · Emitir un voto</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Inquilino</td></tr><tr><td>Precondiciones</td><td>Votación «Pintura de fachada» activa, sin voto del usuario.</td></tr><tr><td>Pasos</td><td><ol><li>Votar → abrir la votación.</li><li>Elegir la primera opción.</li><li>Tocar «Emitir voto».</li></ol></td></tr><tr><td>Resultado esperado</td><td>Se muestran los resultados con barras y porcentaje; ya no se puede volver a votar.</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_inq_voto_resultado.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-05 · Proponer una publicación</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Inquilino</td></tr><tr><td>Precondiciones</td><td>Muro abierto.</td></tr><tr><td>Pasos</td><td><ol><li>Tocar «Publicar».</li><li>Ver el formulario.</li></ol></td></tr><tr><td>Resultado esperado</td><td>Formulario con «Título», «Texto de la publicación», «Adjuntar imagen (opcional)» y «Enviar a moderación», con el aviso de moderación previa.</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_inq_muro_publicar.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-06 · Cola de moderación</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Administrador</td></tr><tr><td>Precondiciones</td><td>Hay una publicación pendiente.</td></tr><tr><td>Pasos</td><td><ol><li>Abrir Muro.</li><li>Tocar «1 publicación(es) esperando tu aprobación».</li></ol></td></tr><tr><td>Resultado esperado</td><td>Se abre «Moderación del muro» con «Aprobar» y «Rechazar».</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_adm_moderacion.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-07 · Formulario de gasto con comprobante obligatorio</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Administrador</td></tr><tr><td>Precondiciones</td><td>Facturas abierta.</td></tr><tr><td>Pasos</td><td><ol><li>Tocar «Cargar gasto».</li></ol></td></tr><tr><td>Resultado esperado</td><td>Se abre «Nuevo gasto» con las 8 categorías y el aviso «El comprobante es obligatorio…».</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_adm_gasto_nuevo.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-08 · Modo simple</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Inquilino</td></tr><tr><td>Precondiciones</td><td>Sesión iniciada.</td></tr><tr><td>Pasos</td><td><ol><li>Más → activar «Modo simple (letra más grande)».</li><li>Ir a Inicio.</li></ol></td></tr><tr><td>Resultado esperado</td><td>Inicio muestra los botones «Ver mis facturas», «Reclamar un problema» y «Ver avisos» con letra grande.</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_inq_modo_simple.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-09 · Historial de pagos de 12 meses</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Inquilino</td></tr><tr><td>Precondiciones</td><td>Pagos sembrados en meses anteriores.</td></tr><tr><td>Pasos</td><td><ol><li>Más → «Pagar alquiler/expensas».</li><li>Tocar «Ver historial de meses anteriores».</li></ol></td></tr><tr><td>Resultado esperado</td><td>Lista de meses con «Pagado», «Rechazado» (con motivo) y «Sin pago registrado».</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_inq_historial_pagos.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-10 · Configuración del edificio</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Administrador</td></tr><tr><td>Precondiciones</td><td>Sesión de Administrador.</td></tr><tr><td>Pasos</td><td><ol><li>Más → «Configuración del edificio».</li></ol></td></tr><tr><td>Resultado esperado</td><td>Muestra el código para invitar vecinos con «Copiar código», los datos del edificio, CBU/alias y los vencimientos.</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_adm_config_edificio.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-11 · Panel de cobros</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Administrador</td></tr><tr><td>Precondiciones</td><td>Sesión de Administrador.</td></tr><tr><td>Pasos</td><td><ol><li>Más → «Panel de cobros».</li></ol></td></tr><tr><td>Resultado esperado</td><td>«Cobros de este mes» con el estado de cada vecino y el acceso a «Ver historial».</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_adm_cobros.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-12 · Detalle de ticket para el Administrador</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Administrador</td></tr><tr><td>Precondiciones</td><td>Ticket «Reportado».</td></tr><tr><td>Pasos</td><td><ol><li>Más → «Tickets de mantenimiento».</li><li>Abrir el ticket.</li></ol></td></tr><tr><td>Resultado esperado</td><td>Se ve el estado «Reportado» y la sección «Monto estimado (dejalo en 0 para "a cotizar")» con «Guardar presupuesto».</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_adm_ticket_detalle.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-13 · Protocolo de emergencia sin conexión</span><span class="b ok">PASÓ</span></div><table><tr><td>Actor</td><td>Inquilino</td></tr><tr><td>Precondiciones</td><td>Sesión iniciada.</td></tr><tr><td>Pasos</td><td><ol><li>Más → «Protocolos de emergencia».</li><li>Abrir «Incendio».</li></ol></td></tr><tr><td>Resultado esperado</td><td>Lista de pasos y teléfonos con «Llamar»; el contenido está dentro de la app.</td></tr><tr><td>Resultado obtenido</td><td>Igual al esperado.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_inq_protocolo_incendio.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+<div class="ficha"><div class="fh"><span>CP-A-14 · Métrica «Expensas del mes» en Inicio</span><span class="b no">FALLÓ</span></div><table><tr><td>Actor</td><td>Inquilino</td></tr><tr><td>Precondiciones</td><td>Inquilino con monto de expensas asignado.</td></tr><tr><td>Pasos</td><td><ol><li>Abrir Inicio.</li></ol></td></tr><tr><td>Resultado esperado</td><td>La tarjeta muestra el monto de expensas del usuario.</td></tr><tr><td>Resultado obtenido</td><td>Muestra «$ 0,00» siempre: <code>DashboardFragment.kt</code> asigna <code>currencyFormat.format(0)</code> en lugar del monto del usuario.</td></tr><tr><td>Evidencia</td><td><img src="capturas/apk_inq_inicio.png" style="max-width:100%;max-height:70mm;border:1px solid #e5e7eb;border-radius:6px"></td></tr></table></div>
+
+### 5.3 Pruebas automatizadas de reglas de seguridad
+
+Cada caso intenta una lectura o escritura con un usuario autenticado concreto contra el emulador y comprueba que la regla la permita o la rechace (`assertSucceeds` / `assertFails`).
+
+| ID | Colección o campo | Caso | Resultado |
+|---|---|---|---|
+| CP-R-01 | users/{uid} — piso/letra (reemplaza a buildings/{id}/units) | el propio Inquilino puede escribir su piso y letra | <span class="b ok">PASÓ</span> |
+| CP-R-02 | users/{uid} — piso/letra (reemplaza a buildings/{id}/units) | el Administrador del edificio puede escribir piso/letra de un inquilino ajeno | <span class="b ok">PASÓ</span> |
+| CP-R-03 | users/{uid} — piso/letra (reemplaza a buildings/{id}/units) | un Administrador de otro edificio no puede escribir piso/letra de un inquilino ajeno | <span class="b ok">PASÓ</span> |
+| CP-R-04 | users/{uid} — lectura de otros perfiles | el Administrador del edificio puede leer el perfil de otro usuario | <span class="b ok">PASÓ</span> |
+| CP-R-05 | users/{uid} — lectura de otros perfiles | un Inquilino no puede leer el perfil de otro usuario | <span class="b ok">PASÓ</span> |
+| CP-R-06 | users/{uid}.expensesAmount — la escritura real que mueve plata | un Administrador de otro edificio no puede actualizar expensesAmount de un inquilino ajeno | <span class="b ok">PASÓ</span> |
+| CP-R-07 | users/{uid}.expensesAmount — la escritura real que mueve plata | el Administrador del edificio sí puede actualizar expensesAmount de su propio inquilino | <span class="b ok">PASÓ</span> |
+| CP-R-08 | users/{uid}.coefficient — coeficiente de copropiedad (Unidades) | el Administrador del edificio puede cargar el coeficiente de su propio inquilino | <span class="b ok">PASÓ</span> |
+| CP-R-09 | users/{uid}.coefficient — coeficiente de copropiedad (Unidades) | un Administrador de otro edificio no puede cargar el coeficiente de un inquilino ajeno | <span class="b ok">PASÓ</span> |
+| CP-R-10 | users/{uid}.coefficient — coeficiente de copropiedad (Unidades) | el propio Inquilino NO puede cambiar su coeficiente | <span class="b ok">PASÓ</span> |
+| CP-R-11 | users/{uid}.coefficient — coeficiente de copropiedad (Unidades) | el propio Inquilino puede seguir editando su piso/letra aunque nunca tuvo un coeficiente cargado | <span class="b ok">PASÓ</span> |
+| CP-R-12 | buildings/{buildingId}/rentAdjustments — el 'de dónde sale el monto' del alquiler | el propio Inquilino puede leer su ajuste de alquiler | <span class="b ok">PASÓ</span> |
+| CP-R-13 | buildings/{buildingId}/rentAdjustments — el 'de dónde sale el monto' del alquiler | otro Inquilino del mismo edificio no puede leer el ajuste de alquiler ajeno | <span class="b ok">PASÓ</span> |
+| CP-R-14 | buildings/{buildingId}/rentAdjustments — el 'de dónde sale el monto' del alquiler | ni el Administrador puede escribir un ajuste de alquiler desde el cliente | <span class="b ok">PASÓ</span> |
+| CP-R-15 | buildings/{buildingId}/votes | el Administrador puede crear una votación con 2+ opciones | <span class="b ok">PASÓ</span> |
+| CP-R-16 | buildings/{buildingId}/votes | una votación con menos de 2 opciones se rechaza | <span class="b ok">PASÓ</span> |
+| CP-R-17 | buildings/{buildingId}/votes | un Inquilino no puede crear una votación | <span class="b ok">PASÓ</span> |
+| CP-R-18 | buildings/{buildingId}/votes | el Administrador puede editar el tema de una votación existente | <span class="b ok">PASÓ</span> |
+| CP-R-19 | buildings/{buildingId}/votes | el Administrador puede borrar una votación | <span class="b ok">PASÓ</span> |
+| CP-R-20 | buildings/{buildingId}/votes | un usuario con rol ENCARGADO (eliminado) no puede crear una votación | <span class="b ok">PASÓ</span> |
+| CP-R-21 | buildings/{buildingId}/posts — moderación y edición del propio autor | el Administrador puede aprobar una publicación pendiente | <span class="b ok">PASÓ</span> |
+| CP-R-22 | buildings/{buildingId}/posts — moderación y edición del propio autor | un Inquilino no puede aprobar una publicación | <span class="b ok">PASÓ</span> |
+| CP-R-23 | buildings/{buildingId}/posts — moderación y edición del propio autor | el autor puede editar su propia publicación mientras sigue PENDIENTE | <span class="b ok">PASÓ</span> |
+| CP-R-24 | buildings/{buildingId}/posts — moderación y edición del propio autor | el autor NO puede editar su publicación una vez aprobada | <span class="b ok">PASÓ</span> |
+| CP-R-25 | buildings/{buildingId}/posts — moderación y edición del propio autor | el autor NO puede auto-aprobarse la publicación al editarla | <span class="b ok">PASÓ</span> |
+| CP-R-26 | buildings/{buildingId}/posts — moderación y edición del propio autor | otro Inquilino no puede editar una publicación que no es suya | <span class="b ok">PASÓ</span> |
+| CP-R-27 | buildings/{buildingId}/posts — moderación y edición del propio autor | el autor puede borrar su propia publicación mientras sigue PENDIENTE | <span class="b ok">PASÓ</span> |
+| CP-R-28 | buildings/{buildingId}/posts — moderación y edición del propio autor | el autor NO puede borrar su publicación una vez aprobada | <span class="b ok">PASÓ</span> |
+| CP-R-29 | buildings/{buildingId}/posts — moderación y edición del propio autor | el Administrador puede borrar una publicación en cualquier estado | <span class="b ok">PASÓ</span> |
+| CP-R-30 | providers/{providerId} | el Administrador puede dar de alta un proveedor | <span class="b ok">PASÓ</span> |
+| CP-R-31 | providers/{providerId} | el Administrador puede editar y borrar un proveedor | <span class="b ok">PASÓ</span> |
+| CP-R-32 | providers/{providerId} | un Inquilino no puede dar de alta un proveedor | <span class="b ok">PASÓ</span> |
+| CP-R-33 | providers/{providerId} | un usuario con rol ENCARGADO (eliminado) no puede dar de alta un proveedor | <span class="b ok">PASÓ</span> |
+| CP-R-34 | buildings/{buildingId}/residentProfiles | un Inquilino puede leer el perfil público de otro vecino del mismo edificio | <span class="b ok">PASÓ</span> |
+| CP-R-35 | buildings/{buildingId}/residentProfiles | un usuario de otro edificio no puede leer residentProfiles de este edificio | <span class="b ok">PASÓ</span> |
+| CP-R-36 | buildings/{buildingId}/residentProfiles | el propio usuario puede escribir su residentProfile | <span class="b ok">PASÓ</span> |
+| CP-R-37 | buildings/{buildingId}/residentProfiles | un Inquilino no puede escribir el residentProfile de otro vecino | <span class="b ok">PASÓ</span> |
+
+### 5.4 Pruebas unitarias
+
+| ID | Función | Caso | Resultado |
+|---|---|---|---|
+| CP-U-01 | `shiftPeriod` | suma un mes dentro del mismo año | <span class="b ok">PASÓ</span> |
+| CP-U-02 | `shiftPeriod` | resta un mes dentro del mismo año | <span class="b ok">PASÓ</span> |
+| CP-U-03 | `shiftPeriod` | diciembre + 1 pasa al enero del año siguiente | <span class="b ok">PASÓ</span> |
+| CP-U-04 | `shiftPeriod` | enero - 1 pasa al diciembre del año anterior | <span class="b ok">PASÓ</span> |
+| CP-U-05 | `daysUntilNextBirthday` | es 0 cuando el cumpleaños es hoy | <span class="b ok">PASÓ</span> |
+| CP-U-06 | `daysUntilNextBirthday` | cuenta los días cuando el cumpleaños todavía no pasó este año | <span class="b ok">PASÓ</span> |
+| CP-U-07 | `daysUntilNextBirthday` | salta al año que viene cuando el cumpleaños ya pasó este año | <span class="b ok">PASÓ</span> |
+| CP-U-08 | `daysUntilNextBirthday` | funciona para un cumpleaños 29 de febrero contra un año no bisiesto (no debería tirar error) | <span class="b ok">PASÓ</span> |
+| CP-U-09 | `isBirthdayToday` | true cuando mes y día coinciden, sin importar el año | <span class="b ok">PASÓ</span> |
+| CP-U-10 | `isBirthdayToday` | false cuando el día no coincide | <span class="b ok">PASÓ</span> |
+| CP-U-11 | `sortByUpcomingBirthday` | ordena por el más próximo primero y descarta los sin fecha | <span class="b ok">PASÓ</span> |
+| CP-U-12 | `calcularExpensasLiquidacion` | reparte los gastos comunes del período según el coeficiente de cada uno | <span class="b ok">PASÓ</span> |
+| CP-U-13 | `calcularExpensasLiquidacion` | un gasto imputado a un inquilino no entra en gastosComunes, se le suma completo sólo a él | <span class="b ok">PASÓ</span> |
+| CP-U-14 | `calcularExpensasLiquidacion` | si falta el coeficiente de algún inquilino con unidad asignada, no calcula nada | <span class="b ok">PASÓ</span> |
+| CP-U-15 | `calcularExpensasLiquidacion` | un inquilino sin piso/letra (sin unidad asignada todavía) no bloquea ni se calcula | <span class="b ok">PASÓ</span> |
+| CP-U-16 | `calcularExpensasLiquidacion` | sólo entran los gastos VERIFICADO del período pedido | <span class="b ok">PASÓ</span> |
+| CP-U-17 | `paymentFilterStatus` | sin pago registrado devuelve SIN_PAGO | <span class="b ok">PASÓ</span> |
+| CP-U-18 | `paymentFilterStatus` | pago PAGADO devuelve PAGADO | <span class="b ok">PASÓ</span> |
+| CP-U-19 | `paymentFilterStatus` | pago A_VERIFICAR devuelve A_VERIFICAR | <span class="b ok">PASÓ</span> |
+| CP-U-20 | `paymentFilterStatus` | pago RECHAZADO devuelve RECHAZADO | <span class="b ok">PASÓ</span> |
+| CP-U-21 | `toPeriod` | formatea año y mes en hora local, no UTC | <span class="b ok">PASÓ</span> |
+| CP-U-22 | `toPeriod` | meses de un dígito van con cero adelante | <span class="b ok">PASÓ</span> |
+| CP-U-23 | `calcularRendicion` | suma sólo los VERIFICADO del período en totalVerificado | <span class="b ok">PASÓ</span> |
+| CP-U-24 | `calcularRendicion` | los BLOQUEADO no entran en totalVerificado, pero sí en bloqueadoCount/bloqueadoTotal | <span class="b ok">PASÓ</span> |
+| CP-U-25 | `calcularRendicion` | agrupa por categoría en el orden fijo del menú, categorías sin gasto no aparecen | <span class="b ok">PASÓ</span> |
+| CP-U-26 | `calcularRendicion` | un mes sin ningún gasto VERIFICADO da total 0, no undefined | <span class="b ok">PASÓ</span> |
+| CP-U-27 | `calcularRendicion` | una categoría fuera del enum (dato viejo, texto libre) cae en OTRO y entra en el desglose | <span class="b ok">PASÓ</span> |
+| CP-U-28 | `calcularRendicion` | un mes sólo con BLOQUEADOs no se confunde con un mes sin gastos | <span class="b ok">PASÓ</span> |
+
+## 6. Defectos encontrados
+
+| ID | Caso | Severidad | Descripción | Causa en el código | Corrección sugerida |
+|---|---|---|---|---|---|
+| DEF-01 | E2E-01 | Media | Al registrarse con un código de edificio inexistente no se muestra el mensaje de error: la cuenta se crea, se inicia sesión y el usuario ve «Tu usuario todavía no está asignado a un edificio.» sin saber por qué. | `RegisterPage.tsx`: `createUserWithEmailAndPassword` inicia sesión y el `<Navigate to="/">` (línea 74) se ejecuta antes de que se muestre el error o la pantalla «Cuenta creada». | Validar el código antes de redirigir, o no redirigir mientras `submitting` sea `true`. |
+| DEF-02 | CP-A-14 | Baja | En Inicio de la APK, «Expensas del mes» muestra siempre $ 0,00. | `DashboardFragment.kt`, línea 81: `currencyFormat.format(0)`. | Mostrar `rentAmount + expensesAmount` del usuario. |
+| DEF-03 | Revisión de código | Baja | El margen de 24 horas para cancelar una reserva sólo lo controla la app Android; la web y las reglas permiten cancelar en cualquier momento. | `ReservasActivity.canModify` sin equivalente en `ReservasPage.tsx` ni en `firestore.rules`. | Llevar la condición a la regla de `reservations`. |
+
+## 7. Limitaciones
+
+1. **Cloud Functions y Mercado Pago**: no se probaron en ejecución porque requieren el plan Blaze y credenciales reales; se verificaron por lectura de código y con `node --check`. Sin credenciales, el emulador devuelve `unavailable` al pedir una preferencia.
+2. **Notificaciones push**: no se puede verificar la llegada real sin el proyecto de Firebase de producción; en el flavor `mock` el repositorio de notificaciones no hace nada.
+3. **App Android sin tests automatizados**: los casos de la sección 5.2 son manuales y dependen del recorrido realizado.
+4. **Validación nativa del navegador**: en tres formularios (registro, votación, proveedor) el atributo `required`/`minLength` del HTML bloquea el envío antes que el mensaje propio de la app; los casos E2E-02, E2E-09 y E2E-13 verifican ese comportamiento, que es el que ve el usuario.
+5. Las pruebas de punta a punta usan Chromium; no se probaron Firefox ni Safari.
+
+## 8. Anexo: listado completo de casos
+
+| ID | Tipo | Grupo | Caso | Resultado |
+|---|---|---|---|---|
+| E2E-01 | Punta a punta | Registro | Registro con código de edificio inexistente | <span class="b no">FALLÓ</span> |
+| E2E-02 | Punta a punta | Registro | Registro con contraseña de menos de 6 caracteres | <span class="b ok">PASÓ</span> |
+| E2E-03 | Punta a punta | Registro | Registro válido con código de edificio | <span class="b ok">PASÓ</span> |
+| E2E-04 | Punta a punta | Ingreso | Ingreso con contraseña incorrecta | <span class="b ok">PASÓ</span> |
+| E2E-05 | Punta a punta | Seguridad por rol | Inquilino no accede a una ruta del Administrador | <span class="b ok">PASÓ</span> |
+| E2E-06 | Punta a punta | Gastos (HU-01) | Administrador carga un gasto sin comprobante: queda Bloqueado | <span class="b ok">PASÓ</span> |
+| E2E-07 | Punta a punta | Muro (HU-05) | Inquilino publica un aviso: queda pendiente y no se ve en el muro | <span class="b ok">PASÓ</span> |
+| E2E-08 | Punta a punta | Muro (HU-05) | Administrador aprueba el aviso y el Inquilino lo ve en el muro | <span class="b ok">PASÓ</span> |
+| E2E-09 | Punta a punta | Votaciones (HU-02) | Administrador intenta crear una votación sin tema | <span class="b ok">PASÓ</span> |
+| E2E-10 | Punta a punta | Votaciones (HU-02) | Inquilino vota y no puede volver a votar | <span class="b ok">PASÓ</span> |
+| E2E-11 | Punta a punta | Reservas (HU-06) | Inquilino reserva una franja y otro vecino la ve ocupada | <span class="b ok">PASÓ</span> |
+| E2E-12 | Punta a punta | Reclamos (HU-10) | Reclamo derivado a proveedor sin elegir proveedor | <span class="b ok">PASÓ</span> |
+| E2E-13 | Punta a punta | Proveedores (HU-08) | Administrador da de alta un proveedor sin teléfono | <span class="b ok">PASÓ</span> |
+| E2E-14 | Punta a punta | Rendición de cuentas | Rendición de cuentas excluye gastos sin comprobante | <span class="b ok">PASÓ</span> |
+| CP-A-01 | Manual APK | Inquilino | Ingreso del Inquilino | <span class="b ok">PASÓ</span> |
+| CP-A-02 | Manual APK | Visitante | Ingreso con campos vacíos | <span class="b ok">PASÓ</span> |
+| CP-A-03 | Manual APK | Inquilino y Administrador | Menú «Más» según el rol | <span class="b ok">PASÓ</span> |
+| CP-A-04 | Manual APK | Inquilino | Emitir un voto | <span class="b ok">PASÓ</span> |
+| CP-A-05 | Manual APK | Inquilino | Proponer una publicación | <span class="b ok">PASÓ</span> |
+| CP-A-06 | Manual APK | Administrador | Cola de moderación | <span class="b ok">PASÓ</span> |
+| CP-A-07 | Manual APK | Administrador | Formulario de gasto con comprobante obligatorio | <span class="b ok">PASÓ</span> |
+| CP-A-08 | Manual APK | Inquilino | Modo simple | <span class="b ok">PASÓ</span> |
+| CP-A-09 | Manual APK | Inquilino | Historial de pagos de 12 meses | <span class="b ok">PASÓ</span> |
+| CP-A-10 | Manual APK | Administrador | Configuración del edificio | <span class="b ok">PASÓ</span> |
+| CP-A-11 | Manual APK | Administrador | Panel de cobros | <span class="b ok">PASÓ</span> |
+| CP-A-12 | Manual APK | Administrador | Detalle de ticket para el Administrador | <span class="b ok">PASÓ</span> |
+| CP-A-13 | Manual APK | Inquilino | Protocolo de emergencia sin conexión | <span class="b ok">PASÓ</span> |
+| CP-A-14 | Manual APK | Inquilino | Métrica «Expensas del mes» en Inicio | <span class="b no">FALLÓ</span> |
+| CP-R-01 | Reglas | Reglas de seguridad | el propio Inquilino puede escribir su piso y letra | <span class="b ok">PASÓ</span> |
+| CP-R-02 | Reglas | Reglas de seguridad | el Administrador del edificio puede escribir piso/letra de un inquilino ajeno | <span class="b ok">PASÓ</span> |
+| CP-R-03 | Reglas | Reglas de seguridad | un Administrador de otro edificio no puede escribir piso/letra de un inquilino ajeno | <span class="b ok">PASÓ</span> |
+| CP-R-04 | Reglas | Reglas de seguridad | el Administrador del edificio puede leer el perfil de otro usuario | <span class="b ok">PASÓ</span> |
+| CP-R-05 | Reglas | Reglas de seguridad | un Inquilino no puede leer el perfil de otro usuario | <span class="b ok">PASÓ</span> |
+| CP-R-06 | Reglas | Reglas de seguridad | un Administrador de otro edificio no puede actualizar expensesAmount de un inquilino ajeno | <span class="b ok">PASÓ</span> |
+| CP-R-07 | Reglas | Reglas de seguridad | el Administrador del edificio sí puede actualizar expensesAmount de su propio inquilino | <span class="b ok">PASÓ</span> |
+| CP-R-08 | Reglas | Reglas de seguridad | el Administrador del edificio puede cargar el coeficiente de su propio inquilino | <span class="b ok">PASÓ</span> |
+| CP-R-09 | Reglas | Reglas de seguridad | un Administrador de otro edificio no puede cargar el coeficiente de un inquilino ajeno | <span class="b ok">PASÓ</span> |
+| CP-R-10 | Reglas | Reglas de seguridad | el propio Inquilino NO puede cambiar su coeficiente | <span class="b ok">PASÓ</span> |
+| CP-R-11 | Reglas | Reglas de seguridad | el propio Inquilino puede seguir editando su piso/letra aunque nunca tuvo un coeficiente cargado | <span class="b ok">PASÓ</span> |
+| CP-R-12 | Reglas | Reglas de seguridad | el propio Inquilino puede leer su ajuste de alquiler | <span class="b ok">PASÓ</span> |
+| CP-R-13 | Reglas | Reglas de seguridad | otro Inquilino del mismo edificio no puede leer el ajuste de alquiler ajeno | <span class="b ok">PASÓ</span> |
+| CP-R-14 | Reglas | Reglas de seguridad | ni el Administrador puede escribir un ajuste de alquiler desde el cliente | <span class="b ok">PASÓ</span> |
+| CP-R-15 | Reglas | Reglas de seguridad | el Administrador puede crear una votación con 2+ opciones | <span class="b ok">PASÓ</span> |
+| CP-R-16 | Reglas | Reglas de seguridad | una votación con menos de 2 opciones se rechaza | <span class="b ok">PASÓ</span> |
+| CP-R-17 | Reglas | Reglas de seguridad | un Inquilino no puede crear una votación | <span class="b ok">PASÓ</span> |
+| CP-R-18 | Reglas | Reglas de seguridad | el Administrador puede editar el tema de una votación existente | <span class="b ok">PASÓ</span> |
+| CP-R-19 | Reglas | Reglas de seguridad | el Administrador puede borrar una votación | <span class="b ok">PASÓ</span> |
+| CP-R-20 | Reglas | Reglas de seguridad | un usuario con rol ENCARGADO (eliminado) no puede crear una votación | <span class="b ok">PASÓ</span> |
+| CP-R-21 | Reglas | Reglas de seguridad | el Administrador puede aprobar una publicación pendiente | <span class="b ok">PASÓ</span> |
+| CP-R-22 | Reglas | Reglas de seguridad | un Inquilino no puede aprobar una publicación | <span class="b ok">PASÓ</span> |
+| CP-R-23 | Reglas | Reglas de seguridad | el autor puede editar su propia publicación mientras sigue PENDIENTE | <span class="b ok">PASÓ</span> |
+| CP-R-24 | Reglas | Reglas de seguridad | el autor NO puede editar su publicación una vez aprobada | <span class="b ok">PASÓ</span> |
+| CP-R-25 | Reglas | Reglas de seguridad | el autor NO puede auto-aprobarse la publicación al editarla | <span class="b ok">PASÓ</span> |
+| CP-R-26 | Reglas | Reglas de seguridad | otro Inquilino no puede editar una publicación que no es suya | <span class="b ok">PASÓ</span> |
+| CP-R-27 | Reglas | Reglas de seguridad | el autor puede borrar su propia publicación mientras sigue PENDIENTE | <span class="b ok">PASÓ</span> |
+| CP-R-28 | Reglas | Reglas de seguridad | el autor NO puede borrar su publicación una vez aprobada | <span class="b ok">PASÓ</span> |
+| CP-R-29 | Reglas | Reglas de seguridad | el Administrador puede borrar una publicación en cualquier estado | <span class="b ok">PASÓ</span> |
+| CP-R-30 | Reglas | Reglas de seguridad | el Administrador puede dar de alta un proveedor | <span class="b ok">PASÓ</span> |
+| CP-R-31 | Reglas | Reglas de seguridad | el Administrador puede editar y borrar un proveedor | <span class="b ok">PASÓ</span> |
+| CP-R-32 | Reglas | Reglas de seguridad | un Inquilino no puede dar de alta un proveedor | <span class="b ok">PASÓ</span> |
+| CP-R-33 | Reglas | Reglas de seguridad | un usuario con rol ENCARGADO (eliminado) no puede dar de alta un proveedor | <span class="b ok">PASÓ</span> |
+| CP-R-34 | Reglas | Reglas de seguridad | un Inquilino puede leer el perfil público de otro vecino del mismo edificio | <span class="b ok">PASÓ</span> |
+| CP-R-35 | Reglas | Reglas de seguridad | un usuario de otro edificio no puede leer residentProfiles de este edificio | <span class="b ok">PASÓ</span> |
+| CP-R-36 | Reglas | Reglas de seguridad | el propio usuario puede escribir su residentProfile | <span class="b ok">PASÓ</span> |
+| CP-R-37 | Reglas | Reglas de seguridad | un Inquilino no puede escribir el residentProfile de otro vecino | <span class="b ok">PASÓ</span> |
+| CP-U-01 | Unitaria | Navegación de períodos | suma un mes dentro del mismo año | <span class="b ok">PASÓ</span> |
+| CP-U-02 | Unitaria | Navegación de períodos | resta un mes dentro del mismo año | <span class="b ok">PASÓ</span> |
+| CP-U-03 | Unitaria | Navegación de períodos | diciembre + 1 pasa al enero del año siguiente | <span class="b ok">PASÓ</span> |
+| CP-U-04 | Unitaria | Navegación de períodos | enero - 1 pasa al diciembre del año anterior | <span class="b ok">PASÓ</span> |
+| CP-U-05 | Unitaria | Cumpleaños | es 0 cuando el cumpleaños es hoy | <span class="b ok">PASÓ</span> |
+| CP-U-06 | Unitaria | Cumpleaños | cuenta los días cuando el cumpleaños todavía no pasó este año | <span class="b ok">PASÓ</span> |
+| CP-U-07 | Unitaria | Cumpleaños | salta al año que viene cuando el cumpleaños ya pasó este año | <span class="b ok">PASÓ</span> |
+| CP-U-08 | Unitaria | Cumpleaños | funciona para un cumpleaños 29 de febrero contra un año no bisiesto (no debería tirar error) | <span class="b ok">PASÓ</span> |
+| CP-U-09 | Unitaria | Cumpleaños | true cuando mes y día coinciden, sin importar el año | <span class="b ok">PASÓ</span> |
+| CP-U-10 | Unitaria | Cumpleaños | false cuando el día no coincide | <span class="b ok">PASÓ</span> |
+| CP-U-11 | Unitaria | Cumpleaños | ordena por el más próximo primero y descarta los sin fecha | <span class="b ok">PASÓ</span> |
+| CP-U-12 | Unitaria | Cálculo de expensas | reparte los gastos comunes del período según el coeficiente de cada uno | <span class="b ok">PASÓ</span> |
+| CP-U-13 | Unitaria | Cálculo de expensas | un gasto imputado a un inquilino no entra en gastosComunes, se le suma completo sólo a él | <span class="b ok">PASÓ</span> |
+| CP-U-14 | Unitaria | Cálculo de expensas | si falta el coeficiente de algún inquilino con unidad asignada, no calcula nada | <span class="b ok">PASÓ</span> |
+| CP-U-15 | Unitaria | Cálculo de expensas | un inquilino sin piso/letra (sin unidad asignada todavía) no bloquea ni se calcula | <span class="b ok">PASÓ</span> |
+| CP-U-16 | Unitaria | Cálculo de expensas | sólo entran los gastos VERIFICADO del período pedido | <span class="b ok">PASÓ</span> |
+| CP-U-17 | Unitaria | Filtro de pagos | sin pago registrado devuelve SIN_PAGO | <span class="b ok">PASÓ</span> |
+| CP-U-18 | Unitaria | Filtro de pagos | pago PAGADO devuelve PAGADO | <span class="b ok">PASÓ</span> |
+| CP-U-19 | Unitaria | Filtro de pagos | pago A_VERIFICAR devuelve A_VERIFICAR | <span class="b ok">PASÓ</span> |
+| CP-U-20 | Unitaria | Filtro de pagos | pago RECHAZADO devuelve RECHAZADO | <span class="b ok">PASÓ</span> |
+| CP-U-21 | Unitaria | Períodos AAAA-MM | formatea año y mes en hora local, no UTC | <span class="b ok">PASÓ</span> |
+| CP-U-22 | Unitaria | Períodos AAAA-MM | meses de un dígito van con cero adelante | <span class="b ok">PASÓ</span> |
+| CP-U-23 | Unitaria | Rendición de cuentas | suma sólo los VERIFICADO del período en totalVerificado | <span class="b ok">PASÓ</span> |
+| CP-U-24 | Unitaria | Rendición de cuentas | los BLOQUEADO no entran en totalVerificado, pero sí en bloqueadoCount/bloqueadoTotal | <span class="b ok">PASÓ</span> |
+| CP-U-25 | Unitaria | Rendición de cuentas | agrupa por categoría en el orden fijo del menú, categorías sin gasto no aparecen | <span class="b ok">PASÓ</span> |
+| CP-U-26 | Unitaria | Rendición de cuentas | un mes sin ningún gasto VERIFICADO da total 0, no undefined | <span class="b ok">PASÓ</span> |
+| CP-U-27 | Unitaria | Rendición de cuentas | una categoría fuera del enum (dato viejo, texto libre) cae en OTRO y entra en el desglose | <span class="b ok">PASÓ</span> |
+| CP-U-28 | Unitaria | Rendición de cuentas | un mes sólo con BLOQUEADOs no se confunde con un mes sin gastos | <span class="b ok">PASÓ</span> |
