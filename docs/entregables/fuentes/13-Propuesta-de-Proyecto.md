@@ -86,6 +86,22 @@ El sistema es una plataforma de gestión de edificios en propiedad horizontal de
 - **App para iOS**: la web cubre ese caso desde el navegador del celular.
 - **Otras jurisdicciones**: el alcance es CABA por su marco legal específico (Ley 941).
 - **Administraciones con varios edificios en una misma cuenta**: el modelo es multi-edificio, pero cada usuario pertenece a un edificio.
+- **Registro de huéspedes de alquileres temporarios** (Airbnb y similares): planificado para después del MVP; ver la sección 2.2.2.
+
+#### 2.2.2 Funcionalidad futura: registro de huéspedes de alquileres temporarios
+
+Cada vez más unidades de CABA se alquilan por temporada en plataformas como Airbnb. Para el edificio, eso significa personas que entran y salen sin que la administración ni el encargado sepan quiénes son ni hasta cuándo se quedan. Se propone, como evolución posterior al MVP, que **el propietario de la unidad registre cada estadía** desde la app o la web:
+
+| Aspecto | Propuesta |
+|---|---|
+| Quién la usa | El propietario (o su inquilino autorizado) de la unidad que se alquila. |
+| Qué registra | Nombre de los huéspedes, cantidad de personas, fecha y hora de **llegada** y de **salida**, y plataforma de origen (Airbnb, otra o directo). |
+| Quién lo ve | El Administrador ve las estadías de todo el edificio; los demás vecinos no ven datos personales (Ley 25.326). |
+| Reglas del sistema | La salida debe ser posterior a la llegada; una unidad no puede tener dos estadías superpuestas; los datos de la estadía se conservan sólo el tiempo que fije el reglamento. |
+| Plataformas | App Android y web, con el mismo modelo de datos en Firestore (`buildings/{id}/estadias`). |
+| Valor | Seguridad del edificio (saber quién está alojado), control del uso de espacios comunes por huéspedes y respaldo ante reclamos de convivencia. |
+
+Según la información pública relevada, ningún competidor ofrece esta función (ver «Benchmarking y competencia»). Queda fuera del alcance del MVP y se agrega al backlog (sección 3.3).
 
 **Supuestos**
 
@@ -171,7 +187,7 @@ El sistema es una plataforma de gestión de edificios en propiedad horizontal de
 
 #### 2.6.4 Brecha competitiva detectada
 
-Las plataformas relevadas (ConsorcioAbierto, Octavo Piso, CONSO, Consorcios en Red, AdminProp, Octopus) resuelven bien la liquidación, el cobro y la comunicación con vecinos. Ninguna, según su información pública, plantea como **regla del sistema** que un gasto sin comprobante no pueda cobrarse, ni combina en un mismo producto la rendición de cuentas abierta, la actualización del alquiler por IPC con trazabilidad, los protocolos de emergencia sin conexión y un modo de accesibilidad para vecinos mayores. El análisis completo está en el documento «Benchmarking y competencia».
+Las plataformas relevadas (ConsorcioAbierto, Octavo Piso, CONSO, Redconar, Consorcios en Red, AdminProp, Octopus) resuelven bien la liquidación, el cobro y la comunicación con vecinos. Ninguna, según su información pública, plantea como **regla del sistema** que un gasto sin comprobante no pueda cobrarse, ni combina en un mismo producto la rendición de cuentas abierta, la actualización del alquiler por IPC con trazabilidad, los protocolos de emergencia sin conexión y un modo de accesibilidad para vecinos mayores. El análisis completo está en el documento «Benchmarking y competencia».
 
 #### 2.6.5 Benchmarking de funcionalidades
 
@@ -179,6 +195,7 @@ Las plataformas relevadas (ConsorcioAbierto, Octavo Piso, CONSO, Consorcios en R
 |---|---|---|---|
 | ConsorcioAbierto | Perfil del vecino con gastos, composición de las expensas y comprobantes cargados por la administración; votaciones online. | Gasto sin comprobante bloqueado por regla del servidor: no entra en la liquidación ni en el total de la rendición. | La carga del comprobante deja de depender de la voluntad del administrador. |
 | Octavo Piso | Liquidación automática de expensas y sueldos; reclamos, reservas, accesos con QR. | Expensas por coeficiente con imputación de reparaciones individuales desde el propio reclamo. | Une reclamo, pago y liquidación: lo que cuesta una reparación termina en la expensa correcta. |
+| Redconar | Ecosistema con expensas, sueldos, alquileres, proveedores y agentes de inteligencia artificial; comprobantes de gastos visibles para el vecino; ARS 1.673 por UF por mes. | Comprobante obligatorio por regla del servidor, un voto por persona y rendición descargable; a futuro, registro de huéspedes de alquileres temporarios. | Redconar automatiza la administración; Consorcio Transparente hace que el vecino pueda verificarla. |
 | CONSO | Plataforma completa con precio por unidad funcional publicado (ARS 2.950 + IVA por UF por mes). | Infraestructura sin servidores con costo casi nulo en la etapa piloto. | Permite un precio por unidad sensiblemente menor (ver «Análisis de viabilidad»). |
 | Consorcios en Red / AdminProp | App para vecinos con expensas, pagos y reservas. | Modo simple de accesibilidad y protocolos de emergencia sin conexión. | Incluye a vecinos mayores y cubre la seguridad del edificio. |
 
@@ -233,6 +250,7 @@ El detalle completo (61 requisitos web y 48 móviles, con estado y criterio de a
 | Media | HU-08 Directorio de proveedores | Implementada |
 | Media | HU-07 Protocolos de emergencia | Implementada (guía propia) |
 | Media | Backlog: fondo de reserva | Diseñado |
+| Baja | Backlog: registro de huéspedes de alquileres temporarios (Airbnb) | Pendiente (sección 2.2.2) |
 | Baja | Backlog: voto ponderado, libro de actas, iOS | Pendiente |
 
 Las historias en formato «Como [usuario], quiero [acción], para [beneficio]», con sus criterios de aceptación, están en `docs/especificacion-funcional.md`; su trazabilidad con casos de uso y requisitos, en el documento «Casos de uso» (matriz de trazabilidad).
@@ -309,6 +327,7 @@ El repositorio registra 106 commits de código entre el 16/09/2026 y el 28/11/20
 - Infonegocios — nota sobre Octavo Piso y su cantidad de administraciones usuarias.
 - Capterra — ficha de CONSO con precio publicado por unidad funcional.
 - Fichas de App Store de ConsorcioAbierto, Octavo Piso, Consorcios en Red y AdminProp.
+- Redconar — sitio oficial y página de precios: redconar.net.
 - Documentación oficial de Firebase (precios y cuotas): firebase.google.com/pricing.
 - API de Series de Tiempo — datos.gob.ar (serie 145.3_INGNACUAL_DICI_M_38).
 - Mercado Pago Developers — Checkout Pro.

@@ -99,6 +99,7 @@ Primera tanda, sin filtrar, agrupada por tema:
 | Rendición de cuentas como **respaldo del administrador** | Defensa de su gestión ante los vecinos | <span class="b ok">IMPLEMENTADA</span> | Rendición de cuentas |
 | Relevamiento de datos (expensas, morosidad) a partir de la plataforma | Indicadores del mercado | <span class="b par">BACKLOG</span> | — |
 | Registro de votaciones como libro de actas digital | Valor probatorio informal | <span class="b par">BACKLOG</span> | — |
+| Lógica de reservas sin superposición (HU-06) aplicada a las estadías de **huéspedes de alquileres temporarios** (Airbnb) | El propietario carga quién se aloja en su unidad, con llegada y salida | <span class="b par">BACKLOG</span> | «Propuesta de Proyecto», 2.2.2 |
 
 ### 4.6 E — Eliminar
 
@@ -142,6 +143,7 @@ quadrantChart
     Fondo de reserva: [0.5, 0.6]
     Voto ponderado: [0.6, 0.4]
     Sueldos: [0.85, 0.3]
+    Huespedes Airbnb: [0.45, 0.55]
     PDFs Defensa Civil: [0.8, 0.25]
 ```
 
