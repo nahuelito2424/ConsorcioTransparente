@@ -61,7 +61,14 @@ fallback manual del IPC de alquiler.
   `app/build.gradle.kts`). Cada `ViewModel` sigue tomando el repo como default value en
   su constructor (`= RepositoryProvider.foo`), no un contenedor de DI. El flavor `mock`
   se loguea con `admin@mock.com` / `inquilino@mock.com`
-  (cualquier contraseña) — ver README para el detalle.
+  (cualquier contraseña) — ver README para el detalle. El flavor `emulator` usa los mismos repositorios
+  Firebase que `prod`, pero apuntados al Firebase Local Emulator Suite de la PC
+  (`ConsorcioApp`, proyecto `demo-consorcio-transparente`, con su propio
+  `app/src/emulator/google-services.json` y `applicationIdSuffix = ".emulator"`, así que
+  convive con la de prod): se loguea con los usuarios de la semilla de la web
+  (`admin@test.com` / `test1234`). Push (FCM) no tiene emulador, así que en esta variante
+  "Cerrar sesión" se queda esperando la desuscripción de tópicos — limpiar los datos de la
+  app en su lugar.
 - **Modo simple** (accesibilidad): toggle en Más que guarda `SimpleModePrefs`
   (`SharedPreferences` del dispositivo). Todas las Activity heredan de `ui/BaseActivity`
   en vez de `AppCompatActivity` directo; cuando el modo está prendido, aplica letra más
@@ -200,6 +207,7 @@ necesita. Pasos completos para el proyecto real en
 ```bash
 ./gradlew assembleProdDebug   # contra Firebase real
 ./gradlew assembleMockDebug   # sin Firebase, con datos de prueba en memoria
+./gradlew assembleEmulatorDebug  # Firebase Local Emulator Suite de la PC (10.0.2.2)
 ```
 
 `gradle.properties` fija `org.gradle.java.home` al JBR de Android Studio de esta

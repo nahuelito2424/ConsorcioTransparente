@@ -20,16 +20,30 @@ android {
 
     // Flavor "mock": permite probar toda la app sin un proyecto Firebase real (ver
     // RepositoryProvider y data/repository/mock/). "prod" es el comportamiento de
-    // siempre, contra Firebase real.
+    // siempre, contra Firebase real. "emulator" usa los mismos repositorios Firebase que
+    // "prod", pero contra el Firebase Local Emulator Suite de la PC (proyecto
+    // demo-consorcio-transparente, el mismo que usa la web con `npm run seed`): sirve para
+    // demos y pruebas con datos de prueba sin tocar el proyecto real (ver ConsorcioApp).
     flavorDimensions += "environment"
     productFlavors {
         create("mock") {
             dimension = "environment"
             buildConfigField("boolean", "USE_MOCK_DATA", "true")
+            buildConfigField("boolean", "USE_FIREBASE_EMULATOR", "false")
         }
         create("prod") {
             dimension = "environment"
             buildConfigField("boolean", "USE_MOCK_DATA", "false")
+            buildConfigField("boolean", "USE_FIREBASE_EMULATOR", "false")
+        }
+        create("emulator") {
+            dimension = "environment"
+            // Se instala al lado de la app de prod, con su propio google-services.json
+            // (src/emulator/) que apunta al proyecto demo del emulador.
+            applicationIdSuffix = ".emulator"
+            versionNameSuffix = "-emulador"
+            buildConfigField("boolean", "USE_MOCK_DATA", "false")
+            buildConfigField("boolean", "USE_FIREBASE_EMULATOR", "true")
         }
     }
 

@@ -146,7 +146,7 @@ class RendicionCuentasActivity : BaseActivity() {
     private fun descargarPdf() {
         val state = lastState ?: return
         val file = generarPdf(this, state)
-        val uri = FileProvider.getUriForFile(this, "com.consorciotransparente.app.fileprovider", file)
+        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
