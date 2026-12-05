@@ -21,6 +21,10 @@ Dieciséis documentos en PDF, generados a partir del código del commit `3491656
 | 15 | SCAMPER y exploración de ideas | `15-SCAMPER.pdf` |
 | 16 | Análisis de viabilidad | `16-Analisis-de-viabilidad.pdf` |
 
+La Propuesta de Proyecto también está en el formato PL04 de la cátedra (Word editable y su PDF):
+`PL04-Propuesta-de-Proyecto-Consorcio-Transparente.docx` / `.pdf`. Se genera desde el mismo texto que el
+PDF 13 con `fuentes/pl04.cjs` (paquete npm `docx`) y `fuentes/pl04-word.ps1` (Word actualiza el índice y exporta el PDF).
+
 ## Fuentes
 
 `fuentes/` contiene el texto de cada documento en Markdown (`NN-*.md`), las capturas
