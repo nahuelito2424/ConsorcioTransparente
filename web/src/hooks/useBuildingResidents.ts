@@ -3,17 +3,20 @@ import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/f
 import { db } from "../firebase";
 import type { UserProfile } from "../types";
 
-/** El Administrador asigna/corrige piso, letra y monto de un inquilino de su propio
- * edificio (UnidadesPage.tsx) — mismo campo `users/{uid}` que ya usa todo el flujo
- * de pagos y de perfil, nada de un documento de unidad aparte (ver types.ts). */
+/** El Administrador asigna/corrige rol (INQUILINO ↔ PROPIETARIO, una vez verificada la
+ * titularidad), marca de consejo, piso, letra, expensas y coeficiente de un residente
+ * de su propio edificio (UnidadesPage.tsx) — mismo `users/{uid}` que ya usa todo el
+ * flujo de pagos y de perfil, sin un documento de unidad aparte (ver types.ts). */
 export async function updateResident(
   uid: string,
-  data: Partial<Pick<UserProfile, "floor" | "letter" | "rentAmount" | "expensesAmount" | "coefficient">>
+  data: Partial<
+    Pick<UserProfile, "role" | "councilMember" | "floor" | "letter" | "expensesAmount" | "coefficient">
+  >
 ) {
   await updateDoc(doc(db, "users", uid), data);
 }
 
-/** Inquilinos del edificio — para el selector de "qué unidad es de quién". */
+/** Residentes del edificio (PROPIETARIO e INQUILINO) — para Unidades. */
 export function useBuildingResidents(buildingId: string): UserProfile[] {
   const [residents, setResidents] = useState<UserProfile[]>([]);
 
@@ -22,7 +25,7 @@ export function useBuildingResidents(buildingId: string): UserProfile[] {
     const q = query(
       collection(db, "users"),
       where("buildingId", "==", buildingId),
-      where("role", "==", "INQUILINO")
+      where("role", "in", ["PROPIETARIO", "INQUILINO"])
     );
     const unsubscribe = onSnapshot(q, (snap) => {
       setResidents(snap.docs.map((d) => ({ ...(d.data() as UserProfile), uid: d.id })));
@@ -31,4 +34,10 @@ export function useBuildingResidents(buildingId: string): UserProfile[] {
   }, [buildingId]);
 
   return residents;
+}
+
+/** Sólo los propietarios: son los que deben expensas (art. 2048 CCyC) y votan por
+ * unidad funcional (art. 2060) — para Gastos, Inicio y Votaciones. */
+export function useBuildingOwners(buildingId: string): UserProfile[] {
+  return useBuildingResidents(buildingId).filter((r) => r.role === "PROPIETARIO");
 }

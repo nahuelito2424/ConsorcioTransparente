@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../auth/useAuth";
 import { useExpenses, applyExpensasLiquidacion } from "../hooks/useExpenses";
-import { useBuildingResidents } from "../hooks/useBuildingResidents";
+import { useBuildingOwners } from "../hooks/useBuildingResidents";
 import { calcularExpensasLiquidacion } from "../lib/expensasLiquidacion";
 import { toPeriod } from "../lib/period";
 import { Select } from "../components/Select";
@@ -242,7 +242,7 @@ function ExpenseRow({
  * aviso explícito que pidió el usuario) mientras falte el coeficiente de algún
  * inquilino con unidad asignada. */
 function ExpensasLiquidacionSection({ buildingId, expenses, period }: { buildingId: string; expenses: Expense[]; period: string }) {
-  const residents = useBuildingResidents(buildingId);
+  const residents = useBuildingOwners(buildingId);
   const [applying, setApplying] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const result = calcularExpensasLiquidacion(expenses, residents, period);
@@ -293,7 +293,7 @@ export function GastosPage() {
   const { user } = useAuth();
   const buildingId = user?.buildingId ?? "";
   const { expenses, loading, error: loadError, createExpense, updateExpense, deleteExpense } = useExpenses(buildingId);
-  const residents = useBuildingResidents(buildingId);
+  const residents = useBuildingOwners(buildingId);
   const residentOptions = residents.map((r) => ({ value: r.uid, label: r.fullName || r.email }));
   const currentPeriod = toPeriod(new Date());
 

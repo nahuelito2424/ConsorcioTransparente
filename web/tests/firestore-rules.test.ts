@@ -46,8 +46,20 @@ beforeEach(async () => {
     await setDoc(doc(db, "users/inquilino-a"), {
       role: "INQUILINO",
       buildingId: "building-a",
-      rentAmount: 0,
+      expensesAmount: 0,
+    });
+    await setDoc(doc(db, "users/propietario-a"), {
+      role: "PROPIETARIO",
+      buildingId: "building-a",
       expensesAmount: 10000,
+      coefficient: 40,
+    });
+    await setDoc(doc(db, "users/consejero-a"), {
+      role: "PROPIETARIO",
+      buildingId: "building-a",
+      expensesAmount: 15000,
+      coefficient: 60,
+      councilMember: true,
     });
   });
 });
@@ -131,66 +143,145 @@ describe("users/{uid}.coefficient — coeficiente de copropiedad (Unidades)", ()
   });
 });
 
-describe("buildings/{buildingId}/rentAdjustments — el 'de dónde sale el monto' del alquiler", () => {
-  test("el propio Inquilino puede leer su ajuste de alquiler", async () => {
-    await testEnv.withSecurityRulesDisabled(async (context) => {
-      await setDoc(context.firestore().doc("buildings/building-a/rentAdjustments/inquilino-a_2026-11"), {
-        uid: "inquilino-a",
-        period: "2026-11",
-        previousAmount: 20000,
-        ipcPercent: 0.03,
-        addedAmount: 600,
-        newAmount: 20600,
-        source: "AUTO",
-        ipcPeriod: "2026-10-01",
-      });
-    });
-    const inquilinoA = testEnv.authenticatedContext("inquilino-a");
-    await assertSucceeds(getDoc(doc(inquilinoA.firestore(), "buildings/building-a/rentAdjustments/inquilino-a_2026-11")));
-  });
-
-  test("otro Inquilino del mismo edificio no puede leer el ajuste de alquiler ajeno", async () => {
-    await testEnv.withSecurityRulesDisabled(async (context) => {
-      await setDoc(context.firestore().doc("users/inquilino-b"), { role: "INQUILINO", buildingId: "building-a" });
-      await setDoc(context.firestore().doc("buildings/building-a/rentAdjustments/inquilino-a_2026-11"), {
-        uid: "inquilino-a",
-        period: "2026-11",
-        previousAmount: 20000,
-        ipcPercent: 0.03,
-        addedAmount: 600,
-        newAmount: 20600,
-        source: "AUTO",
-        ipcPeriod: "2026-10-01",
-      });
-    });
-    const inquilinoB = testEnv.authenticatedContext("inquilino-b");
-    await assertFails(getDoc(doc(inquilinoB.firestore(), "buildings/building-a/rentAdjustments/inquilino-a_2026-11")));
-  });
-
-  // Sólo lo escribe el servidor (Admin SDK, no pasa por estas reglas) — ni siquiera el
-  // Administrador puede escribir esto desde el cliente, para que nadie se autoasigne
-  // un aumento "a mano" saltándose applyManualRentIpcIncrease.
-  test("ni el Administrador puede escribir un ajuste de alquiler desde el cliente", async () => {
-    const adminA = testEnv.authenticatedContext("admin-a");
+describe("roles de propiedad horizontal — PROPIETARIO, INQUILINO y consejo", () => {
+  test("una cuenta nueva sólo puede nacer INQUILINO (nadie se autodeclara propietario)", async () => {
+    const nuevo = testEnv.authenticatedContext("nuevo");
     await assertFails(
-      setDoc(adminA.firestore().doc("buildings/building-a/rentAdjustments/inquilino-a_2026-11"), {
+      setDoc(doc(nuevo.firestore(), "users/nuevo"), { role: "PROPIETARIO", buildingId: "building-a", expensesAmount: 0 })
+    );
+    await assertSucceeds(
+      setDoc(doc(nuevo.firestore(), "users/nuevo"), { role: "INQUILINO", buildingId: "building-a", expensesAmount: 0 })
+    );
+  });
+
+  test("el inquilino no puede pasarse a PROPIETARIO por su cuenta", async () => {
+    const db = testEnv.authenticatedContext("inquilino-a").firestore();
+    await assertFails(updateDoc(doc(db, "users/inquilino-a"), { role: "PROPIETARIO" }));
+  });
+
+  test("el Administrador pasa un inquilino a PROPIETARIO y lo marca como consejero", async () => {
+    const db = testEnv.authenticatedContext("admin-a").firestore();
+    await assertSucceeds(updateDoc(doc(db, "users/inquilino-a"), { role: "PROPIETARIO", councilMember: true }));
+  });
+
+  test("un propietario no puede marcarse a sí mismo como consejero", async () => {
+    const db = testEnv.authenticatedContext("propietario-a").firestore();
+    await assertFails(updateDoc(doc(db, "users/propietario-a"), { councilMember: true }));
+  });
+});
+
+describe("buildings/{buildingId}/votes/{id}/responses — un voto por unidad funcional", () => {
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/votes/vu"), {
+        title: "Pintura",
+        options: ["Sí", "No"],
+        closesAt: null,
+        isClosed: false,
+        createdByUid: "admin-a",
+        totalUnits: 2,
+        totalCoefficient: 100,
+      });
+    });
+  });
+
+  test("el propietario vota con el coeficiente de su unidad", async () => {
+    const db = testEnv.authenticatedContext("propietario-a").firestore();
+    await assertSucceeds(
+      setDoc(doc(db, "buildings/building-a/votes/vu/responses/propietario-a"), {
+        uid: "propietario-a",
+        optionIndex: 0,
+        coefficient: 40,
+      })
+    );
+  });
+
+  test("el propietario NO puede inflar el peso de su voto", async () => {
+    const db = testEnv.authenticatedContext("propietario-a").firestore();
+    await assertFails(
+      setDoc(doc(db, "buildings/building-a/votes/vu/responses/propietario-a"), {
+        uid: "propietario-a",
+        optionIndex: 0,
+        coefficient: 99,
+      })
+    );
+  });
+
+  test("el inquilino (ocupante) NO vota", async () => {
+    const db = testEnv.authenticatedContext("inquilino-a").firestore();
+    await assertFails(
+      setDoc(doc(db, "buildings/building-a/votes/vu/responses/inquilino-a"), {
         uid: "inquilino-a",
-        period: "2026-11",
-        previousAmount: 20000,
-        ipcPercent: 0.5,
-        addedAmount: 10000,
-        newAmount: 30000,
-        source: "MANUAL",
-        ipcPeriod: "",
+        optionIndex: 0,
+        coefficient: 0,
       })
     );
   });
 });
 
-// El rol ENCARGADO llegó a tener, por un tiempo, la misma paridad de permisos que
-// ADMINISTRADOR en votes/posts/providers (ver VotacionesPage, ModeracionMuroPage y
-// ProveedoresAdminPage) — se eliminó del sistema por completo, así que estas 3
-// colecciones ahora son isAdmin() a secas, igual que siempre debieron serlo.
+describe("buildings/{buildingId}/payments — expensas del propietario y control del consejo", () => {
+  test("el propietario registra el pago de sus expensas", async () => {
+    const db = testEnv.authenticatedContext("propietario-a").firestore();
+    await assertSucceeds(
+      setDoc(doc(db, "buildings/building-a/payments/propietario-a_2026-12"), {
+        uid: "propietario-a",
+        period: "2026-12",
+        breakdown: { expensas: 10000 },
+        amount: 10000,
+        method: "TRANSFERENCIA",
+        status: "A_VERIFICAR",
+        receiptUrl: "x",
+      })
+    );
+  });
+
+  test("el inquilino NO paga expensas al consorcio", async () => {
+    const db = testEnv.authenticatedContext("inquilino-a").firestore();
+    await assertFails(
+      setDoc(doc(db, "buildings/building-a/payments/inquilino-a_2026-12"), {
+        uid: "inquilino-a",
+        period: "2026-12",
+        breakdown: { expensas: 0 },
+        amount: 0,
+        method: "TRANSFERENCIA",
+        status: "A_VERIFICAR",
+        receiptUrl: "x",
+      })
+    );
+  });
+
+  async function seedPayment() {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/payments/propietario-a_2026-12"), {
+        uid: "propietario-a",
+        period: "2026-12",
+        amount: 10000,
+        status: "PAGADO",
+      });
+    });
+  }
+
+  test("un consejero lee los pagos de otros propietarios (art. 2064 CCyC)", async () => {
+    await seedPayment();
+    const db = testEnv.authenticatedContext("consejero-a").firestore();
+    await assertSucceeds(getDoc(doc(db, "buildings/building-a/payments/propietario-a_2026-12")));
+  });
+
+  test("un propietario que no es consejero NO lee pagos ajenos", async () => {
+    await seedPayment();
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("users/propietario-b"), {
+        role: "PROPIETARIO",
+        buildingId: "building-a",
+        expensesAmount: 0,
+        coefficient: 0,
+      });
+    });
+    const db = testEnv.authenticatedContext("propietario-b").firestore();
+    await assertFails(getDoc(doc(db, "buildings/building-a/payments/propietario-a_2026-12")));
+  });
+});
+
 describe("buildings/{buildingId}/votes", () => {
   test("el Administrador puede crear una votación con 2+ opciones", async () => {
     const adminA = testEnv.authenticatedContext("admin-a");
@@ -488,7 +579,7 @@ describe("providers/{providerId}", () => {
 });
 
 // Feature "Mi perfil" + "Cumpleaños": users/{uid} sigue sin poder leerlo un vecino
-// (ahí vive rentAmount/expensesAmount), así que la lista de cumpleaños lee esta
+// (ahí vive expensesAmount), así que la lista de cumpleaños lee esta
 // copia pública sin datos financieros en vez de la colección users.
 describe("buildings/{buildingId}/residentProfiles", () => {
   test("un Inquilino puede leer el perfil público de otro vecino del mismo edificio", async () => {

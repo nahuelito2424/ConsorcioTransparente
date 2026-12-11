@@ -58,7 +58,6 @@ export function RegisterPage() {
         role: "INQUILINO",
         buildingId: code,
         unitId: "",
-        rentAmount: 0,
         expensesAmount: 0,
       };
       await setDoc(doc(db, "users", uid), profile);

@@ -3,7 +3,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase";
 import type { Building } from "../types";
 
-/** buildings/{buildingId} — flags chargesRent/chargesExpenses, para armar el breakdown
+/** buildings/{buildingId} — flag chargesExpenses, para armar el breakdown
  * de una factura igual que PagarViewModel.kt (Android). */
 export function useBuilding(buildingId: string) {
   const [building, setBuilding] = useState<Building | null>(null);

@@ -34,6 +34,22 @@ service cloud.firestore {
       return isSignedIn() && myBuildingId() == buildingId;
     }
 
+    // Propiedad horizontal (CCyC, arts. 2037 a 2072): el titular de la unidad
+    // funcional es el PROPIETARIO — se le liquidan las expensas (art. 2048), las paga
+    // y vota en asamblea (art. 2060). El INQUILINO es ocupante: usa el edificio pero no
+    // integra la asamblea ni debe expensas al consorcio. Una cuenta nueva siempre nace
+    // INQUILINO; sólo el Administrador la pasa a PROPIETARIO, después de verificar la
+    // titularidad (ver users/{uid}: el propio usuario no puede cambiarse el rol).
+    function isOwner() {
+      return myRole() == "PROPIETARIO";
+    }
+
+    // Consejo de propietarios (art. 2064): un propietario con councilMember == true,
+    // marca que sólo pone el Administrador. Controla la recaudación (lee los pagos).
+    function isCouncilMember() {
+      return isOwner() && myProfile().get("councilMember", false) == true;
+    }
+
     // users/{uid}: cada usuario lee y edita sólo su propio perfil.
     // El cambio de rol (INQUILINO -> ADMINISTRADOR) normalmente sólo lo hace otro
     // Administrador, con una excepción de "bootstrap": un INQUILINO sin edificio
@@ -41,17 +57,21 @@ service cloud.firestore {
     // asigna el buildingId de un edificio recién creado por él (ver HU-09 / BuildingRepository).
     match /users/{uid} {
       // El Administrador necesita leer y actualizar la lista de vecinos del propio
-      // edificio: monto de alquiler/expensas (VecinosActivity en Android,
-      // UnidadesPage.tsx en la web) y, en la web, también piso/letra de la unidad
-      // (mismo UnidadesPage.tsx — ver updateResident en useBuildingResidents.ts).
+      // edificio: rol, monto de expensas, coeficiente y marca de consejo
+      // (VecinosActivity en Android, UnidadesPage.tsx en la web) y, en la web, también
+      // piso/letra de la unidad (ver updateResident en useBuildingResidents.ts).
       allow read: if isSignedIn() && (request.auth.uid == uid ||
         (isAdmin() && belongsToBuilding(resource.data.buildingId)));
-      allow create: if isSignedIn() && request.auth.uid == uid;
+      // Toda cuenta nueva nace INQUILINO (o ADMINISTRADOR por el bootstrap de abajo):
+      // nadie se registra directo como PROPIETARIO, porque eso le daría voto y acceso a
+      // montos sin que el Administrador haya verificado la titularidad.
+      allow create: if isSignedIn() && request.auth.uid == uid &&
+        request.resource.data.role == "INQUILINO";
       allow update: if isSignedIn() && (
         (isAdmin() && belongsToBuilding(resource.data.buildingId)) ||
         (request.auth.uid == uid && request.resource.data.role == resource.data.role &&
-          request.resource.data.rentAmount == resource.data.rentAmount &&
-          request.resource.data.expensesAmount == resource.data.expensesAmount &&
+          request.resource.data.get("expensesAmount", 0) == resource.data.get("expensesAmount", 0) &&
+          request.resource.data.get("councilMember", false) == resource.data.get("councilMember", false) &&
           // .get(key, default) en vez de comparar el campo directo: coefficient es
           // nuevo y ningún users/{uid} existente lo tiene todavía, así que comparar
           // sin default rompería la primera edición propia de cualquier inquilino
@@ -89,11 +109,16 @@ service cloud.firestore {
           request.resource.data.options.size() >= 2;
         allow update, delete: if isAdmin() && belongsToBuilding(buildingId);
 
-        // Un voto por usuario: el id del documento es su propio uid, así Firestore
-        // rechaza un segundo intento de "create" sobre el mismo documento.
+        // Un voto por unidad funcional (art. 2060 CCyC), no por persona: sólo vota el
+        // PROPIETARIO (una cuenta por unidad), con el id del documento igual a su uid
+        // — así Firestore rechaza un segundo "create" sobre el mismo documento. La
+        // respuesta guarda el coeficiente del votante para el cómputo de la doble
+        // mayoría, y tiene que coincidir con el de su perfil (nadie infla su peso).
         match /responses/{voterUid} {
           allow read: if belongsToBuilding(buildingId);
-          allow create: if belongsToBuilding(buildingId) && request.auth.uid == voterUid;
+          allow create: if belongsToBuilding(buildingId) && request.auth.uid == voterUid &&
+            isOwner() && myProfile().get("coefficient", 0) > 0 &&
+            request.resource.data.coefficient == myProfile().coefficient;
           allow update, delete: if false;
         }
       }
@@ -193,14 +218,16 @@ service cloud.firestore {
         // inquilino no pagó este período todavía). Sin el chequeo, `resource.data.uid`
         // sobre un resource nulo es un error y Firestore deniega la lectura.
         allow read: if belongsToBuilding(buildingId) &&
-          (resource == null || resource.data.uid == request.auth.uid || isAdmin());
+          (resource == null || resource.data.uid == request.auth.uid || isAdmin() ||
+           isCouncilMember());
 
-        allow create: if belongsToBuilding(buildingId) &&
+        // Expensas: las debe y las paga el PROPIETARIO (art. 2048 CCyC), no el ocupante.
+        allow create: if belongsToBuilding(buildingId) && isOwner() &&
           paymentId == request.auth.uid + "_" + request.resource.data.period &&
           request.resource.data.uid == request.auth.uid &&
           request.resource.data.method == "TRANSFERENCIA" &&
           request.resource.data.status == "A_VERIFICAR" &&
-          request.resource.data.amount == myProfile().rentAmount + myProfile().expensesAmount;
+          request.resource.data.amount == myProfile().expensesAmount;
 
         // Re-subida tras un RECHAZADO: sólo el dueño del pago, y sólo si el documento
         // ya estaba rechazado (nunca pisa uno A_VERIFICAR o PAGADO).
@@ -209,26 +236,15 @@ service cloud.firestore {
           request.resource.data.uid == request.auth.uid &&
           request.resource.data.method == "TRANSFERENCIA" &&
           request.resource.data.status == "A_VERIFICAR" &&
-          request.resource.data.amount == myProfile().rentAmount + myProfile().expensesAmount;
+          request.resource.data.amount == myProfile().expensesAmount;
 
         allow update: if isAdmin() && belongsToBuilding(buildingId) &&
           (request.resource.data.status == "PAGADO" || request.resource.data.status == "RECHAZADO");
       }
 
-      // Backlog "Gestión de Alquileres con IPC": el "de dónde sale el monto" del
-      // alquiler. Sólo lo escribe el servidor con el Admin SDK (que no pasa por estas
-      // reglas) — applyMonthlyRentIpcIncrease (onSchedule) o applyManualRentIpcIncrease
-      // (onCall, sólo Administrador) en functions/index.js — nunca el cliente directo,
-      // para que nadie se autoasigne un aumento o lo manipule.
-      match /rentAdjustments/{adjustmentId} {
-        allow read: if belongsToBuilding(buildingId) &&
-          (resource.data.uid == request.auth.uid || isAdmin());
-        allow write: if false;
-      }
-
       // Copia pública (dentro del edificio) de los datos no sensibles del perfil —
       // nombre, foto, fecha de nacimiento. Existe porque users/{uid} sólo lo puede
-      // leer su propio dueño o el Administrador (ahí vive rentAmount/expensesAmount,
+      // leer su propio dueño o el Administrador (ahí vive expensesAmount,
       // que un vecino no debería poder ver), y la sección "Cumpleaños" necesita que
       // cualquier vecino del edificio pueda ver el nombre/foto/cumpleaños de los
       // demás. Mismo criterio de denormalización que ya usa el Muro con

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../auth/useAuth";
-import { getMyResponse, getResultCounts, isVoteClosed, submitVote, useVotes } from "../../hooks/useVotes";
-import type { VoteTopic } from "../../types";
+import { getMyResponse, getResponses, isVoteClosed, submitVote, useVotes } from "../../hooks/useVotes";
+import type { VoteResponse, VoteTopic } from "../../types";
+import { VoteTally } from "../../components/VoteTally";
 import { Card } from "../../components/Card";
 import { Button } from "../../components/Button";
 import { PageHeader } from "../../components/PageHeader";
@@ -10,10 +11,20 @@ import { IconVote } from "../../components/icons";
 
 const dateTime = new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeStyle: "short" });
 
-function VoteCard({ vote, buildingId, uid }: { vote: VoteTopic; buildingId: string; uid: string }) {
+function VoteCard({
+  vote,
+  buildingId,
+  uid,
+  coefficient,
+}: {
+  vote: VoteTopic;
+  buildingId: string;
+  uid: string;
+  coefficient: number;
+}) {
   const [myOption, setMyOption] = useState<number | null | undefined>(undefined); // undefined = cargando
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [counts, setCounts] = useState<number[] | null>(null);
+  const [responses, setResponses] = useState<VoteResponse[] | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,20 +53,20 @@ function VoteCard({ vote, buildingId, uid }: { vote: VoteTopic; buildingId: stri
   useEffect(() => {
     if (!showResults) return;
     let cancelled = false;
-    getResultCounts(buildingId, vote.id, vote.options.length).then((c) => {
-      if (!cancelled) setCounts(c);
+    getResponses(buildingId, vote.id).then((r) => {
+      if (!cancelled) setResponses(r);
     });
     return () => {
       cancelled = true;
     };
-  }, [showResults, buildingId, vote.id, vote.options.length]);
+  }, [showResults, buildingId, vote.id]);
 
   async function handleVote() {
     if (selected === null) return;
     setSubmitting(true);
     setError(null);
     try {
-      await submitVote(buildingId, vote, uid, selected);
+      await submitVote(buildingId, vote, uid, selected, coefficient);
       setMyOption(selected);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo registrar tu voto. Probá de nuevo.");
@@ -63,8 +74,6 @@ function VoteCard({ vote, buildingId, uid }: { vote: VoteTopic; buildingId: stri
       setSubmitting(false);
     }
   }
-
-  const total = counts?.reduce((sum, c) => sum + c, 0) ?? 0;
 
   return (
     <Card as="li" className="p-5">
@@ -78,30 +87,15 @@ function VoteCard({ vote, buildingId, uid }: { vote: VoteTopic; buildingId: stri
         <p className="text-tag-red-fg text-sm">{loadError}</p>
       ) : myOption === undefined ? (
         <p className="text-sm text-text-secondary">Cargando…</p>
-      ) : showResults && !counts ? (
+      ) : showResults && !responses ? (
         <p className="text-sm text-text-secondary">Cargando resultados…</p>
-      ) : showResults && counts ? (
-        <ul className="space-y-2">
-          {vote.options.map((opt, i) => (
-            <li key={i} className="text-sm">
-              <div className="flex justify-between">
-                <span className={myOption === i ? "font-semibold text-text-primary" : "text-text-primary"}>
-                  {opt}
-                  {myOption === i && " (tu voto)"}
-                </span>
-                <span className="text-text-secondary">
-                  {counts[i]} {total > 0 ? `(${Math.round((counts[i] / total) * 100)}%)` : ""}
-                </span>
-              </div>
-              <div className="h-2 w-full rounded-full bg-background overflow-hidden mt-1">
-                <div
-                  className="h-full rounded-full bg-tag-purple-fg"
-                  style={{ width: total > 0 ? `${(counts[i] / total) * 100}%` : "0%" }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
+      ) : showResults && responses ? (
+        <VoteTally vote={vote} responses={responses} myOption={myOption} />
+      ) : coefficient <= 0 ? (
+        <p className="text-sm text-text-secondary">
+          Tu unidad todavía no tiene coeficiente de copropiedad cargado — pedile a la administración que lo
+          cargue para poder votar.
+        </p>
       ) : (
         <div>
           <div className="space-y-1 mb-3">
@@ -135,7 +129,16 @@ export function VotarPage() {
 
   return (
     <div>
-      <PageHeader title="Votar" subtitle="Un voto por convocatoria — no se puede cambiar una vez emitido." />
+      <PageHeader
+        title="Votar"
+        subtitle="Un voto por unidad funcional, con el peso de su coeficiente — no se puede cambiar una vez emitido."
+      />
+      <p className="text-xs text-text-secondary mb-4 max-w-xl">
+        Se aprueba la opción que reúna más de la mitad de las unidades del edificio y, a la vez, más de la mitad de
+        los coeficientes (doble mayoría, art. 2060 del Código Civil y Comercial). La consulta tiene valor de
+        asamblea sólo si el reglamento de copropiedad admite el voto a distancia y el resultado se transcribe al
+        libro de actas.
+      </p>
 
       {loading ? (
         <p className="text-sm text-text-secondary">Cargando…</p>
@@ -146,7 +149,7 @@ export function VotarPage() {
       ) : (
         <ul className="space-y-4 max-w-xl">
           {votes.map((vote) => (
-            <VoteCard key={vote.id} vote={vote} buildingId={buildingId} uid={user!.uid} />
+            <VoteCard key={vote.id} vote={vote} buildingId={buildingId} uid={user!.uid} coefficient={user?.coefficient ?? 0} />
           ))}
         </ul>
       )}

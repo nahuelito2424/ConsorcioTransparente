@@ -2,11 +2,16 @@
 // app/src/main/java/com/consorciotransparente/app/data/model/). No son una copia 1:1
 // de toda la app — sólo los campos que esta web lee o escribe.
 
-// El rol ENCARGADO existió hasta esta versión con paridad total de permisos con
-// ADMINISTRADOR en todos lados (web y Android) — se eliminó del sistema porque no
-// había ningún permiso real que lo distinguiera, y varios edificios de prueba no
-// tienen Encargado.
-export type Role = "ADMINISTRADOR" | "INQUILINO";
+// Roles del régimen de propiedad horizontal (CCyC, arts. 2037 a 2072 — ver
+// docs/superpowers/specs/2026-12-11-dominio-propiedad-horizontal-design.md):
+// - ADMINISTRADOR: representante legal del consorcio (art. 2065).
+// - PROPIETARIO: titular de la unidad funcional; se le liquidan las expensas en
+//   proporción a su coeficiente (art. 2048), las paga y vota (art. 2060). Sólo el
+//   Administrador asigna este rol, después de verificar la titularidad.
+// - INQUILINO: ocupante; usa el edificio pero no debe expensas al consorcio ni
+//   integra la asamblea. Toda cuenta nueva nace con este rol.
+// El rol ENCARGADO existió en versiones anteriores y se eliminó del sistema.
+export type Role = "ADMINISTRADOR" | "PROPIETARIO" | "INQUILINO";
 
 /** Marca de "última vez que vi esta sección" por categoría — usada para la campanita
  * de notificaciones (ver useNotifications.ts). Opcional porque los perfiles creados
@@ -22,7 +27,7 @@ export interface NotificationsSeenAt {
  * duplican (salvo phone) en buildings/{buildingId}/residentProfiles/{uid} porque
  * este documento sólo lo puede leer su propio dueño o el Administrador (ver
  * firestore.rules) y la sección "Cumpleaños" necesita que cualquier vecino vea el
- * nombre/foto/fecha de nacimiento de los demás, sin exponer rentAmount/expensesAmount. */
+ * nombre/foto/fecha de nacimiento de los demás, sin exponer expensesAmount. */
 export interface UserProfile {
   uid: string;
   fullName: string;
@@ -30,8 +35,13 @@ export interface UserProfile {
   role: Role;
   buildingId: string;
   unitId: string;
-  rentAmount: number;
+  /** Expensas del período — sólo tiene sentido para un PROPIETARIO (el consorcio no
+   * cobra alquiler: ese campo, rentAmount, se eliminó del sistema). */
   expensesAmount: number;
+  /** Integra el consejo de propietarios (art. 2064 CCyC). Sólo lo pone el
+   * Administrador, y sólo vale para un PROPIETARIO (ver isCouncilMember en
+   * firestore.rules). */
+  councilMember?: boolean;
   phone?: string;
   photoUrl?: string;
   birthDate?: Date | null;
@@ -42,10 +52,10 @@ export interface UserProfile {
    * sobre el mismo `users/{uid}`, sin un documento de unidad aparte. */
   floor?: string;
   letter?: string;
-  /** Coeficiente de copropiedad de la unidad, en porcentaje (ej. 2.35 = 2,35%) — lo
-   * carga sólo el Administrador desde Unidades; el propio inquilino puede verlo pero
-   * no editarlo (ver firestore.rules). Todavía no se usa para calcular nada: hoy el
-   * monto de expensas sigue siendo el que tipea el Administrador a mano. */
+  /** Coeficiente de copropiedad de la unidad (porcentual indiviso), en porcentaje
+   * (ej. 2.35 = 2,35%) — lo carga sólo el Administrador desde Unidades, sólo para un
+   * PROPIETARIO. Se usa para prorratear las expensas (lib/expensasLiquidacion.ts) y
+   * para la doble mayoría de las votaciones (lib/votacion.ts). */
   coefficient?: number;
   notificationsSeenAt?: NotificationsSeenAt;
 }
@@ -65,7 +75,6 @@ export interface Building {
   id: string;
   name: string;
   address: string;
-  chargesRent: boolean;
   chargesExpenses: boolean;
   amenities: string[];
 }
@@ -100,7 +109,12 @@ export interface Expense {
   imputedToUid?: string;
 }
 
-/** buildings/{buildingId}/votes/{voteId} — espejo de VoteTopic.kt (Android, HU-02). */
+/** buildings/{buildingId}/votes/{voteId} — espejo de VoteTopic.kt (Android, HU-02).
+ * `totalUnits`/`totalCoefficient` son la base del cómputo de la doble mayoría (art.
+ * 2060 CCyC: mayoría sobre la TOTALIDAD de las unidades y de los coeficientes, no
+ * sobre los votos emitidos). Los fija el Administrador al crear la convocatoria, con
+ * las unidades que en ese momento tienen propietario y coeficiente. Opcionales sólo
+ * por las votaciones creadas antes de esta corrección. */
 export interface VoteTopic {
   id: string;
   title: string;
@@ -110,12 +124,17 @@ export interface VoteTopic {
   isClosed: boolean;
   createdByUid: string;
   createdAt: Date | null;
+  totalUnits?: number;
+  totalCoefficient?: number;
 }
 
-/** buildings/{buildingId}/votes/{voteId}/responses/{uid} — espejo de VoteResponse.kt. */
+/** buildings/{buildingId}/votes/{voteId}/responses/{uid} — espejo de VoteResponse.kt.
+ * Un voto por unidad funcional: lo emite su PROPIETARIO, y guarda su coeficiente
+ * (la regla exige que coincida con el del perfil). */
 export interface VoteResponse {
   uid: string;
   optionIndex: number;
+  coefficient?: number;
 }
 
 /** providers/{providerId} — espejo de Provider.kt (Android, HU-08, directorio global). */
@@ -207,21 +226,3 @@ export interface Payment {
   createdAt: Date | null;
 }
 
-/** buildings/{buildingId}/rentAdjustments/{uid}_{period} — el "de dónde sale el
- * monto" del alquiler: queda un registro por inquilino y mes con el monto anterior,
- * el % de IPC aplicado (fracción, ej. 0.0217 = 2,17%) y el monto nuevo. Lo escribe
- * sólo el servidor (ver firestore.rules): `applyMonthlyRentIpcIncrease` si la API del
- * INDEC respondió ese mes, o `applyManualRentIpcIncrease` si el Administrador lo
- * cargó a mano porque falló. Nunca lo escribe el cliente directo. */
-export interface RentAdjustment {
-  id: string;
-  uid: string;
-  period: string;
-  previousAmount: number;
-  ipcPercent: number;
-  addedAmount: number;
-  newAmount: number;
-  source: "AUTO" | "MANUAL";
-  ipcPeriod: string;
-  appliedAt: Date | null;
-}

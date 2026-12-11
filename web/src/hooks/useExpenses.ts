@@ -125,10 +125,9 @@ export function useExpenses(buildingId: string) {
 }
 
 /** Escribe el resultado de calcularExpensasLiquidacion (lib/expensasLiquidacion.ts) en
- * users/{uid}.expensesAmount de cada inquilino, de una sola vez — mismo campo y misma
+ * users/{uid}.expensesAmount de cada propietario, de una sola vez — mismo campo y misma
  * regla de Firestore que ya usa la carga manual de Unidades (UnidadesPage.tsx sigue
- * disponible para corregir un caso puntual a mano después, igual criterio que el
- * fallback manual del IPC de alquiler). */
+ * disponible para corregir un caso puntual a mano después). */
 export async function applyExpensasLiquidacion(perTenant: Record<string, number>) {
   const batch = writeBatch(db);
   for (const [uid, expensesAmount] of Object.entries(perTenant)) {

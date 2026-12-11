@@ -29,9 +29,12 @@ async function seed() {
   const buildingId = "building-demo";
 
   const adminUid = await createAuthUser("admin@test.com", "test1234");
-  const tenant1Uid = await createAuthUser("inquilino1@test.com", "test1234");
-  const tenant2Uid = await createAuthUser("inquilino2@test.com", "test1234");
-  const tenant3Uid = await createAuthUser("inquilino3@test.com", "test1234");
+  // Dos propietarios (titulares de unidad: pagan expensas y votan) y un inquilino
+  // (ocupante: no debe expensas ni vota) — ver
+  // docs/superpowers/specs/2026-12-11-dominio-propiedad-horizontal-design.md.
+  const tenant1Uid = await createAuthUser("propietario1@test.com", "test1234");
+  const tenant2Uid = await createAuthUser("propietario2@test.com", "test1234");
+  const tenant3Uid = await createAuthUser("inquilino@test.com", "test1234");
 
   await db.doc(`users/${adminUid}`).set({
     uid: adminUid,
@@ -41,7 +44,6 @@ async function seed() {
     buildingId,
     unitId: "",
     phone: "",
-    rentAmount: 0,
     expensesAmount: 0,
     photoUrl: "",
     birthDate: null,
@@ -53,9 +55,9 @@ async function seed() {
     birthDate: null,
   });
 
-  // inquilino1 con expensesAmount > 0 (y un pago ya PAGADO el mes pasado) para poder
-  // probar Mis facturas/Pagar de punta a punta sin tener que asignarle un monto
-  // primero desde Unidades; los otros dos quedan en 0, como antes. inquilino1 además cumple años
+  // propietario1 con expensesAmount > 0 (y un pago ya PAGADO el mes pasado) para poder
+  // probar Mis expensas/Pagar de punta a punta sin tener que asignarle un monto
+  // primero desde Unidades; además integra el consejo de propietarios. propietario1 cumple años
   // HOY (calculado en el momento de sembrar, no un valor fijo) para que la sección
   // "Cumpleaños" tenga algo que mostrar en "Hoy" apenas se siembra; inquilino2
   // cumple en unos días, para ver la lista de "Próximos"; inquilino3 no tiene
@@ -69,7 +71,9 @@ async function seed() {
     {
       uid: tenant1Uid,
       fullName: "Inés Robledo (4B)",
-      email: "inquilino1@test.com",
+      email: "propietario1@test.com",
+      role: "PROPIETARIO",
+      councilMember: true,
       expensesAmount: 25000,
       birthDate: todaysBirthday,
       floor: "4",
@@ -79,7 +83,9 @@ async function seed() {
     {
       uid: tenant2Uid,
       fullName: "Juan Pereyra (7C)",
-      email: "inquilino2@test.com",
+      email: "propietario2@test.com",
+      role: "PROPIETARIO",
+      councilMember: false,
       expensesAmount: 0,
       birthDate: upcomingBirthday,
       floor: "7",
@@ -88,12 +94,14 @@ async function seed() {
     },
     {
       uid: tenant3Uid,
-      fullName: "Lucía Fariña (sin unidad)",
-      email: "inquilino3@test.com",
+      fullName: "Lucía Fariña (inquilina del 2A)",
+      email: "inquilino@test.com",
+      role: "INQUILINO",
+      councilMember: false,
       expensesAmount: 0,
       birthDate: null,
-      floor: "",
-      letter: "",
+      floor: "2",
+      letter: "A",
       coefficient: 0,
     },
   ];
@@ -102,11 +110,11 @@ async function seed() {
       uid: t.uid,
       fullName: t.fullName,
       email: t.email,
-      role: "INQUILINO",
+      role: t.role,
+      councilMember: t.councilMember,
       buildingId,
       unitId: "",
       phone: "",
-      rentAmount: 0,
       expensesAmount: t.expensesAmount,
       floor: t.floor,
       letter: t.letter,
@@ -115,7 +123,7 @@ async function seed() {
       birthDate: t.birthDate ? Timestamp.fromDate(t.birthDate) : null,
     });
     // Copia pública en residentProfiles (ver firestore.rules): lo que puede leer
-    // cualquier vecino del edificio, sin rentAmount/expensesAmount.
+    // cualquier vecino del edificio, sin expensesAmount.
     await db.doc(`buildings/${buildingId}/residentProfiles/${t.uid}`).set({
       uid: t.uid,
       fullName: t.fullName,
@@ -128,10 +136,8 @@ async function seed() {
     id: buildingId,
     name: "Edificio de prueba (seed)",
     address: "Av. Libertador 1420",
-    chargesRent: false,
     chargesExpenses: true,
     expensesDueDay: 10,
-    rentDueDay: 10,
     reminderDaysBefore: 5,
     hasEncargado: true,
     amenities: [],
@@ -190,6 +196,9 @@ async function seed() {
     isClosed: false,
     createdByUid: adminUid,
     createdAt: FieldValue.serverTimestamp(),
+    // Base de la doble mayoría (art. 2060 CCyC): los dos propietarios con coeficiente.
+    totalUnits: 2,
+    totalCoefficient: 8.95,
   });
 
   await db.doc(`buildings/${buildingId}/posts/post-corte-agua`).set({
@@ -262,7 +271,8 @@ async function seed() {
   console.log("Semilla cargada:");
   console.log(`  Edificio: ${buildingId}`);
   console.log(`  Admin: admin@test.com / test1234`);
-  console.log(`  Inquilinos: inquilino1@test.com (expensas $25.000, con pago PAGADO el mes pasado), inquilino2@test.com, inquilino3@test.com / test1234`);
+  console.log(`  Propietarios: propietario1@test.com (4B, expensas $25.000, pago PAGADO el mes pasado, integra el consejo), propietario2@test.com (7C) / test1234`);
+  console.log(`  Inquilino: inquilino@test.com (2A, no paga expensas ni vota) / test1234`);
   console.log(`  Unidades: inquilino1 en 4B (coeficiente 3.2%), inquilino2 en 7C (coeficiente 5.75%), inquilino3 sin piso/letra/coeficiente todavía`);
   console.log(`  Gastos: 1 VERIFICADO ($50.000), 1 BLOQUEADO ($12.000)`);
   console.log(`  Cumpleaños: inquilino1 hoy, inquilino2 en 4 días, inquilino3 sin fecha cargada`);

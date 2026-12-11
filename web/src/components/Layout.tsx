@@ -41,9 +41,21 @@ const linksByRole: Record<
     { to: "/cumpleanos", label: "Cumpleaños", icon: IconCake, badge: "cumpleanos" },
     { to: "/rendicion", label: "Rendición de cuentas", icon: IconReceipt },
   ],
-  INQUILINO: [
-    { to: "/facturas", label: "Mis facturas", icon: IconReceipt },
+  // Titular de la unidad: además de lo del inquilino, paga expensas, vota en las
+  // consultas por unidad funcional y, si integra el consejo, controla la recaudación.
+  PROPIETARIO: [
+    { to: "/facturas", label: "Mis expensas", icon: IconReceipt },
     { to: "/votar", label: "Votar", icon: IconVote },
+    { to: "/muro", label: "Muro", icon: IconWall },
+    { to: "/tickets", label: "Reclamar un problema", icon: IconTicket },
+    { to: "/reservas", label: "Reservar espacios", icon: IconReserve },
+    { to: "/proveedores", label: "Proveedores", icon: IconProvider },
+    { to: "/cumpleanos", label: "Cumpleaños", icon: IconCake, badge: "cumpleanos" },
+    { to: "/protocolos", label: "Protocolos de emergencia", icon: IconProtocol },
+    { to: "/rendicion", label: "Rendición de cuentas", icon: IconReceipt },
+  ],
+  // Ocupante: no debe expensas al consorcio ni integra la asamblea (art. 2044 CCyC).
+  INQUILINO: [
     { to: "/muro", label: "Muro", icon: IconWall },
     { to: "/tickets", label: "Reclamar un problema", icon: IconTicket },
     { to: "/reservas", label: "Reservar espacios", icon: IconReserve },
@@ -144,7 +156,14 @@ export function Layout({ user, children }: { user: UserProfile; children: ReactN
         </div>
 
         <nav className="flex flex-col gap-1 flex-1">
-          {linksByRole[user.role].map((link) => (
+          {[
+            ...linksByRole[user.role],
+            // Consejo de propietarios (art. 2064 CCyC): sólo para el propietario que el
+            // Administrador marcó como consejero — ver ConsejoPage.tsx.
+            ...(user.role === "PROPIETARIO" && user.councilMember
+              ? [{ to: "/consejo", label: "Consejo de propietarios", icon: IconUsers, badge: undefined }]
+              : []),
+          ].map((link) => (
             <NavLink
               key={link.to}
               to={link.to}

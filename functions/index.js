@@ -11,7 +11,7 @@
  *
  * sendDueDateReminders implementa HU-09 Escenario 2 (Notificación Anticipada):
  * corre una vez por día y, para cada edificio, compara el día de hoy contra el
- * día de vencimiento de alquiler y/o expensas, avisando cuando falten
+ * día de vencimiento de las expensas, avisando cuando falten
  * exactamente `reminderDaysBefore` días. Simplificación consciente para el MVP:
  * compara sólo el número de día del mes, sin ajustar meses de 28-31 días —
  * en un mes más corto que el día de vencimiento configurado, ese mes no
@@ -37,16 +37,12 @@
  * quedan afuera a propósito, porque un reclamo resuelto puede estar imputado a una
  * liquidación de expensas y hay que poder rastrearlo.
  *
- * applyMonthlyRentIpcIncrease (backlog "Gestión de Alquileres con IPC"): corre el día
- * 1 de cada mes, trae el último dato de la API de Series de Tiempo de datos.gob.ar
- * (serie 145.3_INGNACUAL_DICI_M_38, "IPC. Tasa de variación mensual. Nivel General.
- * Nacional" — pública, sin API key, mantenida por el Estado) y le aplica ese % al
- * rentAmount de cada inquilino con monto cargado, dejando un registro por inquilino y
- * mes en buildings/{id}/rentAdjustments (el "de dónde sale el monto" que muestra
- * Facturas). Si la API no responde ese mes, no escribe nada y queda pendiente de
- * applyManualRentIpcIncrease. applyManualRentIpcIncrease (onCall, sólo Administrador)
- * hace el mismo cálculo con un % que carga el Admin a mano, para ese caso. Ninguna de
- * las dos toca Expensas — ese cálculo automático es el backlog "Expensas dinámicas".
+ * El consorcio no cobra alquiler (corrección de dominio, ver
+ * docs/superpowers/specs/2026-12-11-dominio-propiedad-horizontal-design.md): el
+ * alquiler es un contrato privado entre propietario e inquilino. Por eso se
+ * eliminaron applyMonthlyRentIpcIncrease/applyManualRentIpcIncrease (ajuste del
+ * alquiler por IPC) y el recordatorio de vencimiento del alquiler; los pagos son sólo
+ * de expensas y sólo los hace el PROPIETARIO (art. 2048 CCyC).
  *
  * No se despliegan solas: hay que correr `firebase deploy --only functions` una
  * vez configurado el proyecto de Firebase (ver README.md de la raíz).
@@ -122,21 +118,14 @@ exports.sendDueDateReminders = onSchedule("every day 09:00", async () => {
     const building = buildingDoc.data();
     const anticipation = building.reminderDaysBefore ?? 5;
 
-    const concepts = [];
-    if (building.chargesRent && today + anticipation === building.rentDueDay) {
-      concepts.push("el alquiler");
-    }
-    if (building.chargesExpenses && today + anticipation === building.expensesDueDay) {
-      concepts.push("las expensas");
-    }
-    if (concepts.length === 0) continue;
+    if (!(building.chargesExpenses && today + anticipation === building.expensesDueDay)) continue;
 
     try {
       await getMessaging().send({
         topic: `building_${buildingDoc.id}`,
         notification: {
           title: "Vencimiento próximo",
-          body: `En ${anticipation} día(s) vence ${concepts.join(" y ")}. Pagalo desde la app.`,
+          body: `En ${anticipation} día(s) vencen las expensas. Pagalas desde la app.`,
         },
       });
     } catch (err) {
@@ -203,124 +192,6 @@ exports.deleteOldPosts = onSchedule("every day 03:00", async () => {
     oldPostsSnap.forEach((postDoc) => batch.delete(postDoc.ref));
     await batch.commit();
   }
-});
-
-const INDEC_IPC_SERIES_ID = "145.3_INGNACUAL_DICI_M_38";
-
-function toPeriod(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  return `${year}-${month}`;
-}
-
-async function fetchLatestIpcPercent() {
-  const url = `https://apis.datos.gob.ar/series/api/series/?ids=${INDEC_IPC_SERIES_ID}&sort=desc&limit=1&format=json`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`La API del INDEC respondió ${res.status}`);
-  const json = await res.json();
-  const point = json.data?.[0];
-  if (!Array.isArray(point) || typeof point[1] !== "number") {
-    throw new Error("La API del INDEC devolvió un formato inesperado");
-  }
-  return { ipcPeriod: point[0], percent: point[1] };
-}
-
-/**
- * Le aplica `percent` (fracción, ej. 0.0217 = 2,17%) al rentAmount de cada inquilino
- * con monto cargado en `buildingId`, dejando un registro en rentAdjustments. Idempotente
- * por período: si ya existe un ajuste para este inquilino en este período (reintento,
- * doble corrida del schedule), lo saltea en vez de aplicarlo dos veces. Devuelve cuántos
- * inquilinos recibieron el aumento.
- */
-async function applyRentIncreaseToBuilding(db, buildingId, period, percent, ipcPeriod, source) {
-  const usersSnap = await db.collection("users")
-    .where("buildingId", "==", buildingId)
-    .where("role", "==", "INQUILINO")
-    .get();
-
-  let applied = 0;
-  for (const userDoc of usersSnap.docs) {
-    const user = userDoc.data();
-    if (!(user.rentAmount > 0)) continue;
-
-    const adjustmentRef = db.collection("buildings").doc(buildingId)
-      .collection("rentAdjustments").doc(`${userDoc.id}_${period}`);
-    if ((await adjustmentRef.get()).exists) continue;
-
-    const previousAmount = user.rentAmount;
-    const addedAmount = Math.round(previousAmount * percent);
-    const newAmount = previousAmount + addedAmount;
-
-    await adjustmentRef.set({
-      uid: userDoc.id,
-      period,
-      previousAmount,
-      ipcPercent: percent,
-      addedAmount,
-      newAmount,
-      source,
-      ipcPeriod,
-      appliedAt: new Date(),
-    });
-    await userDoc.ref.update({ rentAmount: newAmount });
-    applied++;
-  }
-  return applied;
-}
-
-exports.applyMonthlyRentIpcIncrease = onSchedule("1 of month 03:00", async () => {
-  const db = getFirestore();
-  const period = toPeriod(new Date());
-
-  let ipcPeriod;
-  let percent;
-  try {
-    ({ ipcPeriod, percent } = await fetchLatestIpcPercent());
-  } catch (err) {
-    console.warn("No se pudo traer el IPC del INDEC este mes — queda pendiente de carga manual:", err.message);
-    return;
-  }
-
-  const buildingsSnap = await db.collection("buildings").where("chargesRent", "==", true).get();
-  for (const buildingDoc of buildingsSnap.docs) {
-    try {
-      const applied = await applyRentIncreaseToBuilding(db, buildingDoc.id, period, percent, ipcPeriod, "AUTO");
-      console.log(`IPC ${(percent * 100).toFixed(2)}% aplicado a ${applied} inquilino(s) del edificio ${buildingDoc.id} (${period}).`);
-    } catch (err) {
-      console.error(`Error aplicando el IPC al edificio ${buildingDoc.id}:`, err.message);
-    }
-  }
-});
-
-/**
- * Fallback para cuando applyMonthlyRentIpcIncrease no pudo traer el IPC: el
- * Administrador carga el % a mano para todo su edificio de una sola vez. Mismo cálculo
- * y mismo registro en rentAdjustments que la vía automática, sólo que `source` queda
- * en "MANUAL" y sin un ipcPeriod real (no hay dato del INDEC detrás).
- */
-exports.applyManualRentIpcIncrease = onCall(async (request) => {
-  if (!request.auth) throw new HttpsError("unauthenticated", "Tenés que iniciar sesión.");
-  const { buildingId, percent } = request.data || {};
-  if (!buildingId || typeof percent !== "number" || percent < -50 || percent > 50) {
-    throw new HttpsError("invalid-argument", "Falta buildingId, o el porcentaje no es válido.");
-  }
-
-  const db = getFirestore();
-  const callerSnap = await db.collection("users").doc(request.auth.uid).get();
-  const caller = callerSnap.data();
-  if (!caller || caller.role !== "ADMINISTRADOR" || caller.buildingId !== buildingId) {
-    throw new HttpsError("permission-denied", "Sólo el Administrador de este edificio puede hacer esto.");
-  }
-
-  const period = toPeriod(new Date());
-  const applied = await applyRentIncreaseToBuilding(db, buildingId, period, percent / 100, "", "MANUAL");
-  if (applied === 0) {
-    throw new HttpsError(
-      "failed-precondition",
-      "No hay ningún inquilino con monto de alquiler cargado, o ya se aplicó un aumento este período."
-    );
-  }
-  return { applied };
 });
 
 exports.onTicketCreated = onDocumentCreated(
@@ -404,9 +275,13 @@ exports.createMercadoPagoPreference = onCall(
     if (user.buildingId !== buildingId) {
       throw new HttpsError("permission-denied", "No pertenecés a ese edificio.");
     }
+    // Las expensas las debe el propietario de la unidad (art. 2048 CCyC), no el
+    // ocupante — mismo criterio que la regla de payments en firestore.rules.
+    if (user.role !== "PROPIETARIO") {
+      throw new HttpsError("permission-denied", "Sólo el propietario de la unidad paga las expensas.");
+    }
     const building = buildingSnap.data();
     const breakdown = {};
-    if (building.chargesRent && user.rentAmount > 0) breakdown.alquiler = user.rentAmount;
     if (building.chargesExpenses && user.expensesAmount > 0) breakdown.expensas = user.expensesAmount;
     const amount = Object.values(breakdown).reduce((a, b) => a + b, 0);
     if (amount <= 0) throw new HttpsError("failed-precondition", "No tenés un monto asignado.");
@@ -444,7 +319,7 @@ exports.createMercadoPagoPreference = onCall(
       const client = new MercadoPagoConfig({ accessToken: mercadoPagoAccessToken.value() });
       preference = await new Preference(client).create({
         body: {
-          items: [{ title: "Expensas/alquiler", quantity: 1, unit_price: amount }],
+          items: [{ title: `Expensas ${period}`, quantity: 1, unit_price: amount }],
           external_reference: `${buildingId}_${uid}_${period}`,
           notification_url: process.env.MERCADO_PAGO_WEBHOOK_URL || undefined,
         },
@@ -470,7 +345,7 @@ exports.createMercadoPagoPreference = onCall(
  * en A_COBRAR, y no hay estado especulativo que crear: cerrar el checkout sin pagar y
  * reintentar más tarde es seguro porque el ticket nunca sale de A_COBRAR hasta que el
  * webhook confirma. external_reference = "ticket_{buildingId}_{ticketId}" (prefijo
- * "ticket_" para que mercadoPagoWebhook lo distinga de un pago de alquiler/expensas).
+ * "ticket_" para que mercadoPagoWebhook lo distinga de un pago de expensas).
  */
 exports.createTicketMercadoPagoPreference = onCall(
   { secrets: [mercadoPagoAccessToken] },
@@ -530,7 +405,7 @@ exports.createTicketMercadoPagoPreference = onCall(
  * Público (Mercado Pago lo llama directo, sin pasar por Firebase Auth) — por eso
  * valida la firma con el validador que trae el propio SDK antes de hacer nada.
  * Resuelve dos tipos de recurso según el prefijo de external_reference: un pago de
- * alquiler/expensas (HU-04, resolveRentPayment) o un pago de reparación de ticket
+ * expensas (HU-04, resolveRentPayment) o un pago de reparación de ticket
  * (HU-10 Escenario 3, resolveTicketPayment). Responde 200 salvo firma inválida (401) o
  * un error nuestro (500): la escritura de cada resolve* es idempotente, así que
  * Mercado Pago reintentando ante un 500 es seguro, y evita que un pago ya hecho quede
@@ -587,7 +462,7 @@ exports.mercadoPagoWebhook = onRequest(
 );
 
 /**
- * HU-04: resuelve un pago de alquiler/expensas. external_reference =
+ * HU-04: resuelve un pago de expensas. external_reference =
  * "{buildingId}_{uid}_{period}" (ver createMercadoPagoPreference) — uid y period nunca
  * se infieren de otra forma; si no matchea este formato o el documento no existe, se
  * loguea y no se escribe nada. Cruza el pago de Mercado Pago contra el Payment antes de

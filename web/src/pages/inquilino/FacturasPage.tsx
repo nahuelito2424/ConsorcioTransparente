@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useAuth } from "../../auth/useAuth";
 import { useBuilding } from "../../hooks/useBuilding";
 import { useMyPayments } from "../../hooks/useMyPayments";
-import { useMyRentAdjustment } from "../../hooks/useRentAdjustments";
 import { toPeriod } from "../../lib/period";
 import { StatusStamp } from "../../components/StatusStamp";
 import { Dropzone } from "../../components/Dropzone";
@@ -35,11 +34,6 @@ export function FacturasPage() {
   } = useMyPayments(buildingId, user?.uid ?? "");
   const loadError = buildingError ?? paymentsError;
   const currentPeriod = toPeriod(new Date());
-  const { adjustment: rentAdjustment, loading: adjustmentLoading } = useMyRentAdjustment(
-    buildingId,
-    user?.uid ?? "",
-    currentPeriod
-  );
 
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -48,15 +42,14 @@ export function FacturasPage() {
   const [mpError, setMpError] = useState<string | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
-  const loading = buildingLoading || paymentsLoading || adjustmentLoading;
+  const loading = buildingLoading || paymentsLoading;
   const currentPayment = payments.find((p) => p.period === currentPeriod) ?? null;
   const history = payments.filter((p) => p.period !== currentPeriod);
 
-  // Mismo criterio que PagarViewModel.kt (Android): sólo entra en el breakdown lo que
-  // el edificio cobra y el inquilino tiene cargado (>0) — ver CLAUDE.md sobre
-  // expensesAmount/rentAmount.
+  // Sólo expensas: el consorcio no cobra alquiler (es un contrato entre propietario e
+  // inquilino) y las expensas las debe el PROPIETARIO (art. 2048 CCyC) — esta pantalla
+  // sólo la ve ese rol (App.tsx). Mismo criterio que PagarViewModel.kt (Android).
   const breakdown: Record<string, number> = {};
-  if (building?.chargesRent && (user?.rentAmount ?? 0) > 0) breakdown.alquiler = user!.rentAmount;
   if (building?.chargesExpenses && (user?.expensesAmount ?? 0) > 0) breakdown.expensas = user!.expensesAmount;
   const total = Object.values(breakdown).reduce((sum, v) => sum + v, 0);
 
@@ -104,7 +97,7 @@ export function FacturasPage() {
 
   return (
     <div>
-      <PageHeader title="Mis facturas" subtitle={currentPeriod} />
+      <PageHeader title="Mis expensas" subtitle={currentPeriod} />
 
       {loading ? (
         <p className="text-sm text-text-secondary">Cargando…</p>
@@ -115,33 +108,12 @@ export function FacturasPage() {
           {total <= 0 ? (
             <Card className="p-6 mb-8 max-w-xl">
               <p className="text-sm text-text-secondary">
-                No tenés un monto de alquiler/expensas cargado todavía — consultá con tu administración.
+                No tenés expensas liquidadas para este período todavía — consultá con tu administración.
               </p>
             </Card>
           ) : (
             <>
-              {/* Se paga todo junto (un solo pago más abajo), pero cada concepto muestra
-                  acá, por separado, de dónde sale su monto — pedido explícito del usuario. */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 max-w-2xl">
-                {breakdown.alquiler !== undefined && (
-                  <Card className="p-5">
-                    <p className="text-xs uppercase tracking-wide text-text-secondary mb-1">Alquiler</p>
-                    <p className="font-serif text-xl font-bold text-text-primary mb-2">
-                      {currency.format(breakdown.alquiler)}
-                    </p>
-                    {rentAdjustment ? (
-                      <p className="text-xs text-text-secondary">
-                        {currency.format(rentAdjustment.previousAmount)} + {(rentAdjustment.ipcPercent * 100).toFixed(2)}%
-                        {rentAdjustment.source === "AUTO" ? " de IPC (INDEC)" : " de IPC (carga manual)"} ={" "}
-                        {currency.format(rentAdjustment.newAmount)}
-                      </p>
-                    ) : (
-                      <p className="text-xs text-text-secondary">
-                        Monto base — todavía sin actualización por IPC este mes.
-                      </p>
-                    )}
-                  </Card>
-                )}
                 {breakdown.expensas !== undefined && (
                   <Card className="p-5">
                     <p className="text-xs uppercase tracking-wide text-text-secondary mb-1">Expensas</p>

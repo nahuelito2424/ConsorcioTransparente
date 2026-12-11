@@ -48,14 +48,14 @@ const features = [
   {
     icon: IconVote,
     tone: "purple" as const,
-    title: "Votaciones vinculantes",
-    text: "Votá los temas del consorcio y seguí en vivo cuántos vecinos ya participaron.",
+    title: "Votaciones por unidad",
+    text: "Cada propietario vota por su unidad con el peso de su coeficiente, y el resultado se calcula por doble mayoría.",
     preview: (
       <div className="rounded-xl bg-white p-3 shadow-bento">
         <div className="h-2 w-full rounded-full bg-background overflow-hidden">
           <div className="h-full w-2/3 rounded-full bg-tag-purple-fg" />
         </div>
-        <div className="text-[11px] text-text-secondary mt-1">66% ya votó</div>
+        <div className="text-[11px] text-text-secondary mt-1">66% de las unidades ya votó</div>
       </div>
     ),
   },
@@ -162,12 +162,12 @@ export function LandingPage() {
         </h1>
         <p className="text-text-secondary text-lg max-w-xl mx-auto mt-5">
           Expensas, votaciones, reclamos, reservas y rendición de cuentas de tu edificio en una sola
-          app, pensada para administradores, encargados e inquilinos.
+          app, pensada para administradores, propietarios e inquilinos.
         </p>
         <div className="flex items-center justify-center gap-3 mt-8">
           <Link to="/registro">
             <Button variant="primary" className="px-6 py-3 text-base">
-              Soy inquilino nuevo <IconArrowRight width={18} height={18} />
+              Soy vecino nuevo <IconArrowRight width={18} height={18} />
             </Button>
           </Link>
           <Link to="/login">

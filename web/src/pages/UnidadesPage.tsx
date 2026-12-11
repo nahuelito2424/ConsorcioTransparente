@@ -2,113 +2,24 @@ import { useState } from "react";
 import { useAuth } from "../auth/useAuth";
 import { useBuilding } from "../hooks/useBuilding";
 import { updateResident, useBuildingResidents } from "../hooks/useBuildingResidents";
-import { applyManualRentIpcIncrease, useBuildingRentAdjustments } from "../hooks/useRentAdjustments";
 import { Card } from "../components/Card";
-import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
 import { EmptyState } from "../components/EmptyState";
 import { IconUsers } from "../components/icons";
+import { Select } from "../components/Select";
 import type { UserProfile } from "../types";
 
-const currency = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
+type ResidentUpdate = Partial<
+  Pick<UserProfile, "role" | "councilMember" | "floor" | "letter" | "expensesAmount" | "coefficient">
+>;
 
-/** Historial de aumentos de alquiler por IPC + carga manual del % para todo el
- * edificio de una sola vez, por si applyMonthlyRentIpcIncrease no pudo traer el dato
- * del INDEC ese mes (ver functions/index.js). Sólo tiene sentido si el edificio cobra
- * alquiler. */
-function RentIpcSection({ buildingId, residents }: { buildingId: string; residents: UserProfile[] }) {
-  const { adjustments, loading } = useBuildingRentAdjustments(buildingId);
-  const [percent, setPercent] = useState("");
-  const [applying, setApplying] = useState(false);
-  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
-
-  const nameByUid = new Map(residents.map((r) => [r.uid, r.fullName || r.email]));
-
-  async function handleApply() {
-    const n = Number(percent);
-    if (!n && n !== 0) return;
-    setApplying(true);
-    setFeedback(null);
-    try {
-      const applied = await applyManualRentIpcIncrease(buildingId, n);
-      setFeedback({ ok: true, message: `Aplicado a ${applied} inquilino(s).` });
-      setPercent("");
-    } catch (err) {
-      setFeedback({
-        ok: false,
-        message: err instanceof Error ? err.message : "No se pudo aplicar el aumento. Probá de nuevo.",
-      });
-    } finally {
-      setApplying(false);
-    }
-  }
-
-  return (
-    <div className="mt-8">
-      <h2 className="font-serif text-lg font-bold text-text-primary mb-1">Alquiler — historial de IPC</h2>
-      <p className="text-sm text-text-secondary mb-3">
-        El día 1 de cada mes el sistema trae el IPC del INDEC y actualiza el alquiler de todo el edificio solo. Si
-        ese mes no pudo (la API no respondió), cargá el % a mano acá para que se aplique igual.
-      </p>
-
-      <Card className="p-5 mb-4 max-w-md">
-        <label htmlFor="ipc-manual" className="block text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">
-          % de IPC de este mes (carga manual)
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="ipc-manual"
-            type="number"
-            step="0.01"
-            value={percent}
-            onChange={(e) => setPercent(e.target.value)}
-            placeholder="2.17"
-            className="border border-border rounded-xl px-3 py-2 w-32"
-          />
-          <Button variant="primary" disabled={!percent || applying} onClick={handleApply}>
-            {applying ? "Aplicando…" : "Aplicar a todo el edificio"}
-          </Button>
-        </div>
-        {feedback && (
-          <p className={`text-sm mt-2 ${feedback.ok ? "text-tag-green-fg" : "text-tag-red-fg"}`}>{feedback.message}</p>
-        )}
-      </Card>
-
-      {!loading && adjustments.length > 0 && (
-        <Card className="p-5 overflow-x-auto">
-          <table className="w-full text-sm min-w-[560px]">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-text-secondary">
-                <th className="pb-2 pr-4">Período</th>
-                <th className="pb-2 pr-4">Inquilino</th>
-                <th className="pb-2 pr-4">Antes</th>
-                <th className="pb-2 pr-4">% IPC</th>
-                <th className="pb-2 pr-4">Ahora</th>
-                <th className="pb-2">Vía</th>
-              </tr>
-            </thead>
-            <tbody>
-              {adjustments.map((a) => (
-                <tr key={a.id} className="border-t border-border">
-                  <td className="py-2.5 pr-4">{a.period}</td>
-                  <td className="py-2.5 pr-4">{nameByUid.get(a.uid) ?? a.uid}</td>
-                  <td className="py-2.5 pr-4">{currency.format(a.previousAmount)}</td>
-                  <td className="py-2.5 pr-4">{(a.ipcPercent * 100).toFixed(2)}%</td>
-                  <td className="py-2.5 pr-4">{currency.format(a.newAmount)}</td>
-                  <td className="py-2.5">{a.source === "AUTO" ? "INDEC" : "Manual"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-      )}
-    </div>
-  );
-}
+const roleOptions = [
+  { value: "INQUILINO", label: "Inquilino" },
+  { value: "PROPIETARIO", label: "Propietario" },
+];
 
 function ResidentRow({
   resident,
-  showRent,
   showExpenses,
   onUpdate,
   confirmingDelete,
@@ -117,12 +28,8 @@ function ResidentRow({
   onConfirmDelete,
 }: {
   resident: UserProfile;
-  showRent: boolean;
   showExpenses: boolean;
-  onUpdate: (
-    uid: string,
-    data: Partial<Pick<UserProfile, "floor" | "letter" | "rentAmount" | "expensesAmount" | "coefficient">>
-  ) => void;
+  onUpdate: (uid: string, data: ResidentUpdate) => void;
   confirmingDelete: boolean;
   onRequestDelete: () => void;
   onCancelDelete: () => void;
@@ -130,13 +37,45 @@ function ResidentRow({
 }) {
   const [floor, setFloor] = useState(resident.floor ?? "");
   const [letter, setLetter] = useState(resident.letter ?? "");
-  const [rentAmount, setRentAmount] = useState(String(resident.rentAmount || ""));
   const [expensesAmount, setExpensesAmount] = useState(String(resident.expensesAmount || ""));
   const [coefficient, setCoefficient] = useState(String(resident.coefficient || ""));
+
+  const isOwner = resident.role === "PROPIETARIO";
 
   return (
     <tr className="border-t border-border">
       <td className="py-2.5 pr-4">{resident.fullName || resident.email}</td>
+      <td className="py-2.5 pr-4">
+        <Select
+          id={`rol-${resident.uid}`}
+          value={resident.role}
+          options={roleOptions}
+          onChange={(role) => {
+            if (role === resident.role) return;
+            // Un inquilino no integra el consejo ni debe expensas: al bajarlo de
+            // propietario se limpian esos datos para que no queden colgados.
+            onUpdate(
+              resident.uid,
+              role === "PROPIETARIO"
+                ? { role: "PROPIETARIO" }
+                : { role: "INQUILINO", councilMember: false, expensesAmount: 0, coefficient: 0 }
+            );
+          }}
+        />
+      </td>
+      <td className="py-2.5 pr-4 text-center">
+        {isOwner ? (
+          <input
+            type="checkbox"
+            aria-label={`Integra el consejo de propietarios: ${resident.fullName || resident.email}`}
+            checked={resident.councilMember ?? false}
+            onChange={(e) => onUpdate(resident.uid, { councilMember: e.target.checked })}
+            className="w-4 h-4 accent-navy"
+          />
+        ) : (
+          <span className="text-text-secondary">—</span>
+        )}
+      </td>
       <td className="py-2.5 pr-4">
         <input
           value={floor}
@@ -155,22 +94,8 @@ function ResidentRow({
           className="border border-border rounded-xl px-2 py-1.5 w-16"
         />
       </td>
-      {showRent && (
-        <td className="py-2.5 pr-4">
-          <input
-            type="number"
-            value={rentAmount}
-            onChange={(e) => setRentAmount(e.target.value)}
-            onBlur={() => {
-              const n = Number(rentAmount) || 0;
-              if (n !== resident.rentAmount) onUpdate(resident.uid, { rentAmount: n });
-            }}
-            className="border border-border rounded-xl px-2 py-1.5 w-28"
-          />
-        </td>
-      )}
       {showExpenses && (
-        <td className="py-2.5 pr-4">
+        isOwner ? <td className="py-2.5 pr-4">
           <input
             type="number"
             value={expensesAmount}
@@ -181,10 +106,10 @@ function ResidentRow({
             }}
             className="border border-border rounded-xl px-2 py-1.5 w-28"
           />
-        </td>
+        </td> : <td className="py-2.5 pr-4 text-text-secondary">—</td>
       )}
       {showExpenses && (
-        <td className="py-2.5 pr-4">
+        isOwner ? <td className="py-2.5 pr-4">
           <input
             type="number"
             step="0.01"
@@ -197,7 +122,7 @@ function ResidentRow({
             placeholder="2.35"
             className="border border-border rounded-xl px-2 py-1.5 w-24"
           />
-        </td>
+        </td> : <td className="py-2.5 pr-4 text-text-secondary">—</td>
       )}
       <td className="py-2.5">
         {confirmingDelete ? (
@@ -221,17 +146,15 @@ function ResidentRow({
 }
 
 /**
- * Unidades (sólo Administrador): piso, letra, monto y coeficiente de
- * copropiedad de cada inquilino YA REGISTRADO en el edificio — ya no hay un
- * documento de "unidad" aparte (buildings/{id}/units con alícuota se eliminó
- * junto con la liquidación automática por prorrateo; el coeficiente de
- * copropiedad es ese mismo concepto, con su nombre técnico correcto, que
- * vuelve acá para una futura liquidación automática de expensas — todavía no
- * calcula nada). El inquilino puede ver su propio coeficiente (Mi perfil) pero
- * no editarlo: sólo lo escribe el Administrador (ver firestore.rules).
- * "Quitar asignación" no borra la cuenta del inquilino: sólo limpia
- * piso/letra/monto/coeficiente, igual que si nunca se le hubiera asignado
- * nada — ver conversación de diseño.
+ * Unidades (sólo Administrador): rol, consejo, piso, letra, expensas y coeficiente
+ * de copropiedad de cada residente YA REGISTRADO en el edificio, sin un documento de
+ * unidad aparte. Toda cuenta nueva nace INQUILINO; acá el Administrador la pasa a
+ * PROPIETARIO una vez verificada la titularidad de la unidad (escritura), y marca
+ * quién integra el consejo de propietarios (art. 2064 CCyC). Expensas y coeficiente
+ * sólo valen para el propietario: el inquilino no debe expensas al consorcio (art.
+ * 2048). El consorcio no cobra alquiler, así que ese campo ya no existe. El residente
+ * puede ver su coeficiente (Mi perfil) pero no editarlo (ver firestore.rules).
+ * "Quitar asignación" no borra la cuenta: sólo limpia piso/letra/expensas/coeficiente.
  */
 export function UnidadesPage() {
   const { user } = useAuth();
@@ -242,13 +165,9 @@ export function UnidadesPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmingDeleteUid, setConfirmingDeleteUid] = useState<string | null>(null);
 
-  const showRent = building?.chargesRent ?? false;
   const showExpenses = building?.chargesExpenses ?? false;
 
-  async function handleUpdate(
-    uid: string,
-    data: Partial<Pick<UserProfile, "floor" | "letter" | "rentAmount" | "expensesAmount" | "coefficient">>
-  ) {
+  async function handleUpdate(uid: string, data: ResidentUpdate) {
     setActionError(null);
     try {
       await updateResident(uid, data);
@@ -261,7 +180,7 @@ export function UnidadesPage() {
     setActionError(null);
     setConfirmingDeleteUid(null);
     try {
-      await updateResident(uid, { floor: "", letter: "", rentAmount: 0, expensesAmount: 0, coefficient: 0 });
+      await updateResident(uid, { floor: "", letter: "", expensesAmount: 0, coefficient: 0 });
     } catch {
       setActionError("No se pudo quitar la asignación. Probá de nuevo.");
     }
@@ -271,7 +190,7 @@ export function UnidadesPage() {
     <div>
       <PageHeader
         title="Unidades"
-        subtitle="Piso, letra, monto y coeficiente de cada inquilino registrado en el edificio."
+        subtitle="Rol, consejo, piso, letra, expensas y coeficiente de cada residente registrado. Pasá a Propietario sólo a quien acreditó la titularidad de la unidad."
       />
 
       {buildingError && <p className="text-tag-red-fg text-sm mb-4">{buildingError}</p>}
@@ -281,17 +200,18 @@ export function UnidadesPage() {
         <p className="text-sm text-text-secondary">Cargando…</p>
       ) : residents.length === 0 ? (
         <EmptyState icon={<IconUsers />}>
-          Todavía no se registró ningún inquilino en este edificio.
+          Todavía no se registró ningún residente en este edificio.
         </EmptyState>
       ) : (
         <Card className="p-5 overflow-x-auto">
-          <table className="w-full text-sm min-w-[640px]">
+          <table className="w-full text-sm min-w-[820px]">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-text-secondary">
-                <th className="pb-2 pr-4">Inquilino</th>
+                <th className="pb-2 pr-4">Residente</th>
+                <th className="pb-2 pr-4">Rol</th>
+                <th className="pb-2 pr-4">Consejo</th>
                 <th className="pb-2 pr-4">Piso</th>
                 <th className="pb-2 pr-4">Letra</th>
-                {showRent && <th className="pb-2 pr-4">Alquiler</th>}
                 {showExpenses && <th className="pb-2 pr-4">Expensas</th>}
                 {showExpenses && <th className="pb-2 pr-4">Coeficiente (%)</th>}
                 <th className="pb-2"></th>
@@ -302,7 +222,6 @@ export function UnidadesPage() {
                 <ResidentRow
                   key={resident.uid}
                   resident={resident}
-                  showRent={showRent}
                   showExpenses={showExpenses}
                   onUpdate={handleUpdate}
                   confirmingDelete={confirmingDeleteUid === resident.uid}
@@ -316,7 +235,6 @@ export function UnidadesPage() {
         </Card>
       )}
 
-      {showRent && <RentIpcSection buildingId={buildingId} residents={residents} />}
     </div>
   );
 }

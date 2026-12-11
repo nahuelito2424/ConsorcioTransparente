@@ -11,8 +11,8 @@ interface UseAuthResult {
 }
 
 /**
- * Expone el perfil del usuario autenticado (o null), para cualquiera de los dos roles
- * (ADMINISTRADOR, INQUILINO — los mismos que la app Android). Si el perfil no
+ * Expone el perfil del usuario autenticado (o null), para cualquiera de los tres roles
+ * (ADMINISTRADOR, PROPIETARIO, INQUILINO — los mismos que la app Android). Si el perfil no
  * existe o no tiene un rol válido, desloguea de inmediato: no hay un tercer estado a
  * medio loguear. Qué pantallas ve cada rol lo decide el ruteo (ver App.tsx), no este hook.
  */
@@ -32,7 +32,8 @@ export function useAuth(): UseAuthResult {
       try {
         const snap = await getDoc(doc(db, "users", firebaseUser.uid));
         const profile = snap.data() as UserProfile | undefined;
-        const validRole = profile?.role === "ADMINISTRADOR" || profile?.role === "INQUILINO";
+        const validRole =
+          profile?.role === "ADMINISTRADOR" || profile?.role === "PROPIETARIO" || profile?.role === "INQUILINO";
 
         if (!profile || !validRole) {
           setError("No se pudo verificar tu perfil. Probá de nuevo.");

@@ -79,7 +79,7 @@ export function useMyPayments(buildingId: string, uid: string) {
   }
 
   // Mismo callable que payWithMercadoPago (Android, PagarViewModel.kt): el monto lo
-  // recalcula el server a partir de rentAmount/expensesAmount, nunca se manda desde
+  // recalcula el server a partir de expensesAmount, nunca se manda desde
   // acá — ver el comentario de createMercadoPagoPreference en functions/index.js.
   async function createMercadoPagoPreference(period: string): Promise<string> {
     const call = httpsCallable<{ buildingId: string; period: string }, { initPoint: string }>(

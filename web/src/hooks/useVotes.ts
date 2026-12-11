@@ -62,30 +62,32 @@ export async function getMyResponse(buildingId: string, voteId: string, uid: str
   return snap.exists() ? (snap.data() as VoteResponse) : null;
 }
 
-/** Conteo por opción — sólo se pide una vez (ya votaste, o la votación cerró), no en vivo. */
-export async function getResultCounts(buildingId: string, voteId: string, optionCount: number): Promise<number[]> {
-  const counts = new Array(optionCount).fill(0);
+/** Todas las respuestas (una por unidad funcional, con su coeficiente) para el
+ * cómputo de la doble mayoría (lib/votacion.ts) — sólo se pide una vez (ya votaste,
+ * o la votación cerró), no en vivo. */
+export async function getResponses(buildingId: string, voteId: string): Promise<VoteResponse[]> {
   const snap = await getDocs(collection(db, "buildings", buildingId, "votes", voteId, "responses"));
-  for (const d of snap.docs) {
-    const idx = (d.data() as VoteResponse).optionIndex;
-    if (idx >= 0 && idx < optionCount) counts[idx]++;
-  }
-  return counts;
+  return snap.docs.map((d) => ({ ...(d.data() as VoteResponse), uid: d.id }));
 }
 
 // Mismo chequeo que FirebaseVoteRepository.submitVote (Android): firestore.rules no
 // valida closesAt/isClosed en responses/{uid}.create, así que sin esto un voto podría
-// quedar registrado después del cierre de una votación vinculante.
-export async function submitVote(buildingId: string, vote: VoteTopic, uid: string, optionIndex: number) {
+// quedar registrado después del cierre. `coefficient` es el de la unidad del
+// propietario que vota: la regla exige que coincida con su perfil (art. 2060 CCyC,
+// el voto pesa según la parte proporcional indivisa de la unidad).
+export async function submitVote(
+  buildingId: string,
+  vote: VoteTopic,
+  uid: string,
+  optionIndex: number,
+  coefficient: number
+) {
   if (isVoteClosed(vote)) throw new Error("Esta votación ya cerró.");
-  await setDoc(doc(db, "buildings", buildingId, "votes", vote.id, "responses", uid), { uid, optionIndex });
-}
-
-/** Uids de quienes ya votaron — para el panel de seguimiento del Administrador
- * (VotacionesPage.tsx: "quién falta votar" cruzando esto con useBuildingResidents). */
-export async function getResponseUids(buildingId: string, voteId: string): Promise<string[]> {
-  const snap = await getDocs(collection(db, "buildings", buildingId, "votes", voteId, "responses"));
-  return snap.docs.map((d) => d.id);
+  await setDoc(doc(db, "buildings", buildingId, "votes", vote.id, "responses", uid), {
+    uid,
+    optionIndex,
+    coefficient,
+  });
 }
 
 // Misma lógica que FirebaseVoteRepository.createVote (Android, CreateVoteActivity) —
@@ -96,10 +98,16 @@ export async function createVote(
   description: string,
   options: string[],
   closesAt: Date | null,
-  createdByUid: string
+  createdByUid: string,
+  // Base del cómputo de la doble mayoría: las unidades con propietario y coeficiente
+  // al momento de convocar (ver VoteTopic en types.ts).
+  totals: { totalUnits: number; totalCoefficient: number }
 ) {
   if (options.filter((o) => o.trim().length > 0).length < 2) {
     throw new Error("Una votación necesita al menos 2 opciones.");
+  }
+  if (totals.totalUnits <= 0) {
+    throw new Error("No hay propietarios con coeficiente cargado: asignalos en Unidades antes de convocar.");
   }
   const ref = doc(collection(db, "buildings", buildingId, "votes"));
   await setDoc(ref, {
@@ -110,6 +118,8 @@ export async function createVote(
     isClosed: false,
     createdByUid,
     createdAt: serverTimestamp(),
+    totalUnits: totals.totalUnits,
+    totalCoefficient: Math.round(totals.totalCoefficient * 100) / 100,
   });
 }
 

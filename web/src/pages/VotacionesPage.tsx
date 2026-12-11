@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/useAuth";
-import { useBuildingResidents } from "../hooks/useBuildingResidents";
-import { createVote, deleteVote, getResponseUids, isVoteClosed, updateVote, useVotes } from "../hooks/useVotes";
-import type { VoteTopic } from "../types";
+import { useBuildingOwners } from "../hooks/useBuildingResidents";
+import { createVote, deleteVote, getResponses, isVoteClosed, updateVote, useVotes } from "../hooks/useVotes";
+import type { VoteResponse, VoteTopic } from "../types";
+import { VoteTally } from "../components/VoteTally";
 import { Card } from "../components/Card";
 import { Button } from "../components/Button";
 import { PageHeader } from "../components/PageHeader";
@@ -149,7 +150,7 @@ function VoteCard({ vote, buildingId, residentUids, residentName }: {
   residentUids: string[];
   residentName: (uid: string) => string;
 }) {
-  const [votedUids, setVotedUids] = useState<string[] | null>(null);
+  const [responses, setResponses] = useState<VoteResponse[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -157,8 +158,7 @@ function VoteCard({ vote, buildingId, residentUids, residentName }: {
 
   async function load() {
     setLoading(true);
-    const uids = await getResponseUids(buildingId, vote.id);
-    setVotedUids(uids);
+    setResponses(await getResponses(buildingId, vote.id));
     setLoading(false);
   }
 
@@ -192,6 +192,7 @@ function VoteCard({ vote, buildingId, residentUids, residentName }: {
   }
 
   const closed = isVoteClosed(vote);
+  const votedUids = responses?.map((r) => r.uid) ?? null;
   const votedSet = new Set(votedUids ?? []);
   const missing = residentUids.filter((uid) => !votedSet.has(uid));
   const total = residentUids.length;
@@ -218,7 +219,7 @@ function VoteCard({ vote, buildingId, residentUids, residentName }: {
         <>
           <div className="flex items-center justify-between text-sm mb-1">
             <span className="text-text-primary font-medium">
-              {votedUids?.length ?? 0} de {total} votaron
+              {votedUids?.length ?? 0} de {total} unidades votaron
             </span>
             <span className="text-text-secondary">{pct}%</span>
           </div>
@@ -241,8 +242,14 @@ function VoteCard({ vote, buildingId, residentUids, residentName }: {
             </details>
           ) : (
             <p className="text-sm text-tag-green-fg flex items-center gap-1.5 mb-3">
-              <IconCheck width={16} height={16} /> Todos los vecinos con unidad asignada ya votaron.
+              <IconCheck width={16} height={16} /> Ya votaron todas las unidades con propietario.
             </p>
+          )}
+
+          {responses && responses.length > 0 && (
+            <div className="border-t border-border pt-3 mb-3">
+              <VoteTally vote={vote} responses={responses} />
+            </div>
           )}
         </>
       )}
@@ -279,7 +286,9 @@ export function VotacionesPage() {
   const { user } = useAuth();
   const buildingId = user?.buildingId ?? "";
   const { votes, loading, error } = useVotes(buildingId);
-  const residents = useBuildingResidents(buildingId);
+  // Sólo votan los propietarios con coeficiente cargado: una unidad, un voto (art.
+  // 2060 CCyC). Son la base del cómputo y la lista de "falta votar".
+  const residents = useBuildingOwners(buildingId).filter((r) => (r.coefficient ?? 0) > 0);
   const [creating, setCreating] = useState(false);
 
   function residentName(uid: string) {
@@ -290,7 +299,7 @@ export function VotacionesPage() {
     <div>
       <PageHeader
         title="Votaciones"
-        subtitle="Seguimiento de participación y creación de nuevas convocatorias"
+        subtitle="Consultas por unidad funcional con doble mayoría (art. 2060 CCyC): seguimiento y nuevas convocatorias"
       />
 
       <div className="mb-6">
@@ -300,7 +309,10 @@ export function VotacionesPage() {
             submitLabel="Crear votación"
             onCancel={() => setCreating(false)}
             onSubmit={async (data) => {
-              await createVote(buildingId, data.title, data.description, data.options, data.closesAt, user?.uid ?? "");
+              await createVote(buildingId, data.title, data.description, data.options, data.closesAt, user?.uid ?? "", {
+                totalUnits: residents.length,
+                totalCoefficient: residents.reduce((s, r) => s + (r.coefficient ?? 0), 0),
+              });
               setCreating(false);
             }}
           />

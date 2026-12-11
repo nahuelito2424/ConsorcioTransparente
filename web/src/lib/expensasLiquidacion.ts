@@ -40,7 +40,9 @@ export function calcularExpensasLiquidacion(
 
   const gastosComunes = comunes.reduce((sum, e) => sum + e.amount, 0);
 
-  const assigned = residents.filter((r) => r.floor || r.letter);
+  // Sólo el PROPIETARIO debe expensas al consorcio (art. 2048 CCyC); el inquilino es
+  // ocupante y no se le liquida nada aunque tenga unidad asignada.
+  const assigned = residents.filter((r) => r.role === "PROPIETARIO" && (r.floor || r.letter));
   const missingCoefficients = assigned
     .filter((r) => !r.coefficient)
     .map((r) => ({ uid: r.uid, fullName: r.fullName || r.email }));

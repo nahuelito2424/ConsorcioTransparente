@@ -20,12 +20,11 @@ function expense(overrides: Partial<Expense>): Expense {
 function resident(overrides: Partial<UserProfile>): UserProfile {
   return {
     uid: "u1",
-    fullName: "Inquilino",
+    fullName: "Propietario",
     email: "",
-    role: "INQUILINO",
+    role: "PROPIETARIO",
     buildingId: "b1",
     unitId: "",
-    rentAmount: 0,
     expensesAmount: 0,
     floor: "1",
     letter: "A",
@@ -62,18 +61,18 @@ describe("calcularExpensasLiquidacion", () => {
     expect(r.perTenant.u2).toBe(5000); // nada de lo individual de u1
   });
 
-  test("si falta el coeficiente de algún inquilino con unidad asignada, no calcula nada", () => {
+  test("si falta el coeficiente de algún propietario con unidad asignada, no calcula nada", () => {
     const expenses = [expense({ amount: 10000 })];
     const residents = [
       resident({ uid: "u1", coefficient: 50 }),
       resident({ uid: "u2", coefficient: undefined }),
     ];
     const r = calcularExpensasLiquidacion(expenses, residents, "2026-10");
-    expect(r.missingCoefficients).toEqual([{ uid: "u2", fullName: "Inquilino" }]);
+    expect(r.missingCoefficients).toEqual([{ uid: "u2", fullName: "Propietario" }]);
     expect(r.perTenant).toEqual({});
   });
 
-  test("un inquilino sin piso/letra (sin unidad asignada todavía) no bloquea ni se calcula", () => {
+  test("un propietario sin piso/letra (sin unidad asignada todavía) no bloquea ni se calcula", () => {
     const expenses = [expense({ amount: 10000 })];
     const residents = [
       resident({ uid: "u1", coefficient: 100 }),
@@ -93,5 +92,15 @@ describe("calcularExpensasLiquidacion", () => {
     const residents = [resident({ uid: "u1", coefficient: 100 })];
     const r = calcularExpensasLiquidacion(expenses, residents, "2026-10");
     expect(r.gastosComunes).toBe(10000);
+  });
+
+  test("no le liquida expensas a un INQUILINO aunque tenga unidad y coeficiente cargados", () => {
+    const expenses = [expense({ amount: 10000 })];
+    const residents = [
+      resident({ uid: "dueño", coefficient: 50 }),
+      resident({ uid: "ocupante", role: "INQUILINO", coefficient: 50 }),
+    ];
+    const result = calcularExpensasLiquidacion(expenses, residents, "2026-10");
+    expect(result.perTenant).toEqual({ dueño: 5000 });
   });
 });

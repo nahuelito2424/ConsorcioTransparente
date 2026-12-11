@@ -3,7 +3,7 @@ import { useAuth } from "../auth/useAuth";
 import { useExpenses } from "../hooks/useExpenses";
 import { usePayments } from "../hooks/usePayments";
 import { useTicketsACobrarCount } from "../hooks/useTickets";
-import { useBuildingResidents } from "../hooks/useBuildingResidents";
+import { useBuildingOwners } from "../hooks/useBuildingResidents";
 import { KpiCard } from "../components/KpiCard";
 import { StatusStamp } from "../components/StatusStamp";
 import { RadioGroup } from "../components/RadioGroup";
@@ -33,14 +33,14 @@ export function InicioPage() {
   const { payments, loading: paymentsLoading, error: paymentsError } = usePayments(buildingId, currentPeriod);
   const { count: ticketsACobrar, loading: ticketsLoading, error: ticketsError } =
     useTicketsACobrarCount(buildingId);
-  const residents = useBuildingResidents(buildingId);
+  const residents = useBuildingOwners(buildingId);
   const loading = expensesLoading || paymentsLoading || ticketsLoading;
   const error = expensesError || paymentsError || ticketsError;
   const [filter, setFilter] = useState<Filter>("TODOS");
 
-  // "Asignado" = tiene un monto de alquiler y/o expensas cargado desde Unidades — ya
-  // no hay un documento de unidad aparte (ver types.ts, UserProfile.floor/letter).
-  const assignedResidents = residents.filter((r) => r.rentAmount > 0 || r.expensesAmount > 0);
+  // "Asignado" = propietario con expensas liquidadas — el inquilino no debe expensas
+  // al consorcio (art. 2048 CCyC), así que no cuenta para la morosidad.
+  const assignedResidents = residents.filter((r) => r.expensesAmount > 0);
   const paidCount = assignedResidents.filter((r) =>
     payments.some((p) => p.uid === r.uid && p.status === "PAGADO")
   ).length;
