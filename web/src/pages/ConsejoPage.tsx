@@ -2,6 +2,7 @@ import { useAuth } from "../auth/useAuth";
 import { usePayments } from "../hooks/usePayments";
 import { useExpenses } from "../hooks/useExpenses";
 import { useResidentProfiles } from "../hooks/useResidentProfiles";
+import { useReserveFund } from "../hooks/useReserveFund";
 import { toPeriod } from "../lib/period";
 import { Card } from "../components/Card";
 import { KpiCard } from "../components/KpiCard";
@@ -38,6 +39,7 @@ export function ConsejoPage() {
   );
   const { expenses } = useExpenses(isCouncil ? buildingId : "");
   const { profiles } = useResidentProfiles(isCouncil ? buildingId : "");
+  const { balance: reserveBalance } = useReserveFund(isCouncil ? buildingId : "");
 
   if (!isCouncil) {
     return (
@@ -65,10 +67,11 @@ export function ConsejoPage() {
         subtitle={`Control de la recaudación de expensas — ${period} (art. 2064 CCyC)`}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <KpiCard value={currency.format(cobrado)} label="Cobrado (verificado)" tone="green" />
         <KpiCard value={currency.format(aVerificar)} label="Pagos a verificar" tone="yellow" />
         <KpiCard value={currency.format(gastosVerificados)} label="Gastos verificados del mes" tone="blue" />
+        <KpiCard value={currency.format(reserveBalance)} label="Saldo del fondo de reserva" tone="purple" />
       </div>
 
       <h2 className="font-serif text-lg font-bold text-text-primary mb-3">Pagos del período</h2>

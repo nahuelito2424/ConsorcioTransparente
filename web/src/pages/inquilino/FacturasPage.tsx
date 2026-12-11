@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAuth } from "../../auth/useAuth";
 import { useBuilding } from "../../hooks/useBuilding";
 import { useMyPayments } from "../../hooks/useMyPayments";
+import { useMyExpensasLiquidacion } from "../../hooks/useReserveFund";
 import { toPeriod } from "../../lib/period";
 import { StatusStamp } from "../../components/StatusStamp";
 import { Dropzone } from "../../components/Dropzone";
@@ -42,6 +43,7 @@ export function FacturasPage() {
   const [mpError, setMpError] = useState<string | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
+  const { liquidacion } = useMyExpensasLiquidacion(buildingId, user?.uid ?? "", currentPeriod);
   const loading = buildingLoading || paymentsLoading;
   const currentPayment = payments.find((p) => p.period === currentPeriod) ?? null;
   const history = payments.filter((p) => p.period !== currentPeriod);
@@ -120,7 +122,14 @@ export function FacturasPage() {
                     <p className="font-serif text-xl font-bold text-text-primary mb-2">
                       {currency.format(breakdown.expensas)}
                     </p>
-                    <p className="text-xs text-text-secondary">Monto cargado por el Administrador.</p>
+                    {liquidacion && liquidacion.total === breakdown.expensas && liquidacion.reserveContribution > 0 ? (
+                      <p className="text-xs text-text-secondary">
+                        Incluye {currency.format(liquidacion.reserveContribution)} ({liquidacion.reserveFundPercent} %)
+                        de aporte al fondo de reserva del edificio (art. 2050 CCyC).
+                      </p>
+                    ) : (
+                      <p className="text-xs text-text-secondary">Monto liquidado por el Administrador.</p>
+                    )}
                   </Card>
                 )}
               </div>

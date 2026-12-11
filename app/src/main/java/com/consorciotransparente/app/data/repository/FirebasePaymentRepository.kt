@@ -1,6 +1,7 @@
 package com.consorciotransparente.app.data.repository
 
 import android.net.Uri
+import com.consorciotransparente.app.data.model.ExpensasLiquidacion
 import com.consorciotransparente.app.data.model.Payment
 import com.consorciotransparente.app.data.model.PaymentMethod
 import com.consorciotransparente.app.data.model.PaymentStatus
@@ -91,5 +92,16 @@ class FirebasePaymentRepository(
             .await()
         val data = result.getData() as? Map<*, *>
         return data?.get("initPoint") as? String ?: error("Mercado Pago no devolvió una URL de pago.")
+    }
+
+    override suspend fun getCurrentExpensasLiquidacion(
+        buildingId: String,
+        uid: String,
+        period: String
+    ): ExpensasLiquidacion? {
+        val doc = db.collection("buildings").document(buildingId)
+            .collection("expensasLiquidaciones").document(docId(uid, period))
+            .get().await()
+        return doc.toObject(ExpensasLiquidacion::class.java)
     }
 }

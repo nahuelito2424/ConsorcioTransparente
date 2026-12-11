@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import type { Building } from "../types";
 
@@ -28,4 +28,10 @@ export function useBuilding(buildingId: string) {
   }, [buildingId]);
 
   return { building, loading, error };
+}
+
+/** % del fondo de reserva (art. 2050 CCyC) — sólo el Administrador (regla existente de
+ * update de buildings/{id}). */
+export async function updateReserveFundPercent(buildingId: string, reserveFundPercent: number) {
+  await updateDoc(doc(db, "buildings", buildingId), { reserveFundPercent });
 }

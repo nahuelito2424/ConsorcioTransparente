@@ -138,6 +138,8 @@ async function seed() {
     address: "Av. Libertador 1420",
     chargesExpenses: true,
     expensesDueDay: 10,
+    // Fondo de reserva (art. 2050 CCyC): 2,5 % sobre la parte prorrateada.
+    reserveFundPercent: 2.5,
     reminderDaysBefore: 5,
     hasEncargado: true,
     amenities: [],
@@ -149,6 +151,16 @@ async function seed() {
   const now = new Date();
   const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const lastPeriod = `${lastMonth.getFullYear()}-${String(lastMonth.getMonth() + 1).padStart(2, "0")}`;
+  // Aporte del mes pasado al fondo de reserva, para que el saldo no arranque en 0.
+  await db.doc(`buildings/${buildingId}/reserveFundMovements/${lastPeriod}`).set({
+    type: "CONTRIBUCION",
+    amount: 12000,
+    period: lastPeriod,
+    description: `Aporte de las expensas de ${lastPeriod} (2.5 %)`,
+    receiptUrl: "",
+    createdByUid: adminUid,
+    createdAt: Timestamp.fromDate(lastMonth),
+  });
   await db.doc(`buildings/${buildingId}/payments/${tenant1Uid}_${lastPeriod}`).set({
     uid: tenant1Uid,
     period: lastPeriod,

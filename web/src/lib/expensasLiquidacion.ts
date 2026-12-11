@@ -6,12 +6,28 @@ export interface MissingCoefficient {
   fullName: string;
 }
 
+/** Desglose de la expensa de un propietario — lo que se guarda en
+ * buildings/{id}/expensasLiquidaciones/{uid}_{period} para que Facturas pueda mostrar
+ * exacto cuánto va al fondo de reserva. `share + reserveContribution + individual`
+ * suma SIEMPRE exacto `total` (ver decisión 7 del diseño del fondo de reserva). */
+export interface TenantLiquidacion {
+  share: number;
+  reserveContribution: number;
+  individual: number;
+  total: number;
+}
+
 export interface ExpensasLiquidacionResult {
   /** Total de gastos VERIFICADO del período que SÍ se prorratean (excluye los
    * imputados individualmente a un inquilino puntual). */
   gastosComunes: number;
-  /** uid -> nuevo expensesAmount, sólo si missingCoefficients está vacío. */
-  perTenant: Record<string, number>;
+  /** uid -> desglose y nuevo expensesAmount (`total`), sólo si missingCoefficients
+   * está vacío. */
+  perTenant: Record<string, TenantLiquidacion>;
+  /** Aporte total al fondo de reserva del período: la suma de los reserveContribution
+   * ya resueltos de cada propietario (no un cálculo aparte), así la planilla del fondo
+   * y la pantalla de cada propietario siempre cierran entre sí. */
+  reserveFundTotal: number;
   /** Si no está vacío, no se puede calcular todavía — hay que cargar el coeficiente
    * de estos inquilinos primero (pedido explícito del usuario). */
   missingCoefficients: MissingCoefficient[];
@@ -30,7 +46,11 @@ export interface ExpensasLiquidacionResult {
 export function calcularExpensasLiquidacion(
   expenses: Expense[],
   residents: UserProfile[],
-  period: string
+  period: string,
+  /** % para el fondo de reserva (art. 2050 CCyC), ej. 2.5 = 2,5 %. Se aplica sólo sobre
+   * la parte prorrateada, nunca sobre lo imputado individualmente. 0/ausente = fondo
+   * inactivo (mismo resultado que antes de esta feature). */
+  reserveFundPercent = 0
 ): ExpensasLiquidacionResult {
   const thisPeriodVerificados = expenses.filter(
     (e) => e.createdAt && toPeriod(e.createdAt) === period && e.status === "VERIFICADO"
@@ -47,16 +67,25 @@ export function calcularExpensasLiquidacion(
     .filter((r) => !r.coefficient)
     .map((r) => ({ uid: r.uid, fullName: r.fullName || r.email }));
 
-  const perTenant: Record<string, number> = {};
+  const perTenant: Record<string, TenantLiquidacion> = {};
+  let reserveFundTotal = 0;
   if (missingCoefficients.length === 0) {
     for (const resident of assigned) {
-      const share = gastosComunes * ((resident.coefficient ?? 0) / 100);
-      const individual = individuales
+      const rawShare = gastosComunes * ((resident.coefficient ?? 0) / 100);
+      const rawReserve = rawShare * (reserveFundPercent / 100);
+      const rawIndividual = individuales
         .filter((e) => e.imputedToUid === resident.uid)
         .reduce((sum, e) => sum + e.amount, 0);
-      perTenant[resident.uid] = Math.round(share + individual);
+      const share = Math.round(rawShare);
+      const individual = Math.round(rawIndividual);
+      const total = Math.round(rawShare + rawReserve + rawIndividual);
+      // El aporte es el resto, nunca redondeado aparte: así las tres partes suman
+      // exacto el total que ve el propietario.
+      const reserveContribution = total - share - individual;
+      perTenant[resident.uid] = { share, reserveContribution, individual, total };
+      reserveFundTotal += reserveContribution;
     }
   }
 
-  return { gastosComunes, perTenant, missingCoefficients };
+  return { gastosComunes, perTenant, missingCoefficients, reserveFundTotal };
 }

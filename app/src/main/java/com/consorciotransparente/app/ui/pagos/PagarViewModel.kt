@@ -5,6 +5,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.consorciotransparente.app.data.model.ExpensasLiquidacion
 import com.consorciotransparente.app.data.model.Payment
 import com.consorciotransparente.app.data.model.Role
 import com.consorciotransparente.app.data.repository.AuthRepository
@@ -21,7 +22,10 @@ data class PagoUiState(
     val total: Double,
     val cbu: String,
     val alias: String,
-    val payment: Payment?
+    val payment: Payment?,
+    // Desglose del fondo de reserva — sólo si coincide con el monto actual (si el
+    // Administrador lo pisó a mano después, mostrarlo sería mentir sobre el origen).
+    val liquidacion: ExpensasLiquidacion?
 )
 
 /** HU-03: las expensas que un PROPIETARIO debe pagar este mes y cómo pagarlas
@@ -64,6 +68,8 @@ class PagarViewModel(
                     if (building?.chargesExpenses == true && user.expensesAmount > 0.0) put("expensas", user.expensesAmount)
                 }
                 val payment = paymentRepo.getCurrentPayment(buildingId, uid, period)
+                val liquidacion = paymentRepo.getCurrentExpensasLiquidacion(buildingId, uid, period)
+                    ?.takeIf { it.total == user.expensesAmount }
 
                 _state.value = Resource.Success(
                     PagoUiState(
@@ -72,7 +78,8 @@ class PagarViewModel(
                         total = breakdown.values.sum(),
                         cbu = building?.cbu.orEmpty(),
                         alias = building?.alias.orEmpty(),
-                        payment = payment
+                        payment = payment,
+                        liquidacion = liquidacion
                     )
                 )
             } catch (e: Exception) {

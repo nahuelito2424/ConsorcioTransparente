@@ -685,3 +685,76 @@ describe("buildings/{buildingId}/reservations — margen de 24 h (DEF-03)", () =
     await assertSucceeds(deleteDoc(doc(db, "buildings/building-a/reservations/r4")));
   });
 });
+
+describe("fondo de reserva — reserveFundMovements y expensasLiquidaciones", () => {
+  const movement = (over: Record<string, unknown>) => ({
+    type: "CONTRIBUCION",
+    amount: 1000,
+    period: "2026-12",
+    description: "Aporte",
+    receiptUrl: "",
+    createdByUid: "admin-a",
+    ...over,
+  });
+
+  test("el Administrador registra el aporte del período", async () => {
+    const db = testEnv.authenticatedContext("admin-a").firestore();
+    await assertSucceeds(setDoc(doc(db, "buildings/building-a/reserveFundMovements/2026-12"), movement({})));
+  });
+
+  test("el Administrador sobreescribe el aporte del mismo período al recalcular", async () => {
+    const db = testEnv.authenticatedContext("admin-a").firestore();
+    await setDoc(doc(db, "buildings/building-a/reserveFundMovements/2026-12"), movement({}));
+    await assertSucceeds(
+      setDoc(doc(db, "buildings/building-a/reserveFundMovements/2026-12"), movement({ amount: 1500 }))
+    );
+  });
+
+  test("un retiro sin comprobante se rechaza", async () => {
+    const db = testEnv.authenticatedContext("admin-a").firestore();
+    await assertFails(setDoc(doc(db, "buildings/building-a/reserveFundMovements/r1"), movement({ type: "RETIRO" })));
+    await assertSucceeds(
+      setDoc(doc(db, "buildings/building-a/reserveFundMovements/r2"), movement({ type: "RETIRO", receiptUrl: "x" }))
+    );
+  });
+
+  test("un propietario lee el fondo pero no puede registrar movimientos", async () => {
+    const db = testEnv.authenticatedContext("propietario-a").firestore();
+    await assertSucceeds(getDoc(doc(db, "buildings/building-a/reserveFundMovements/2026-12")));
+    await assertFails(
+      setDoc(doc(db, "buildings/building-a/reserveFundMovements/x"), movement({ createdByUid: "propietario-a" }))
+    );
+  });
+
+  async function seedLiquidacion() {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(context.firestore().doc("buildings/building-a/expensasLiquidaciones/propietario-a_2026-12"), {
+        uid: "propietario-a",
+        period: "2026-12",
+        share: 10000,
+        reserveContribution: 250,
+        individual: 0,
+        total: 10250,
+      });
+    });
+  }
+
+  test("el propietario lee su propio desglose, otro propietario no", async () => {
+    await seedLiquidacion();
+    const own = testEnv.authenticatedContext("propietario-a").firestore();
+    await assertSucceeds(getDoc(doc(own, "buildings/building-a/expensasLiquidaciones/propietario-a_2026-12")));
+    const other = testEnv.authenticatedContext("consejero-a").firestore();
+    await assertFails(getDoc(doc(other, "buildings/building-a/expensasLiquidaciones/propietario-a_2026-12")));
+  });
+
+  test("un no-administrador no puede escribir un desglose", async () => {
+    const db = testEnv.authenticatedContext("propietario-a").firestore();
+    await assertFails(
+      setDoc(doc(db, "buildings/building-a/expensasLiquidaciones/propietario-a_2026-12"), {
+        uid: "propietario-a",
+        period: "2026-12",
+        total: 1,
+      })
+    );
+  });
+});

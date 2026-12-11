@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { calcularExpensasLiquidacion } from "./expensasLiquidacion";
 import type { Expense, UserProfile } from "../types";
+import type { TenantLiquidacion } from "./expensasLiquidacion";
+
+function totals(perTenant: Record<string, TenantLiquidacion>): Record<string, number> {
+  return Object.fromEntries(Object.entries(perTenant).map(([uid, t]) => [uid, t.total]));
+}
 
 function expense(overrides: Partial<Expense>): Expense {
   return {
@@ -42,7 +47,7 @@ describe("calcularExpensasLiquidacion", () => {
     ];
     const r = calcularExpensasLiquidacion(expenses, residents, "2026-10");
     expect(r.gastosComunes).toBe(10000);
-    expect(r.perTenant).toEqual({ u1: 3000, u2: 7000 });
+    expect(totals(r.perTenant)).toEqual({ u1: 3000, u2: 7000 });
     expect(r.missingCoefficients).toEqual([]);
   });
 
@@ -57,8 +62,8 @@ describe("calcularExpensasLiquidacion", () => {
     ];
     const r = calcularExpensasLiquidacion(expenses, residents, "2026-10");
     expect(r.gastosComunes).toBe(10000);
-    expect(r.perTenant.u1).toBe(5500); // 5000 de prorrateo + 500 individual
-    expect(r.perTenant.u2).toBe(5000); // nada de lo individual de u1
+    expect(r.perTenant.u1.total).toBe(5500); // 5000 de prorrateo + 500 individual
+    expect(r.perTenant.u2.total).toBe(5000); // nada de lo individual de u1
   });
 
   test("si falta el coeficiente de algún propietario con unidad asignada, no calcula nada", () => {
@@ -80,7 +85,7 @@ describe("calcularExpensasLiquidacion", () => {
     ];
     const r = calcularExpensasLiquidacion(expenses, residents, "2026-10");
     expect(r.missingCoefficients).toEqual([]);
-    expect(r.perTenant).toEqual({ u1: 10000 });
+    expect(totals(r.perTenant)).toEqual({ u1: 10000 });
   });
 
   test("sólo entran los gastos VERIFICADO del período pedido", () => {
@@ -101,6 +106,47 @@ describe("calcularExpensasLiquidacion", () => {
       resident({ uid: "ocupante", role: "INQUILINO", coefficient: 50 }),
     ];
     const result = calcularExpensasLiquidacion(expenses, residents, "2026-10");
-    expect(result.perTenant).toEqual({ dueño: 5000 });
+    expect(totals(result.perTenant)).toEqual({ dueño: 5000 });
+  });
+
+});
+
+describe("calcularExpensasLiquidacion — fondo de reserva (art. 2050 CCyC)", () => {
+  test("suma el % sólo sobre la parte prorrateada, no sobre lo imputado individualmente", () => {
+    const expenses = [
+      expense({ amount: 10000 }),
+      expense({ amount: 1000, imputedToUid: "u1" }),
+    ];
+    const residents = [resident({ uid: "u1", coefficient: 50 }), resident({ uid: "u2", coefficient: 50 })];
+    const r = calcularExpensasLiquidacion(expenses, residents, "2026-10", 10);
+    expect(r.perTenant.u1).toEqual({ share: 5000, reserveContribution: 500, individual: 1000, total: 6500 });
+    expect(r.perTenant.u2).toEqual({ share: 5000, reserveContribution: 500, individual: 0, total: 5500 });
+    expect(r.reserveFundTotal).toBe(1000);
+  });
+
+  test("las tres partes siempre suman exacto el total, aun con redondeo", () => {
+    const expenses = [expense({ amount: 10001 })];
+    const residents = [resident({ uid: "u1", coefficient: 33.33 }), resident({ uid: "u2", coefficient: 66.67 })];
+    const r = calcularExpensasLiquidacion(expenses, residents, "2026-10", 2.5);
+    for (const t of Object.values(r.perTenant)) {
+      expect(t.share + t.reserveContribution + t.individual).toBe(t.total);
+    }
+    expect(r.reserveFundTotal).toBe(r.perTenant.u1.reserveContribution + r.perTenant.u2.reserveContribution);
+  });
+
+  test("con el fondo inactivo (0 o ausente) el resultado es el de siempre", () => {
+    const expenses = [expense({ amount: 10000 })];
+    const residents = [resident({ uid: "u1", coefficient: 30 })];
+    const r = calcularExpensasLiquidacion(expenses, residents, "2026-10");
+    expect(r.perTenant.u1).toEqual({ share: 3000, reserveContribution: 0, individual: 0, total: 3000 });
+    expect(r.reserveFundTotal).toBe(0);
+  });
+
+  test("sin gastos comunes en el período el aporte es 0", () => {
+    const expenses = [expense({ amount: 2000, imputedToUid: "u1" })];
+    const residents = [resident({ uid: "u1", coefficient: 30 })];
+    const r = calcularExpensasLiquidacion(expenses, residents, "2026-10", 5);
+    expect(r.perTenant.u1.reserveContribution).toBe(0);
+    expect(r.reserveFundTotal).toBe(0);
   });
 });

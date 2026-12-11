@@ -14,6 +14,7 @@ import {
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { db, storage } from "../firebase";
 import type { Expense, ExpenseCategory } from "../types";
+import type { ExpensasLiquidacionResult } from "../lib/expensasLiquidacion";
 
 interface CreateExpenseParams {
   description: string;
@@ -124,14 +125,45 @@ export function useExpenses(buildingId: string) {
   return { expenses, loading, error, createExpense, updateExpense, deleteExpense };
 }
 
-/** Escribe el resultado de calcularExpensasLiquidacion (lib/expensasLiquidacion.ts) en
- * users/{uid}.expensesAmount de cada propietario, de una sola vez — mismo campo y misma
- * regla de Firestore que ya usa la carga manual de Unidades (UnidadesPage.tsx sigue
- * disponible para corregir un caso puntual a mano después). */
-export async function applyExpensasLiquidacion(perTenant: Record<string, number>) {
+/** Escribe el resultado de calcularExpensasLiquidacion (lib/expensasLiquidacion.ts) de
+ * una sola vez y de forma atómica (un batch): users/{uid}.expensesAmount de cada
+ * propietario (mismo campo que la carga manual de Unidades), el desglose por propietario
+ * en expensasLiquidaciones/{uid}_{period} y el aporte del período al fondo de reserva en
+ * reserveFundMovements/{period} — con id = period, así recalcular el mismo mes lo
+ * sobreescribe en vez de duplicarlo; si el aporte da 0 se borra (ver diseño del fondo de
+ * reserva, decisión 6). */
+export async function applyExpensasLiquidacion(params: {
+  buildingId: string;
+  period: string;
+  reserveFundPercent: number;
+  result: ExpensasLiquidacionResult;
+  createdByUid: string;
+}) {
+  const { buildingId, period, reserveFundPercent, result, createdByUid } = params;
   const batch = writeBatch(db);
-  for (const [uid, expensesAmount] of Object.entries(perTenant)) {
-    batch.update(doc(db, "users", uid), { expensesAmount });
+  for (const [uid, t] of Object.entries(result.perTenant)) {
+    batch.update(doc(db, "users", uid), { expensesAmount: t.total });
+    batch.set(doc(db, "buildings", buildingId, "expensasLiquidaciones", `${uid}_${period}`), {
+      uid,
+      period,
+      ...t,
+      reserveFundPercent,
+      appliedAt: serverTimestamp(),
+    });
+  }
+  const contributionRef = doc(db, "buildings", buildingId, "reserveFundMovements", period);
+  if (result.reserveFundTotal > 0) {
+    batch.set(contributionRef, {
+      type: "CONTRIBUCION",
+      amount: result.reserveFundTotal,
+      period,
+      description: `Aporte de las expensas de ${period} (${reserveFundPercent} %)`,
+      receiptUrl: "",
+      createdByUid,
+      createdAt: serverTimestamp(),
+    });
+  } else {
+    batch.delete(contributionRef);
   }
   await batch.commit();
 }

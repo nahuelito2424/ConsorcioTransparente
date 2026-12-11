@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useAuth } from "../auth/useAuth";
 import { useExpenses, applyExpensasLiquidacion } from "../hooks/useExpenses";
 import { useBuildingOwners } from "../hooks/useBuildingResidents";
+import { useBuilding } from "../hooks/useBuilding";
+import { ReserveFundSection } from "../components/ReserveFundSection";
 import { calcularExpensasLiquidacion } from "../lib/expensasLiquidacion";
 import { toPeriod } from "../lib/period";
 import { Select } from "../components/Select";
@@ -241,19 +243,31 @@ function ExpenseRow({
  * todo el edificio — ver applyExpensasLiquidacion en useExpenses.ts. Bloqueado (con el
  * aviso explícito que pidió el usuario) mientras falte el coeficiente de algún
  * inquilino con unidad asignada. */
-function ExpensasLiquidacionSection({ buildingId, expenses, period }: { buildingId: string; expenses: Expense[]; period: string }) {
+function ExpensasLiquidacionSection({
+  buildingId,
+  expenses,
+  period,
+  reserveFundPercent,
+  uid,
+}: {
+  buildingId: string;
+  expenses: Expense[];
+  period: string;
+  reserveFundPercent: number;
+  uid: string;
+}) {
   const residents = useBuildingOwners(buildingId);
   const [applying, setApplying] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
-  const result = calcularExpensasLiquidacion(expenses, residents, period);
+  const result = calcularExpensasLiquidacion(expenses, residents, period, reserveFundPercent);
   const tenantCount = Object.keys(result.perTenant).length;
 
   async function handleApply() {
     setApplying(true);
     setFeedback(null);
     try {
-      await applyExpensasLiquidacion(result.perTenant);
-      setFeedback({ ok: true, message: `Expensas actualizadas para ${tenantCount} inquilino(s).` });
+      await applyExpensasLiquidacion({ buildingId, period, reserveFundPercent, result, createdByUid: uid });
+      setFeedback({ ok: true, message: `Expensas actualizadas para ${tenantCount} propietario(s).` });
     } catch {
       setFeedback({ ok: false, message: "No se pudo aplicar el cálculo. Probá de nuevo." });
     } finally {
@@ -266,9 +280,15 @@ function ExpensasLiquidacionSection({ buildingId, expenses, period }: { building
       <h2 className="font-serif text-lg font-bold text-text-primary mb-1">Calcular expensas de {period}</h2>
       <p className="text-sm text-text-secondary mb-3">
         Gastos comunes a prorratear este período: <strong>{currency.format(result.gastosComunes)}</strong>. Cada
-        inquilino paga ese total multiplicado por su coeficiente de copropiedad (Unidades), más lo que se le haya
+        propietario paga ese total multiplicado por su coeficiente de copropiedad (Unidades), más lo que se le haya
         imputado individualmente desde un reclamo.
       </p>
+      {reserveFundPercent > 0 && result.missingCoefficients.length === 0 && (
+        <p className="text-sm text-text-secondary mb-3">
+          + <strong>{currency.format(result.reserveFundTotal)}</strong> ({reserveFundPercent} % de la parte
+          prorrateada) van al fondo de reserva.
+        </p>
+      )}
 
       {result.missingCoefficients.length > 0 ? (
         <p className="text-sm text-tag-red-fg">
@@ -278,7 +298,7 @@ function ExpensasLiquidacionSection({ buildingId, expenses, period }: { building
       ) : (
         <>
           <Button variant="primary" onClick={handleApply} disabled={applying || tenantCount === 0}>
-            {applying ? "Aplicando…" : `Calcular y aplicar a ${tenantCount} inquilino(s)`}
+            {applying ? "Aplicando…" : `Calcular y aplicar a ${tenantCount} propietario(s)`}
           </Button>
           {feedback && (
             <p className={`text-sm mt-2 ${feedback.ok ? "text-tag-green-fg" : "text-tag-red-fg"}`}>{feedback.message}</p>
@@ -294,6 +314,7 @@ export function GastosPage() {
   const buildingId = user?.buildingId ?? "";
   const { expenses, loading, error: loadError, createExpense, updateExpense, deleteExpense } = useExpenses(buildingId);
   const residents = useBuildingOwners(buildingId);
+  const { building } = useBuilding(buildingId);
   const residentOptions = residents.map((r) => ({ value: r.uid, label: r.fullName || r.email }));
   const currentPeriod = toPeriod(new Date());
 
@@ -424,7 +445,22 @@ export function GastosPage() {
         </Card>
       )}
 
-      <ExpensasLiquidacionSection buildingId={buildingId} expenses={expenses} period={currentPeriod} />
+      <ExpensasLiquidacionSection
+        buildingId={buildingId}
+        expenses={expenses}
+        period={currentPeriod}
+        reserveFundPercent={building?.reserveFundPercent ?? 0}
+        uid={user?.uid ?? ""}
+      />
+      {building && (
+        <ReserveFundSection
+          key={building.reserveFundPercent ?? 0}
+          buildingId={buildingId}
+          currentPercent={building.reserveFundPercent ?? 0}
+          period={currentPeriod}
+          uid={user?.uid ?? ""}
+        />
+      )}
     </div>
   );
 }

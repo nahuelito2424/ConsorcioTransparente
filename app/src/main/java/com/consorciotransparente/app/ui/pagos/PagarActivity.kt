@@ -125,7 +125,16 @@ class PagarActivity : BaseActivity() {
                     setTextColor(getColor(R.color.text_secondary))
                     setPadding(0, 2, 0, 8)
                 }
-                if (concept == "expensas") detail.text = "Liquidadas por el Administrador."
+                if (concept == "expensas") {
+                    val liquidacion = data.liquidacion
+                    detail.text = if (liquidacion != null && liquidacion.reserveContribution > 0.0) {
+                        "Incluye ${currencyFormat.format(liquidacion.reserveContribution)} " +
+                            "(${String.format(spanishArgentina, "%.1f", liquidacion.reserveFundPercent)} %) " +
+                            "de aporte al fondo de reserva del edificio (art. 2050 CCyC)."
+                    } else {
+                        "Liquidadas por el Administrador."
+                    }
+                }
                 binding.breakdownContainer.addView(detail)
             }
         }

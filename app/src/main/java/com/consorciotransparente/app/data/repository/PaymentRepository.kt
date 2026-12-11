@@ -1,6 +1,7 @@
 package com.consorciotransparente.app.data.repository
 
 import android.net.Uri
+import com.consorciotransparente.app.data.model.ExpensasLiquidacion
 import com.consorciotransparente.app.data.model.Payment
 
 /**
@@ -32,4 +33,8 @@ interface PaymentRepository {
      * createMercadoPagoPreference) — acá no se manda ningún monto.
      */
     suspend fun createMercadoPagoPreference(buildingId: String, period: String): String
+
+    /** Desglose de la expensa del período (cuánto va al fondo de reserva) — null si el
+     * Administrador todavía no la calculó o la cargó a mano. */
+    suspend fun getCurrentExpensasLiquidacion(buildingId: String, uid: String, period: String): ExpensasLiquidacion?
 }

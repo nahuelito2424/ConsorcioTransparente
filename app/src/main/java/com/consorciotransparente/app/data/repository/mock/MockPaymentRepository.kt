@@ -1,6 +1,7 @@
 package com.consorciotransparente.app.data.repository.mock
 
 import android.net.Uri
+import com.consorciotransparente.app.data.model.ExpensasLiquidacion
 import com.consorciotransparente.app.data.model.Payment
 import com.consorciotransparente.app.data.model.PaymentMethod
 import com.consorciotransparente.app.data.model.PaymentStatus
@@ -79,4 +80,12 @@ class MockPaymentRepository : PaymentRepository {
         if (index >= 0) MockDataStore.payments[index] = payment else MockDataStore.payments.add(payment)
         return ""
     }
+
+    // Sin panel de cálculo en el flavor mock (quedó sólo en la web), mismo criterio que
+    // otros paneles administrativos: el propietario ve "Liquidadas por el Administrador".
+    override suspend fun getCurrentExpensasLiquidacion(
+        buildingId: String,
+        uid: String,
+        period: String
+    ): ExpensasLiquidacion? = null
 }

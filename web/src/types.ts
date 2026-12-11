@@ -77,6 +77,10 @@ export interface Building {
   address: string;
   chargesExpenses: boolean;
   amenities: string[];
+  /** % de la parte prorrateada de cada expensa que va al fondo de reserva (art. 2050
+   * CCyC), ej. 2.5 = 2,5 %. Lo fija el Administrador en Gastos. Ausente o 0 = fondo
+   * inactivo. */
+  reserveFundPercent?: number;
 }
 
 export type ExpenseCategory =
@@ -226,3 +230,32 @@ export interface Payment {
   createdAt: Date | null;
 }
 
+/** buildings/{buildingId}/reserveFundMovements/{id} — libro del fondo de reserva (art.
+ * 2050 CCyC). CONTRIBUCION: el aporte del período, con id = period (cada recálculo lo
+ * sobreescribe, nunca lo duplica); RETIRO: el Administrador usa el fondo, con motivo y
+ * comprobante obligatorio, id autogenerado. El saldo es la suma de los movimientos. */
+export interface ReserveFundMovement {
+  id: string;
+  type: "CONTRIBUCION" | "RETIRO";
+  amount: number;
+  period: string;
+  description: string;
+  receiptUrl: string;
+  createdByUid: string;
+  createdAt: Date | null;
+}
+
+/** buildings/{buildingId}/expensasLiquidaciones/{uid}_{period} — cómo se llegó a la
+ * expensa de un propietario en un período (prorrateo + aporte al fondo + imputado
+ * individual), para que Facturas muestre el desglose exacto. Lo escribe el Administrador
+ * en el mismo batch que actualiza users/{uid}.expensesAmount. */
+export interface ExpensasLiquidacion {
+  uid: string;
+  period: string;
+  share: number;
+  reserveContribution: number;
+  individual: number;
+  total: number;
+  reserveFundPercent: number;
+  appliedAt: Date | null;
+}
