@@ -6,6 +6,7 @@ import { RequireRole } from "./auth/RequireRole";
 import { useAuth } from "./auth/useAuth";
 import { homeForRole } from "./auth/homeForRole";
 import { LandingPage } from "./pages/LandingPage";
+import { LegalPage } from "./pages/LegalPage";
 
 // Una por ruta autenticada: el código de cada pantalla sólo se descarga la primera
 // vez que se navega a ella, no en la carga inicial (que hoy es sólo /login).
@@ -107,6 +108,8 @@ function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/registro" element={<RegisterPage />} />
+        <Route path="/terminos" element={<LegalPage doc="terminos" />} />
+        <Route path="/privacidad" element={<LegalPage doc="privacidad" />} />
         <Route path="/" element={<RootRoute />} />
         <Route
           path="/unidades"

@@ -25,8 +25,15 @@ class RegisterActivity : BaseActivity() {
                 binding.inputName.text?.toString().orEmpty(),
                 binding.inputEmail.text?.toString().orEmpty(),
                 binding.inputPassword.text?.toString().orEmpty(),
-                binding.inputBuildingCode.text?.toString().orEmpty()
+                binding.inputBuildingCode.text?.toString().orEmpty(),
+                binding.checkLegal.isChecked
             )
+        }
+        binding.textOpenTerms.setOnClickListener {
+            startActivity(LegalActivity.intent(this, LegalActivity.TERMS))
+        }
+        binding.textOpenPrivacy.setOnClickListener {
+            startActivity(LegalActivity.intent(this, LegalActivity.PRIVACY))
         }
 
         binding.buttonBack.setOnClickListener { finish() }

@@ -6,6 +6,7 @@ import { auth, db } from "../firebase";
 import { useAuth } from "./useAuth";
 import { Button } from "../components/Button";
 import type { UserProfile } from "../types";
+import { LEGAL_VERSION } from "../pages/LegalPage";
 
 /**
  * Alta de inquilino nuevo — misma lógica que RegisterViewModel/FirebaseAuthRepository
@@ -21,6 +22,7 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [buildingCode, setBuildingCode] = useState("");
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
@@ -41,6 +43,12 @@ export function RegisterPage() {
       setError("Completá tu nombre, correo y una contraseña de al menos 6 caracteres.");
       return;
     }
+    // Ley 25.326, art. 6: hay que informar al titular antes de recolectar sus datos;
+    // la aceptación queda registrada con su versión y fecha en el perfil.
+    if (!acceptedLegal) {
+      setError("Para crear la cuenta tenés que aceptar los términos y condiciones y la política de privacidad.");
+      return;
+    }
 
     setSubmitting(true);
     setRegistering(true);
@@ -51,7 +59,7 @@ export function RegisterPage() {
       const uid = result.user.uid;
       accountCreated = true;
 
-      const profile: UserProfile = {
+      const profile: UserProfile & { acceptedLegalVersion: string; acceptedLegalAt: Date } = {
         uid,
         fullName: fullName.trim(),
         email: email.trim(),
@@ -59,6 +67,8 @@ export function RegisterPage() {
         buildingId: code,
         unitId: "",
         expensesAmount: 0,
+        acceptedLegalVersion: LEGAL_VERSION,
+        acceptedLegalAt: new Date(),
       };
       await setDoc(doc(db, "users", uid), profile);
 
@@ -199,6 +209,26 @@ export function RegisterPage() {
           placeholder="Opcional si todavía no lo tenés"
           className="w-full border border-border rounded-xl px-3 py-2.5 mb-4 outline-hidden focus:border-navy focus:ring-2 focus:ring-navy/20 transition-colors"
         />
+
+        <label className="flex items-start gap-2 text-sm text-text-secondary mb-4 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={acceptedLegal}
+            onChange={(e) => setAcceptedLegal(e.target.checked)}
+            className="mt-0.5 w-4 h-4 accent-navy shrink-0"
+          />
+          <span>
+            Leí y acepto los{" "}
+            <Link to="/terminos" target="_blank" className="text-navy font-semibold underline">
+              términos y condiciones
+            </Link>{" "}
+            y la{" "}
+            <Link to="/privacidad" target="_blank" className="text-navy font-semibold underline">
+              política de privacidad
+            </Link>
+            .
+          </span>
+        </label>
 
         {error && <p className="text-tag-red-fg text-sm mb-4">{error}</p>}
 

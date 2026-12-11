@@ -26,7 +26,20 @@ function slug(s) {
   return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-");
 }
 
+// <!-- include: ruta --> trae otro .md (relativo a esta carpeta) bajando sus títulos un
+// nivel y salteando el «# Título»: así el entregable legal usa el mismo texto que
+// muestran la web y la app (web/src/legal/), sin copiarlo.
+function includes(md) {
+  return md.replace(/<!-- include: (.+?) -->/g, (_, rel) =>
+    fs.readFileSync(path.resolve(SRC, rel.trim()), "utf8")
+      .replace(/\r/g, "")
+      .replace(/^# .*\n/m, "")
+      .replace(/^(#{2,5}) /gm, "#$1 ")
+  );
+}
+
 function build(md) {
+  md = includes(md);
   const fm = {};
   md = md.replace(/^---\n([\s\S]*?)\n---\n/, (_, b) => {
     for (const l of b.split("\n")) {

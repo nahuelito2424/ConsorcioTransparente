@@ -217,6 +217,14 @@ export function LandingPage() {
 
       <footer className="border-t border-border py-8 text-center text-sm text-text-secondary">
         Consorcio Transparente — MVP de tesis para la gestión de consorcios en CABA.
+        <div className="mt-2 flex justify-center gap-4">
+          <Link to="/terminos" className="underline hover:text-navy">
+            Términos y condiciones
+          </Link>
+          <Link to="/privacidad" className="underline hover:text-navy">
+            Política de privacidad
+          </Link>
+        </div>
       </footer>
     </div>
   );

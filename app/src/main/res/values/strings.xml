@@ -261,4 +261,7 @@
     <string name="cumpleanos_today">Hoy</string>
     <string name="cumpleanos_tomorrow">Mañana</string>
     <string name="cumpleanos_in_days">En %1$d días</string>
+    <string name="register_accept_legal">Leí y acepto los términos y condiciones y la política de privacidad.</string>
+    <string name="legal_terms_title">Términos y condiciones</string>
+    <string name="legal_privacy_title">Política de privacidad</string>
 </resources>

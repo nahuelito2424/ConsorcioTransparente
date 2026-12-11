@@ -24,6 +24,11 @@ android {
     // "prod", pero contra el Firebase Local Emulator Suite de la PC (proyecto
     // demo-consorcio-transparente, el mismo que usa la web con `npm run seed`): sirve para
     // demos y pruebas con datos de prueba sin tocar el proyecto real (ver ConsorcioApp).
+    // Términos y condiciones y política de privacidad: un único texto fuente, el mismo
+    // que muestra la web (/terminos, /privacidad) y que usa el entregable de la tesis.
+    // Se empaqueta como asset y lo muestra LegalActivity.
+    sourceSets["main"].assets.srcDir("../web/src/legal")
+
     flavorDimensions += "environment"
     productFlavors {
         create("mock") {

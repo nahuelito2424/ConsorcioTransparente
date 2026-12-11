@@ -14,9 +14,16 @@ class RegisterViewModel(private val repo: AuthRepository = RepositoryProvider.au
     private val _state = MutableLiveData<Resource<Unit>>()
     val state: LiveData<Resource<Unit>> = _state
 
-    fun register(fullName: String, email: String, password: String, buildingCode: String) {
+    fun register(fullName: String, email: String, password: String, buildingCode: String, acceptedLegal: Boolean) {
         if (fullName.isBlank() || email.isBlank() || password.length < 6) {
             _state.value = Resource.Error("Completá tu nombre, correo y una contraseña de al menos 6 caracteres.")
+            return
+        }
+        // Ley 25.326, art. 6: hay que informar al titular antes de recolectar sus datos.
+        if (!acceptedLegal) {
+            _state.value = Resource.Error(
+                "Para crear la cuenta tenés que aceptar los términos y condiciones y la política de privacidad."
+            )
             return
         }
         _state.value = Resource.Loading

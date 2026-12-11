@@ -5,6 +5,7 @@ import com.consorciotransparente.app.data.model.User
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
+import java.util.Date
 
 class FirebaseAuthRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
@@ -26,7 +27,12 @@ class FirebaseAuthRepository(
             role = Role.INQUILINO.name,
             buildingId = buildingCode
         )
+        // La aceptación de términos y privacidad queda registrada con versión y fecha
+        // (misma forma que RegisterPage.tsx en la web, LEGAL_VERSION).
         db.collection("users").document(uid).set(profile).await()
+        db.collection("users").document(uid)
+            .update(mapOf("acceptedLegalVersion" to "1.0", "acceptedLegalAt" to Date()))
+            .await()
 
         // No se puede validar el código ANTES de crear el perfil: firestore.rules sólo
         // deja leer buildings/{id} a quien ya pertenece a ese edificio (belongsToBuilding),
