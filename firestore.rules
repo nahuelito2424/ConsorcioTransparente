@@ -130,9 +130,24 @@ service cloud.firestore {
       match /reservations/{reservationId} {
         allow read: if belongsToBuilding(buildingId);
         allow create: if belongsToBuilding(buildingId) && request.resource.data.reservedByUid == request.auth.uid;
-        // HU-06: el propio usuario edita/cancela su reserva; el Administrador, cualquiera.
+        // HU-06: el propio usuario edita/cancela su reserva sólo con 24 h o más de
+        // anticipación (Escenario 3 — antes lo controlaba únicamente la app Android,
+        // DEF-03); el Administrador, cualquiera y en cualquier momento.
         allow update, delete: if belongsToBuilding(buildingId) &&
-          (resource.data.reservedByUid == request.auth.uid || isAdmin());
+          ((resource.data.reservedByUid == request.auth.uid &&
+            request.time + duration.value(24, 'h') <= reservationStart(resource.data)) ||
+           isAdmin());
+      }
+
+      // Inicio de la franja de una reserva como timestamp. date ("yyyy-MM-dd") y
+      // timeSlot ("HH:mm-HH:mm") se guardan como texto en hora de Buenos Aires
+      // (UTC-3 fijo, sin horario de verano), y request.time está en UTC.
+      function reservationStart(r) {
+        let d = r.date.split('-');
+        let h = r.timeSlot.split('-')[0].split(':');
+        return timestamp.date(int(d[0]), int(d[1]), int(d[2]))
+          + duration.value(int(h[0]) + 3, 'h')
+          + duration.value(int(h[1]), 'm');
       }
 
       // HU-10: el Administrador gestiona el ciclo del ticket (presupuesto,

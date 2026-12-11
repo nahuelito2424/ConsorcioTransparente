@@ -547,3 +547,50 @@ describe("buildings/{buildingId}/residentProfiles", () => {
     );
   });
 });
+
+describe("buildings/{buildingId}/reservations — margen de 24 h (DEF-03)", () => {
+  // Arma date/timeSlot en hora de Buenos Aires (UTC-3) para una franja que empieza
+  // dentro de `hoursFromNow` horas, redondeado a la hora en punto.
+  function slotIn(hoursFromNow: number) {
+    const ba = new Date(Date.now() + hoursFromNow * 3600 * 1000 - 3 * 3600 * 1000);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const date = `${ba.getUTCFullYear()}-${pad(ba.getUTCMonth() + 1)}-${pad(ba.getUTCDate())}`;
+    const h = ba.getUTCHours();
+    return { date, timeSlot: `${pad(h)}:00-${pad((h + 4) % 24)}:00` };
+  }
+
+  async function seedReservation(id: string, hoursFromNow: number) {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), `buildings/building-a/reservations/${id}`), {
+        spaceName: "SUM",
+        ...slotIn(hoursFromNow),
+        reservedByUid: "inquilino-a",
+        reservedByName: "Inés",
+      });
+    });
+  }
+
+  test("el inquilino cancela su reserva con más de 24 h de anticipación", async () => {
+    await seedReservation("r1", 72);
+    const db = testEnv.authenticatedContext("inquilino-a").firestore();
+    await assertSucceeds(deleteDoc(doc(db, "buildings/building-a/reservations/r1")));
+  });
+
+  test("el inquilino NO puede cancelar su reserva con menos de 24 h", async () => {
+    await seedReservation("r2", 5);
+    const db = testEnv.authenticatedContext("inquilino-a").firestore();
+    await assertFails(deleteDoc(doc(db, "buildings/building-a/reservations/r2")));
+  });
+
+  test("el inquilino NO puede editar su reserva con menos de 24 h", async () => {
+    await seedReservation("r3", 5);
+    const db = testEnv.authenticatedContext("inquilino-a").firestore();
+    await assertFails(updateDoc(doc(db, "buildings/building-a/reservations/r3"), { spaceName: "Parrilla" }));
+  });
+
+  test("el Administrador puede cancelar aunque falten menos de 24 h", async () => {
+    await seedReservation("r4", 5);
+    const db = testEnv.authenticatedContext("admin-a").firestore();
+    await assertSucceeds(deleteDoc(doc(db, "buildings/building-a/reservations/r4")));
+  });
+});

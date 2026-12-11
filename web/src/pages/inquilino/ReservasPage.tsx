@@ -9,6 +9,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { EmptyState } from "../../components/EmptyState";
 import { IconReserve } from "../../components/icons";
 import type { Reservation } from "../../types";
+import { canModifyReservation } from "../../lib/reservas";
 
 // Mismas franjas fijas que ReservasViewModel.kt (Android, TIME_SLOTS) — un horario
 // de texto libre en la web rompería la protección contra doble reserva, que depende
@@ -154,9 +155,15 @@ export function ReservasPage() {
               <span className="text-sm text-text-primary">
                 {r.spaceName} — {r.date} {r.timeSlot}
               </span>
-              <Button variant="danger" onClick={() => handleCancel(r.id)}>
-                Cancelar
-              </Button>
+              {canModifyReservation(r.date, r.timeSlot) ? (
+                <Button variant="danger" onClick={() => handleCancel(r.id)}>
+                  Cancelar
+                </Button>
+              ) : (
+                <span className="text-xs text-tag-red-fg max-w-[12rem] text-right">
+                  Sólo podés cancelar con al menos 24 horas de anticipación.
+                </span>
+              )}
             </Card>
           ))}
         </ul>
