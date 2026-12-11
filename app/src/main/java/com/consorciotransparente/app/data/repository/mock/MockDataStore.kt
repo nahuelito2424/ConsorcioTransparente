@@ -11,7 +11,6 @@ import com.consorciotransparente.app.data.model.Post
 import com.consorciotransparente.app.data.model.PostStatus
 import com.consorciotransparente.app.data.model.Provider
 import com.consorciotransparente.app.data.model.ProviderReview
-import com.consorciotransparente.app.data.model.RentAdjustment
 import com.consorciotransparente.app.data.model.Reservation
 import com.consorciotransparente.app.data.model.ResidentProfile
 import com.consorciotransparente.app.data.model.Role
@@ -29,7 +28,7 @@ import java.util.UUID
 /**
  * Estado en memoria compartido por todos los MockXRepository del flavor "mock": permite
  * probar la app entera sin un proyecto Firebase real. Un solo edificio de ejemplo,
- * compartido por los dos usuarios fijos (ver MockAuthRepository), para poder probar
+ * compartido por los tres usuarios fijos (ver MockAuthRepository), para poder probar
  * interacciones entre roles en la misma sesión (ej. el inquilino reporta un ticket, el
  * administrador le pone presupuesto). No persiste a disco: se reinicia con el proceso.
  */
@@ -43,25 +42,38 @@ object MockDataStore {
         role = Role.ADMINISTRADOR.name,
         buildingId = BUILDING_ID
     )
+    // Titular de la unidad 4B: paga expensas, vota con su coeficiente e integra el
+    // consejo. Con monto cargado para que Inicio y Pagar muestren un valor real.
+    val propietarioUser = User(
+        uid = "mock-propietario-uid",
+        fullName = "Pablo Propietario",
+        email = "propietario@mock.com",
+        role = Role.PROPIETARIO.name,
+        buildingId = BUILDING_ID,
+        unitId = "4B",
+        expensesAmount = 50000.0,
+        coefficient = 12.5,
+        councilMember = true
+    )
+    // Ocupante del 2A: usa el edificio (muro, reservas, reclamos) pero no debe expensas
+    // al consorcio ni vota (ver Role.kt).
     val inquilinoUser = User(
         uid = "mock-inquilino-uid",
         fullName = "Inés Inquilina",
         email = "inquilino@mock.com",
         role = Role.INQUILINO.name,
         buildingId = BUILDING_ID,
-        unitId = "4B",
-        // Con monto cargado para que Inicio y Pagar muestren un valor real en el flavor mock.
-        expensesAmount = 50000.0
+        unitId = "2A"
     )
 
-    val users = mutableListOf(adminUser, inquilinoUser)
+    val users = mutableListOf(adminUser, propietarioUser, inquilinoUser)
 
     var currentUser: User? = null
 
-    fun updateUserAmounts(uid: String, rentAmount: Double, expensesAmount: Double) {
+    fun updateUser(uid: String, change: (User) -> User) {
         val index = users.indexOfFirst { it.uid == uid }
         if (index < 0) return
-        val updated = users[index].copy(rentAmount = rentAmount, expensesAmount = expensesAmount)
+        val updated = change(users[index])
         users[index] = updated
         if (currentUser?.uid == uid) currentUser = updated
     }
@@ -98,10 +110,8 @@ object MockDataStore {
         id = BUILDING_ID,
         name = "Edificio de prueba (mock)",
         address = "Av. Siempre Viva 742, CABA",
-        chargesRent = false,
         chargesExpenses = true,
         expensesDueDay = 10,
-        rentDueDay = 10,
         reminderDaysBefore = 5,
         hasEncargado = true,
         amenities = listOf("SUM", "Parrilla"),
@@ -144,7 +154,9 @@ object MockDataStore {
             description = "Elegir el color de la nueva pintura.",
             options = listOf("Gris", "Beige", "Blanco"),
             closesAt = Date(System.currentTimeMillis() + 7L * 24 * 3600 * 1000),
-            isClosed = false, createdByUid = adminUser.uid, createdAt = Date()
+            isClosed = false, createdByUid = adminUser.uid, createdAt = Date(),
+            // Base de la doble mayoría: la única unidad con propietario y coeficiente.
+            totalUnits = 1, totalCoefficient = 12.5
         )
     )
 
@@ -175,8 +187,8 @@ object MockDataStore {
 
     val payments = mutableListOf(
         Payment(
-            id = "${inquilinoUser.uid}_${shiftPeriod(currentPeriod(), -1)}",
-            uid = inquilinoUser.uid,
+            id = "${propietarioUser.uid}_${shiftPeriod(currentPeriod(), -1)}",
+            uid = propietarioUser.uid,
             period = shiftPeriod(currentPeriod(), -1),
             amount = 50000.0,
             method = PaymentMethod.TRANSFERENCIA.name,
@@ -187,8 +199,8 @@ object MockDataStore {
             verifiedByUid = adminUser.uid
         ),
         Payment(
-            id = "${inquilinoUser.uid}_${shiftPeriod(currentPeriod(), -3)}",
-            uid = inquilinoUser.uid,
+            id = "${propietarioUser.uid}_${shiftPeriod(currentPeriod(), -3)}",
+            uid = propietarioUser.uid,
             period = shiftPeriod(currentPeriod(), -3),
             amount = 48000.0,
             method = PaymentMethod.TRANSFERENCIA.name,
@@ -201,11 +213,6 @@ object MockDataStore {
         )
     )
 
-    // Vacío a propósito: en el flavor mock no corre ningún schedule ni hay un botón de
-    // carga manual (eso quedó sólo en la web, ver roadmap). Si el chequeador activa
-    // "Cobra alquiler" y le asigna un monto al inquilino desde Vecinos, Facturas debe
-    // mostrar el monto base sin IPC todavía — igual que un edificio real recién creado.
-    val rentAdjustments = mutableListOf<RentAdjustment>()
 
     val providers = mutableListOf(
         Provider(id = "provider-1", name = "Plomería del Sur", category = "Plomería", phone = "11-4444-5555"),
@@ -226,6 +233,7 @@ object MockDataStore {
      */
     val residentProfiles = mutableListOf(
         ResidentProfile(uid = adminUser.uid, fullName = adminUser.fullName, photoUrl = "", birthDate = birthDateAt(0)),
+        ResidentProfile(uid = propietarioUser.uid, fullName = propietarioUser.fullName, photoUrl = "", birthDate = null),
         ResidentProfile(uid = inquilinoUser.uid, fullName = inquilinoUser.fullName, photoUrl = "", birthDate = birthDateAt(5)),
         ResidentProfile(uid = "mock-vecino-3", fullName = "Roberto Vecino", photoUrl = "", birthDate = null)
     )

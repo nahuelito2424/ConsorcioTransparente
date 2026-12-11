@@ -5,7 +5,9 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.consorciotransparente.app.data.repository.AuthRepository
+import com.consorciotransparente.app.data.model.Role
 import com.consorciotransparente.app.data.repository.RepositoryProvider
+import com.consorciotransparente.app.data.repository.ResidentRepository
 import com.consorciotransparente.app.data.repository.VoteRepository
 import com.consorciotransparente.app.util.Resource
 import kotlinx.coroutines.launch
@@ -13,7 +15,8 @@ import java.util.Date
 
 class CreateVoteViewModel(
     private val voteRepo: VoteRepository = RepositoryProvider.vote,
-    private val authRepo: AuthRepository = RepositoryProvider.auth
+    private val authRepo: AuthRepository = RepositoryProvider.auth,
+    private val residentRepo: ResidentRepository = RepositoryProvider.resident
 ) : ViewModel() {
 
     private val _state = MutableLiveData<Resource<Unit>>()
@@ -38,7 +41,15 @@ class CreateVoteViewModel(
         viewModelScope.launch {
             try {
                 val uid = authRepo.currentUid ?: error("Tenés que iniciar sesión de nuevo.")
-                voteRepo.createVote(buildingId, title.trim(), description.trim(), cleanOptions, closesAt, uid)
+                // Base de la doble mayoría (art. 2060 CCyC): las unidades que hoy tienen
+                // propietario con coeficiente cargado.
+                val owners = residentRepo.listResidents(buildingId)
+                    .filter { it.roleEnum() == Role.PROPIETARIO && it.coefficient > 0.0 }
+                voteRepo.createVote(
+                    buildingId, title.trim(), description.trim(), cleanOptions, closesAt, uid,
+                    totalUnits = owners.size,
+                    totalCoefficient = owners.sumOf { it.coefficient }
+                )
                 _state.value = Resource.Success(Unit)
             } catch (e: Exception) {
                 _state.value = Resource.Error(e.message ?: "No se pudo crear la votación.")

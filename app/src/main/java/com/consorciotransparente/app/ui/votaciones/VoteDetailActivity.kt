@@ -74,15 +74,19 @@ class VoteDetailActivity : BaseActivity() {
         binding.textDescription.text = data.vote.description
         binding.textMeta.text = if (data.isClosed) "Esta votación está cerrada." else "Votación activa."
 
-        val showResults = data.counts != null
+        val showResults = data.tally != null
+        val canVote = !showResults && data.cannotVoteReason == null && !data.isClosed
         binding.resultsContainer.visibility = if (showResults) View.VISIBLE else View.GONE
-        binding.radioGroupOptions.visibility = if (showResults) View.GONE else View.VISIBLE
-        binding.buttonSubmit.visibility = if (showResults) View.GONE else View.VISIBLE
+        binding.radioGroupOptions.visibility = if (canVote) View.VISIBLE else View.GONE
+        binding.buttonSubmit.visibility = if (canVote) View.VISIBLE else View.GONE
 
-        if (showResults) {
-            renderResults(data)
-        } else {
-            renderOptions(data)
+        when {
+            showResults -> renderResults(data)
+            canVote -> renderOptions(data)
+            else -> {
+                binding.textError.text = data.cannotVoteReason
+                binding.textError.visibility = View.VISIBLE
+            }
         }
     }
 
@@ -99,34 +103,62 @@ class VoteDetailActivity : BaseActivity() {
         }
     }
 
+    /** Doble mayoría (art. 2060 CCyC): por opción, unidades y coeficiente sobre el total del
+     * edificio, y si alguna opción alcanzó las dos mayorías a la vez (ver VoteResult.kt). */
     private fun renderResults(data: VoteDetailUiState) {
         binding.resultsContainer.removeAllViews()
-        val counts = data.counts ?: return
-        val total = counts.sum().coerceAtLeast(1)
+        val tally = data.tally ?: return
 
         data.vote.options.forEachIndexed { index, option ->
-            val count = counts.getOrElse(index) { 0 }
-            val percent = (count * 100) / total
-
+            val result = tally.options.getOrNull(index) ?: return@forEachIndexed
+            val mine = if (data.myOptionIndex == index) " (tu voto)" else ""
             val label = TextView(this).apply {
-                text = "$option — $percent% ($count)"
+                text = "$option$mine — ${result.units} UF (${formatPct(result.unitsPct)}) · " +
+                    "coef. ${formatPct(result.coefficientPct)}"
                 textSize = 13f
                 setPadding(0, 12, 0, 4)
             }
-            val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            val unitsBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
-                progress = percent
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 24)
+                progress = result.unitsPct.toInt().coerceIn(0, 100)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 18)
+            }
+            val coefBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                progress = result.coefficientPct.toInt().coerceIn(0, 100)
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 18)
             }
             binding.resultsContainer.addView(label)
-            binding.resultsContainer.addView(bar)
+            binding.resultsContainer.addView(unitsBar)
+            binding.resultsContainer.addView(coefBar)
         }
 
-        val totalLabel = TextView(this).apply {
-            text = getString(com.consorciotransparente.app.R.string.vote_total_votes, counts.sum())
-            textSize = 11f
+        val approved = tally.approvedIndex
+        val verdict = TextView(this).apply {
+            text = if (approved != null) {
+                "Aprobada por doble mayoría: «${data.vote.options[approved]}»."
+            } else {
+                "Ninguna opción alcanzó la doble mayoría (más de la mitad de las unidades y de los coeficientes)."
+            }
+            textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
             setPadding(0, 16, 0, 0)
         }
-        binding.resultsContainer.addView(totalLabel)
+        binding.resultsContainer.addView(verdict)
+
+        val base = TextView(this).apply {
+            text = if (data.vote.totalUnits > 0) {
+                "Votaron ${tally.votedUnits} de ${data.vote.totalUnits} unidades funcionales. " +
+                    "Barras: unidades y coeficientes."
+            } else {
+                "Convocatoria anterior al cómputo por unidad: porcentajes sobre lo emitido."
+            }
+            textSize = 11f
+            setPadding(0, 8, 0, 0)
+        }
+        binding.resultsContainer.addView(base)
     }
+
+    private fun formatPct(value: Double): String =
+        String.format(java.util.Locale.Builder().setLanguage("es").setRegion("AR").build(), "%.2f %%", value)
 }

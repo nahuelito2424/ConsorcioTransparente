@@ -37,12 +37,8 @@ class BuildingConfigViewModel(
         }
     }
 
-    /** HU-09 Escenario 1: qué conceptos cobra el edificio y sus vencimientos. */
+    /** HU-09 Escenario 1: datos del edificio y vencimiento de las expensas. */
     fun save(building: Building, isNew: Boolean) {
-        if (!building.chargesRent && !building.chargesExpenses) {
-            _saveState.value = Resource.Error("Elegí al menos un concepto para cobrar (alquiler y/o expensas).")
-            return
-        }
         _saveState.value = Resource.Loading
         viewModelScope.launch {
             try {

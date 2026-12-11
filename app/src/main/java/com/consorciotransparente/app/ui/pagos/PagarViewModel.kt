@@ -6,7 +6,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.consorciotransparente.app.data.model.Payment
-import com.consorciotransparente.app.data.model.RentAdjustment
+import com.consorciotransparente.app.data.model.Role
 import com.consorciotransparente.app.data.repository.AuthRepository
 import com.consorciotransparente.app.data.repository.BuildingRepository
 import com.consorciotransparente.app.data.repository.PaymentRepository
@@ -21,11 +21,13 @@ data class PagoUiState(
     val total: Double,
     val cbu: String,
     val alias: String,
-    val payment: Payment?,
-    val rentAdjustment: RentAdjustment?
+    val payment: Payment?
 )
 
-/** HU-03: lo que un inquilino debe pagar este mes y cómo pagarlo (transferencia + comprobante). */
+/** HU-03: las expensas que un PROPIETARIO debe pagar este mes y cómo pagarlas
+ * (transferencia + comprobante, o Mercado Pago). El consorcio no cobra alquiler y el
+ * inquilino no debe expensas al consorcio (art. 2048 CCyC): esta pantalla sólo se
+ * ofrece al propietario (ver MasFragment). */
 class PagarViewModel(
     private val authRepo: AuthRepository = RepositoryProvider.auth,
     private val buildingRepo: BuildingRepository = RepositoryProvider.building,
@@ -53,17 +55,15 @@ class PagarViewModel(
                 uid = user.uid
                 if (buildingId.isBlank()) error("Tu usuario todavía no está asignado a un edificio.")
 
+                if (user.roleEnum() != Role.PROPIETARIO) {
+                    error("Las expensas las paga el propietario de la unidad.")
+                }
+
                 val building = buildingRepo.getBuilding(buildingId)
                 val breakdown = buildMap {
-                    if (building?.chargesRent == true && user.rentAmount > 0.0) put("alquiler", user.rentAmount)
                     if (building?.chargesExpenses == true && user.expensesAmount > 0.0) put("expensas", user.expensesAmount)
                 }
                 val payment = paymentRepo.getCurrentPayment(buildingId, uid, period)
-                val rentAdjustment = if (breakdown.containsKey("alquiler")) {
-                    paymentRepo.getCurrentRentAdjustment(buildingId, uid, period)
-                } else {
-                    null
-                }
 
                 _state.value = Resource.Success(
                     PagoUiState(
@@ -72,8 +72,7 @@ class PagarViewModel(
                         total = breakdown.values.sum(),
                         cbu = building?.cbu.orEmpty(),
                         alias = building?.alias.orEmpty(),
-                        payment = payment,
-                        rentAdjustment = rentAdjustment
+                        payment = payment
                     )
                 )
             } catch (e: Exception) {

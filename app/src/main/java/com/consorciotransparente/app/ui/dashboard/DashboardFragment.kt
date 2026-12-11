@@ -1,5 +1,6 @@
 package com.consorciotransparente.app.ui.dashboard
 
+import com.consorciotransparente.app.data.model.Role
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -20,6 +21,8 @@ import java.util.Locale
 class DashboardFragment : Fragment() {
 
     private var _binding: FragmentDashboardBinding? = null
+
+    private var isOwner = false
     private val binding get() = _binding!!
     private val viewModel: DashboardViewModel by lazy {
         ViewModelProvider(this)[DashboardViewModel::class.java]
@@ -51,7 +54,9 @@ class DashboardFragment : Fragment() {
             findNavController().navigate(R.id.muroFragment)
         }
         binding.cardExpenses.setOnClickListener {
-            startActivity(Intent(requireContext(), PagarActivity::class.java))
+            // Sólo el propietario debe expensas (art. 2048 CCyC): para el inquilino la
+            // tarjeta es informativa, no lleva a Pagar.
+            if (isOwner) startActivity(Intent(requireContext(), PagarActivity::class.java))
         }
 
         viewModel.state.observe(viewLifecycleOwner) { state ->
@@ -80,7 +85,12 @@ class DashboardFragment : Fragment() {
         val currencyFormat = NumberFormat.getCurrencyInstance(Locale.Builder().setLanguage("es").setRegion("AR").build())
         // Expensas que le corresponden al usuario este mes (las asigna o calcula el
         // Administrador en users/{uid}.expensesAmount); antes estaba fijo en 0 (DEF-02).
-        binding.metricExpensesValue.text = currencyFormat.format(data.user?.expensesAmount ?: 0.0)
+        isOwner = data.user?.roleEnum() == Role.PROPIETARIO
+        binding.metricExpensesValue.text = if (isOwner || data.user?.roleEnum() == Role.ADMINISTRADOR) {
+            currencyFormat.format(data.user?.expensesAmount ?: 0.0)
+        } else {
+            "No aplica" // el inquilino no paga expensas al consorcio
+        }
         binding.metricDueDate.text = building?.expensesDueDay?.toString()?.plus("") ?: "-"
         binding.metricVotes.text = data.summary.activeVotesCount.toString()
         binding.metricExpensesAudited.text = data.summary.verifiedExpensesCount.toString()

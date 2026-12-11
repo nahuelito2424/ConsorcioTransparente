@@ -18,21 +18,22 @@ class MockVoteRepository : VoteRepository {
     override suspend fun countVotes(buildingId: String, voteId: String): Int =
         MockDataStore.voteResponses[voteId]?.size ?: 0
 
-    override suspend fun submitVote(buildingId: String, voteId: String, uid: String, optionIndex: Int) {
+    override suspend fun submitVote(
+        buildingId: String,
+        voteId: String,
+        uid: String,
+        optionIndex: Int,
+        coefficient: Double
+    ) {
         val vote = getVote(buildingId, voteId) ?: error("La votación ya no existe.")
         if (isClosed(vote)) error("Esta votación ya cerró.")
         val responses = MockDataStore.voteResponses.getOrPut(voteId) { mutableMapOf() }
         if (responses.containsKey(uid)) error("Ya emitiste tu voto en esta convocatoria.")
-        responses[uid] = VoteResponse(uid = uid, optionIndex = optionIndex, votedAt = Date())
+        responses[uid] = VoteResponse(uid = uid, optionIndex = optionIndex, coefficient = coefficient, votedAt = Date())
     }
 
-    override suspend fun getResultCounts(buildingId: String, voteId: String, optionCount: Int): IntArray {
-        val counts = IntArray(optionCount)
-        MockDataStore.voteResponses[voteId]?.values?.forEach { response ->
-            if (response.optionIndex in counts.indices) counts[response.optionIndex]++
-        }
-        return counts
-    }
+    override suspend fun getResponses(buildingId: String, voteId: String): List<VoteResponse> =
+        MockDataStore.voteResponses[voteId]?.values?.toList().orEmpty()
 
     override suspend fun createVote(
         buildingId: String,
@@ -40,8 +41,11 @@ class MockVoteRepository : VoteRepository {
         description: String,
         options: List<String>,
         closesAt: Date,
-        createdByUid: String
+        createdByUid: String,
+        totalUnits: Int,
+        totalCoefficient: Double
     ) {
+        require(totalUnits > 0) { "No hay propietarios con coeficiente cargado: asignalos antes de convocar." }
         require(options.size >= 2) { "Una votación necesita al menos 2 opciones." }
         MockDataStore.votes.add(
             0,
@@ -53,7 +57,9 @@ class MockVoteRepository : VoteRepository {
                 closesAt = closesAt,
                 isClosed = false,
                 createdByUid = createdByUid,
-                createdAt = Date()
+                createdAt = Date(),
+                totalUnits = totalUnits,
+                totalCoefficient = totalCoefficient
             )
         )
     }

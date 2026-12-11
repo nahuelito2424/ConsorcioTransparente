@@ -90,9 +90,7 @@ class BuildingConfigActivity : BaseActivity() {
         binding.inputAddress.setText(building.address)
         binding.inputCbu.setText(building.cbu)
         binding.inputAlias.setText(building.alias)
-        binding.switchChargesRent.isChecked = building.chargesRent
         binding.switchChargesExpenses.isChecked = building.chargesExpenses
-        binding.inputRentDueDay.setText(building.rentDueDay.toString())
         binding.inputExpensesDueDay.setText(building.expensesDueDay.toString())
         binding.inputReminderDays.setText(building.reminderDaysBefore.toString())
         binding.switchHasEncargado.isChecked = building.hasEncargado
@@ -106,9 +104,7 @@ class BuildingConfigActivity : BaseActivity() {
             address = binding.inputAddress.text?.toString()?.trim().orEmpty(),
             cbu = binding.inputCbu.text?.toString()?.trim().orEmpty(),
             alias = binding.inputAlias.text?.toString()?.trim().orEmpty(),
-            chargesRent = binding.switchChargesRent.isChecked,
             chargesExpenses = binding.switchChargesExpenses.isChecked,
-            rentDueDay = binding.inputRentDueDay.text?.toString()?.toIntOrNull()?.coerceIn(1, 28) ?: 10,
             expensesDueDay = binding.inputExpensesDueDay.text?.toString()?.toIntOrNull()?.coerceIn(1, 28) ?: 10,
             reminderDaysBefore = binding.inputReminderDays.text?.toString()?.toIntOrNull()?.coerceAtLeast(0) ?: 5,
             hasEncargado = binding.switchHasEncargado.isChecked,

@@ -153,30 +153,9 @@
             android:padding="16dp">
 
         <com.google.android.material.switchmaterial.SwitchMaterial
-            android:id="@+id/switchChargesRent"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/building_charges_rent" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/inputRentDueDay"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/building_rent_due_day"
-                android:inputType="number" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/switchChargesExpenses"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
             android:text="@string/building_charges_expenses" />
 
         <com.google.android.material.textfield.TextInputLayout

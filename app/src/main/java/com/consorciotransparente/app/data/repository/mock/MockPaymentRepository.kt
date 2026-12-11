@@ -4,7 +4,6 @@ import android.net.Uri
 import com.consorciotransparente.app.data.model.Payment
 import com.consorciotransparente.app.data.model.PaymentMethod
 import com.consorciotransparente.app.data.model.PaymentStatus
-import com.consorciotransparente.app.data.model.RentAdjustment
 import com.consorciotransparente.app.data.repository.PaymentRepository
 import java.util.Date
 
@@ -63,7 +62,6 @@ class MockPaymentRepository : PaymentRepository {
         val uid = user.uid
         val building = MockDataStore.building
         val breakdown = buildMap {
-            if (building.chargesRent && user.rentAmount > 0.0) put("alquiler", user.rentAmount)
             if (building.chargesExpenses && user.expensesAmount > 0.0) put("expensas", user.expensesAmount)
         }
         val payment = Payment(
@@ -81,7 +79,4 @@ class MockPaymentRepository : PaymentRepository {
         if (index >= 0) MockDataStore.payments[index] = payment else MockDataStore.payments.add(payment)
         return ""
     }
-
-    override suspend fun getCurrentRentAdjustment(buildingId: String, uid: String, period: String): RentAdjustment? =
-        MockDataStore.rentAdjustments.firstOrNull { it.id == docId(uid, period) }
 }

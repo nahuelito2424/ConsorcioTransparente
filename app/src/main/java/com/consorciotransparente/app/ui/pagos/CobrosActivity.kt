@@ -71,7 +71,7 @@ class CobrosActivity : BaseActivity() {
     private fun showReceiptDialog(row: CobroRow) {
         val payment = row.payment ?: return
         val currencyFormat = NumberFormat.getCurrencyInstance(Locale.Builder().setLanguage("es").setRegion("AR").build())
-        val expectedAmount = row.user.rentAmount + row.user.expensesAmount
+        val expectedAmount = row.user.expensesAmount
 
         // El monto declarado en el comprobante queda congelado al subirlo (HU-03); si el
         // Admin cambió el monto asignado al vecino después, se lo muestra aparte para que

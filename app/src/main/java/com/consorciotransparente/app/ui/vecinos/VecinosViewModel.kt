@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.consorciotransparente.app.data.model.Role
 import com.consorciotransparente.app.data.model.User
 import com.consorciotransparente.app.data.repository.AuthRepository
 import com.consorciotransparente.app.data.repository.BuildingRepository
@@ -14,7 +15,6 @@ import kotlinx.coroutines.launch
 
 data class VecinoRow(
     val user: User,
-    val showRent: Boolean,
     val showExpenses: Boolean,
     // Si no es null, "expensesAmount" vino de esta liquidación emitida desde la web
     // (ver BuildingRepository.getLatestLiquidacionTenants), no de que el Administrador
@@ -22,7 +22,8 @@ data class VecinoRow(
     val liquidacionPeriod: String? = null
 )
 
-/** HU-03: el Administrador le asigna a cada inquilino un monto fijo de alquiler y/o expensas. */
+/** HU-03: el Administrador liquida las expensas de cada PROPIETARIO y pasa una cuenta de
+ * INQUILINO a PROPIETARIO (o al revés) una vez verificada la titularidad de la unidad. */
 class VecinosViewModel(
     private val residentRepo: ResidentRepository = RepositoryProvider.resident,
     private val authRepo: AuthRepository = RepositoryProvider.auth,
@@ -53,7 +54,6 @@ class VecinosViewModel(
                     val period = liquidacion?.takeIf { info -> info.amount == it.expensesAmount }?.period
                     VecinoRow(
                         it,
-                        building?.chargesRent ?: false,
                         building?.chargesExpenses ?: false,
                         period
                     )
@@ -65,11 +65,24 @@ class VecinosViewModel(
         }
     }
 
-    fun saveAmounts(uid: String, rentAmount: Double, expensesAmount: Double) {
+    fun changeRole(uid: String, role: Role) {
         _saveState.value = Resource.Loading
         viewModelScope.launch {
             try {
-                residentRepo.updateAmounts(buildingId, uid, rentAmount, expensesAmount)
+                residentRepo.updateRole(buildingId, uid, role)
+                _saveState.value = Resource.Success(Unit)
+                load()
+            } catch (e: Exception) {
+                _saveState.value = Resource.Error(e.message ?: "No se pudo cambiar el rol.")
+            }
+        }
+    }
+
+    fun saveExpenses(uid: String, expensesAmount: Double) {
+        _saveState.value = Resource.Loading
+        viewModelScope.launch {
+            try {
+                residentRepo.updateExpenses(buildingId, uid, expensesAmount)
                 _saveState.value = Resource.Success(Unit)
             } catch (e: Exception) {
                 _saveState.value = Resource.Error(e.message ?: "No se pudo guardar el monto.")

@@ -5,8 +5,9 @@ import com.consorciotransparente.app.data.model.VoteTopic
 import java.util.Date
 
 /**
- * Implementa HU-02 (Votaciones Vinculantes). La unicidad del voto (Escenario 1) se
- * garantiza usando el uid del votante como id del documento en "responses": un
+ * Implementa HU-02 (votaciones por unidad funcional con doble mayoría, art. 2060 CCyC).
+ * La unicidad del voto (Escenario 1, un voto por unidad) se garantiza usando el uid del
+ * propietario votante como id del documento en "responses": un
  * segundo intento de voto es un create sobre un documento que ya existe y Firestore
  * (+ la regla de seguridad) lo rechaza.
  *
@@ -27,11 +28,12 @@ interface VoteRepository {
     /** Total de votos emitidos (conteo agregado del lado del servidor, sin bajar cada documento). */
     suspend fun countVotes(buildingId: String, voteId: String): Int
 
-    /** Lanza una excepción si el usuario ya votó (el doc "uid" ya existe) o si la votación está cerrada. */
-    suspend fun submitVote(buildingId: String, voteId: String, uid: String, optionIndex: Int)
+    /** Lanza una excepción si el usuario ya votó (el doc "uid" ya existe) o si la votación está
+     * cerrada. `coefficient` = el de la unidad del propietario (peso del voto). */
+    suspend fun submitVote(buildingId: String, voteId: String, uid: String, optionIndex: Int, coefficient: Double)
 
-    /** Cuenta de votos por índice de opción (Escenario 3: transparencia de resultados). */
-    suspend fun getResultCounts(buildingId: String, voteId: String, optionCount: Int): IntArray
+    /** Todas las respuestas, para el cómputo de la doble mayoría (Escenario 3, ver VoteResult.kt). */
+    suspend fun getResponses(buildingId: String, voteId: String): List<VoteResponse>
 
     /** HU-02 Escenario 4: el Administrador crea el tema con 2 o más opciones. */
     suspend fun createVote(
@@ -40,7 +42,9 @@ interface VoteRepository {
         description: String,
         options: List<String>,
         closesAt: Date,
-        createdByUid: String
+        createdByUid: String,
+        totalUnits: Int,
+        totalCoefficient: Double
     )
 
     fun isClosed(vote: VoteTopic): Boolean

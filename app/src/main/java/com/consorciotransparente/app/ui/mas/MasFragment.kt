@@ -124,6 +124,8 @@ class MasFragment : Fragment() {
 
             val isAdmin = user?.roleEnum() == Role.ADMINISTRADOR
             binding.itemVecinos.visibility = if (isAdmin) View.VISIBLE else View.GONE
+            // Las expensas las paga sólo el propietario de la unidad (art. 2048 CCyC).
+            binding.itemPagar.visibility = if (user?.roleEnum() == Role.PROPIETARIO) View.VISIBLE else View.GONE
             binding.itemCobros.visibility = if (isAdmin) View.VISIBLE else View.GONE
         }
     }

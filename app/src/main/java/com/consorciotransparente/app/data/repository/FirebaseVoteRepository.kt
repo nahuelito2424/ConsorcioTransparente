@@ -35,24 +35,24 @@ class FirebaseVoteRepository(
         return snapshot.count.toInt()
     }
 
-    override suspend fun submitVote(buildingId: String, voteId: String, uid: String, optionIndex: Int) {
+    override suspend fun submitVote(
+        buildingId: String,
+        voteId: String,
+        uid: String,
+        optionIndex: Int,
+        coefficient: Double
+    ) {
         val vote = getVote(buildingId, voteId) ?: error("La votación ya no existe.")
         if (isClosed(vote)) error("Esta votación ya cerró.")
-        val response = VoteResponse(uid = uid, optionIndex = optionIndex)
+        val response = VoteResponse(uid = uid, optionIndex = optionIndex, coefficient = coefficient)
         val ref = votesRef(buildingId).document(voteId).collection("responses").document(uid)
         if (ref.get().await().exists()) error("Ya emitiste tu voto en esta convocatoria.")
         ref.set(response).await()
     }
 
-    override suspend fun getResultCounts(buildingId: String, voteId: String, optionCount: Int): IntArray {
-        val counts = IntArray(optionCount)
-        val responses = votesRef(buildingId).document(voteId).collection("responses").get().await()
-        for (doc in responses.documents) {
-            val idx = doc.toObject(VoteResponse::class.java)?.optionIndex ?: continue
-            if (idx in counts.indices) counts[idx]++
-        }
-        return counts
-    }
+    override suspend fun getResponses(buildingId: String, voteId: String): List<VoteResponse> =
+        votesRef(buildingId).document(voteId).collection("responses").get().await()
+            .documents.mapNotNull { it.toObject(VoteResponse::class.java) }
 
     override suspend fun createVote(
         buildingId: String,
@@ -60,8 +60,11 @@ class FirebaseVoteRepository(
         description: String,
         options: List<String>,
         closesAt: Date,
-        createdByUid: String
+        createdByUid: String,
+        totalUnits: Int,
+        totalCoefficient: Double
     ) {
+        require(totalUnits > 0) { "No hay propietarios con coeficiente cargado: asignalos antes de convocar." }
         require(options.size >= 2) { "Una votación necesita al menos 2 opciones." }
         val vote = VoteTopic(
             title = title,
@@ -69,7 +72,9 @@ class FirebaseVoteRepository(
             options = options,
             closesAt = closesAt,
             isClosed = false,
-            createdByUid = createdByUid
+            createdByUid = createdByUid,
+            totalUnits = totalUnits,
+            totalCoefficient = totalCoefficient
         )
         votesRef(buildingId).document().set(vote).await()
     }

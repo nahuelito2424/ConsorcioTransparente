@@ -11,14 +11,21 @@ class FirebaseResidentRepository(
     override suspend fun listResidents(buildingId: String): List<User> {
         val snapshot = db.collection("users")
             .whereEqualTo("buildingId", buildingId)
-            .whereEqualTo("role", Role.INQUILINO.name)
+            .whereIn("role", listOf(Role.PROPIETARIO.name, Role.INQUILINO.name))
             .get().await()
         return snapshot.documents.mapNotNull { it.toObject(User::class.java) }
     }
 
-    override suspend fun updateAmounts(buildingId: String, uid: String, rentAmount: Double, expensesAmount: Double) {
-        db.collection("users").document(uid).update(
-            mapOf("rentAmount" to rentAmount, "expensesAmount" to expensesAmount)
-        ).await()
+    override suspend fun updateExpenses(buildingId: String, uid: String, expensesAmount: Double) {
+        db.collection("users").document(uid).update("expensesAmount", expensesAmount).await()
+    }
+
+    override suspend fun updateRole(buildingId: String, uid: String, role: Role) {
+        val data: Map<String, Any> = if (role == Role.PROPIETARIO) {
+            mapOf("role" to role.name)
+        } else {
+            mapOf("role" to role.name, "expensesAmount" to 0.0, "coefficient" to 0.0, "councilMember" to false)
+        }
+        db.collection("users").document(uid).update(data).await()
     }
 }

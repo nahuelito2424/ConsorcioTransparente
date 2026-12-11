@@ -107,7 +107,7 @@ class PagarActivity : BaseActivity() {
         val displayTotal = if (showFrozenAmount) payment!!.amount else data.total
 
         binding.breakdownContainer.removeAllViews()
-        val conceptLabels = mapOf("alquiler" to R.string.pagar_concept_rent, "expensas" to R.string.pagar_concept_expenses)
+        val conceptLabels = mapOf("expensas" to R.string.pagar_concept_expenses)
         for ((concept, amount) in displayBreakdown) {
             val row = TextView(this).apply {
                 val label = conceptLabels[concept]?.let { getString(it) } ?: concept
@@ -117,30 +117,15 @@ class PagarActivity : BaseActivity() {
             }
             binding.breakdownContainer.addView(row)
 
-            // "De dónde sale el monto" de cada concepto, por separado (pedido explícito
-            // del usuario) — el pago sigue siendo uno solo combinado más abajo, esto es
-            // sólo informativo. Sobre el monto congelado de un pago ya existente no tiene
-            // sentido: ese número ya quedó fijo, no hace falta explicarlo de nuevo.
+            // "De dónde sale el monto" — sólo informativo. Sobre el monto congelado de un
+            // pago ya existente no tiene sentido: ese número ya quedó fijo.
             if (!showFrozenAmount) {
                 val detail = TextView(this).apply {
                     textSize = 11f
                     setTextColor(getColor(R.color.text_secondary))
                     setPadding(0, 2, 0, 8)
                 }
-                when (concept) {
-                    "alquiler" -> {
-                        val adjustment = data.rentAdjustment
-                        detail.text = if (adjustment != null) {
-                            val sourceLabel = if (adjustment.source == "AUTO") "IPC INDEC" else "IPC carga manual"
-                            "${currencyFormat.format(adjustment.previousAmount)} + " +
-                                "${String.format(spanishArgentina, "%.2f", adjustment.ipcPercent * 100)}% $sourceLabel = " +
-                                currencyFormat.format(adjustment.newAmount)
-                        } else {
-                            "Monto base — todavía sin actualización por IPC este mes."
-                        }
-                    }
-                    "expensas" -> detail.text = "Cargado por el Administrador."
-                }
+                if (concept == "expensas") detail.text = "Liquidadas por el Administrador."
                 binding.breakdownContainer.addView(detail)
             }
         }

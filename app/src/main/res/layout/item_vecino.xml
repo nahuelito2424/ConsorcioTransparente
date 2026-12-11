@@ -50,22 +50,6 @@
         android:orientation="horizontal">
 
         <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutRent"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/inputRent"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/vecinos_rent_hint"
-                android:inputType="numberDecimal" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/layoutExpenses"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -92,14 +76,29 @@
         tools:text="Calculado por liquidación de 2026-10."
         tools:visibility="visible" />
 
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="end"
+        android:orientation="horizontal">
+
+    <Button
+        android:id="@+id/buttonToggleRole"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
+        android:textAllCaps="false"
+        style="?android:attr/buttonStyleSmall"
+        tools:text="@string/vecinos_make_owner" />
+
     <Button
         android:id="@+id/buttonSave"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="end"
-        android:layout_marginTop="4dp"
         android:text="@string/vecinos_save"
         android:textAllCaps="false"
         style="?android:attr/buttonStyleSmall" />
+    </LinearLayout>
 
 </LinearLayout>

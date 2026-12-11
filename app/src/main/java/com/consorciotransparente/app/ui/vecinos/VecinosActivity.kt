@@ -22,9 +22,10 @@ class VecinosActivity : BaseActivity() {
 
         binding.buttonBack.setOnClickListener { finish() }
 
-        val adapter = VecinoAdapter { uid, rentAmount, expensesAmount ->
-            viewModel.saveAmounts(uid, rentAmount, expensesAmount)
-        }
+        val adapter = VecinoAdapter(
+            onSaveExpenses = { uid, expensesAmount -> viewModel.saveExpenses(uid, expensesAmount) },
+            onChangeRole = { uid, role -> viewModel.changeRole(uid, role) }
+        )
         binding.recyclerVecinos.layoutManager = LinearLayoutManager(this)
         binding.recyclerVecinos.adapter = adapter
 
