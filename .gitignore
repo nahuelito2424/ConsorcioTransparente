@@ -26,3 +26,6 @@ ui-debug.log
 # Caché local de `firebase deploy` (historial de versiones de Hosting) — se
 # regenera solo, no forma parte del repo.
 .firebase/
+
+# Credenciales locales de prueba (Mercado Pago, ver functions/test/mercadopago.cjs).
+.secret.local

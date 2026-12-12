@@ -105,7 +105,7 @@ Fuente: pages/GastosPage.tsx · hooks/useExpenses.ts · lib/expensasLiquidacion.
 | ID | Requisito | Actor | Estado | Prioridad | Criterio de aceptación |
 |---|---|---|---|---|---|
 | RFW-27 | El sistema debe mostrar las expensas del período con el aporte al fondo de reserva que incluyen. | Propietario | <span class="b ok">IMPLEMENTADO</span> | Alta | En `/facturas` («Mis expensas»): monto, «Incluye $X (Y %) de aporte al fondo de reserva del edificio» y «Total del período». |
-| RFW-28 | El sistema debe permitir pagar las expensas del período con Mercado Pago. | Propietario | <span class="b par">PARCIAL</span> | Alta | «Pagar con Mercado Pago» llama a `createMercadoPagoPreference`, probada en el emulador (CF-01 a CF-08); completar el pago requiere credenciales de prueba de Mercado Pago. |
+| RFW-28 | El sistema debe permitir pagar las expensas del período con Mercado Pago. | Propietario | <span class="b par">PARCIAL</span> | Alta | «Pagar con Mercado Pago» llama a `createMercadoPagoPreference`, probada en el emulador (CF-01 a CF-08) y con un Mercado Pago simulado con webhook firmado (CF-23 a CF-30); falta un pago en el sandbox de Mercado Pago. |
 | RFW-29 | El sistema debe permitir pagar por transferencia subiendo el comprobante. | Propietario | <span class="b ok">IMPLEMENTADO</span> | Alta | «O subí tu comprobante de transferencia»; el pago queda «A verificar» por el monto exacto del perfil. |
 | RFW-30 | El sistema debe permitir reenviar un comprobante rechazado y mostrar el motivo. | Inquilino | <span class="b ok">IMPLEMENTADO</span> | Alta | Con el pago `RECHAZADO` se muestra el motivo y vuelve a habilitarse el envío. |
 | RFW-31 | El sistema debe mostrar el historial de pagos de períodos anteriores. | Inquilino | <span class="b ok">IMPLEMENTADO</span> | Media | Tabla «Historial» con Período, Monto y Estado; «Ver comprobante subido» abre el visor con zoom. |
@@ -218,6 +218,6 @@ Fuente: pages/inquilino/ReservasPage.tsx · ProveedoresPage.tsx · ProveedoresAd
 ## 14. Observaciones
 
 1. **Versión 1.1 (corrección del docente).** El consorcio ya no cobra alquiler: se eliminaron los requisitos de alquiler e IPC (RFW-18 y RFW-19 pasan a roles y consejo), las expensas las paga el Propietario y la votación es por unidad con doble mayoría (RFW-40, antes no implementado). El fondo de reserva (RFW-26) y el margen de 24 h de reservas (RFW-56, DEF-03) quedaron implementados.
-2. Los dos requisitos **parciales** dependen de credenciales de prueba de Mercado Pago: las Cloud Functions se ejecutaron en el emulador y responden correctamente hasta la llamada a la API de Mercado Pago (documento «Casos de prueba», sección 5.4).
+2. Los dos requisitos **parciales** dependen de credenciales de prueba de Mercado Pago: las Cloud Functions se ejecutaron en el emulador y el circuito completo (pago aprobado, webhook firmado, expensas pagadas) pasó contra un Mercado Pago simulado (documento «Casos de prueba», sección 5.3).
 3. Hay asimetrías deliberadas con Android: la web no aprueba comprobantes ni gestiona el ciclo completo de tickets; a cambio, sólo la web tiene el cálculo de expensas, el fondo de reserva, el panel del consejo y la derivación de reclamos.
 4. La landing todavía menciona «encargados», rol eliminado.

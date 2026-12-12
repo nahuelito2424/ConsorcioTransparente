@@ -394,7 +394,7 @@ Fuente: git log · docs/roadmap.md
 ## 14. Limitaciones y diferencias entre la documentación y el código
 
 1. **Sin tests unitarios en Android**: las carpetas `test`/`androidTest` están vacías; la app se verifica con recorridos automatizados por adb, con datos en memoria y contra el Emulator Suite (`pruebas/apk-emulador.py`).
-2. **Pago real con Mercado Pago sin completar**: todas las funciones se ejecutaron en el emulador (`functions/test/emulator-integration.cjs`, 22 casos), incluidas las validaciones de rol y monto; completar un pago y recibir el webhook firmado necesita credenciales de prueba y una URL pública.
+2. **Pago real con Mercado Pago sin completar**: todas las funciones se ejecutaron en el emulador (`functions/test/emulator-integration.cjs`, 22 casos), y el circuito de pago aprobado y webhook firmado, contra un Mercado Pago simulado (`functions/test/mercadopago.cjs`, 8 casos). Falta un pago en el sandbox de Mercado Pago (`mercadopago.cjs --sandbox`) y que Mercado Pago llame al webhook publicado.
 3. **Recordatorio de vencimiento simplificado**: compara sólo el número de día; en un mes con menos días que el día configurado no se dispara.
 4. **Asimetrías entre plataformas** (decididas, no olvidos): el ciclo completo de tickets y la aprobación de comprobantes están sólo en Android; Unidades, el cálculo de expensas, el fondo de reserva, el panel del consejo y la derivación de reclamos sólo en la web.
 5. **Documentación**: las diferencias de la versión 1.0 (README y landing) se corrigieron.

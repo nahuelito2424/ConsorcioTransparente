@@ -1,6 +1,6 @@
 # Política de privacidad
 
-Versión 1.0 — vigente desde el 11 de diciembre de 2026.
+Versión 1.1 — vigente desde el 12 de diciembre de 2026.
 
 ## 1. Responsable de la base de datos
 
@@ -51,7 +51,7 @@ Todo usuario puede pedir, en forma gratuita:
 - **Acceso** a sus datos, a intervalos no menores a seis meses salvo interés legítimo; se responde dentro de los 10 días corridos (art. 14).
 - **Rectificación, actualización o supresión** de datos falsos, desactualizados o que ya no sean necesarios; se resuelve dentro de los 5 días hábiles (art. 16).
 
-Muchos datos del perfil se pueden corregir directamente desde «Mi perfil». Para el resto, el pedido se hace por correo a **privacidad@consorciotransparente.com.ar**, indicando nombre, correo de la cuenta y el pedido concreto.
+Muchos datos del perfil se pueden corregir directamente desde «Mi perfil». Para el resto, el pedido se hace por correo a **mramalo28@gmail.com**, indicando nombre, correo de la cuenta y el pedido concreto.
 
 La Agencia de Acceso a la Información Pública, en su carácter de órgano de control de la Ley 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.
 

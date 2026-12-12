@@ -91,9 +91,10 @@ texto, no infraestructura de generación de PDFs, así que esto queda como backl
 una historia que lo cubra todavía (ver "Sugerencias para versiones futuras"). El
 Administrador sigue teniendo el pago manual como alternativa en ambos flujos, para
 los casos donde el pago no lo hace el propio residente por Mercado Pago. Las dos funciones
-se ejecutaron en el Functions emulator (`functions/test/emulator-integration.cjs`); el
-único tramo sin ejecutar es un pago real, que necesita credenciales de prueba de Mercado
-Pago.
+se ejecutaron en el Functions emulator (`functions/test/emulator-integration.cjs`) y el
+circuito completo —pago aprobado, webhook firmado, expensas pagadas— contra un Mercado Pago
+simulado (`functions/test/mercadopago.cjs`). Falta un pago en el sandbox real, que necesita
+una cuenta de prueba (`--sandbox`, pasos en el README).
 
 ### HU-05 — Muro con moderación previa ✅ implementada
 Cualquier vecino puede proponer una publicación (texto + imagen opcional), pero nace en

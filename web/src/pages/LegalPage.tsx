@@ -4,7 +4,7 @@ import privacidad from "../legal/privacidad.md?raw";
 
 /** Versión de los textos legales que acepta cada usuario al registrarse (se guarda en
  * users/{uid}.acceptedLegalVersion junto con la fecha). Subirla cuando cambien. */
-export const LEGAL_VERSION = "1.0";
+export const LEGAL_VERSION = "1.1";
 
 // Mini-render de los .md de legal/ (títulos, párrafos, listas y **negrita**): son
 // textos propios y simples, no hace falta una librería de markdown para esto. El

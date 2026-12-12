@@ -122,6 +122,21 @@ reemplazarlo, la app compila pero ningún llamado a Firebase va a funcionar.
    *Tus integraciones → Webhooks → Configurar notificaciones* (ahí mismo cargás la URL
    pública de `mercadoPagoWebhook` una vez desplegada, para que Mercado Pago sepa a
    dónde avisar).
+   **Pago de prueba sin publicar nada** (sandbox de Mercado Pago, no mueve plata real):
+   1. En [Mercado Pago Developers](https://www.mercadopago.com.ar/developers/panel/app), entrá
+      a *Tus integraciones*, creá una aplicación de Checkout Pro y, en *Cuentas de prueba*,
+      una de **vendedor** y otra de **comprador**.
+   2. En una ventana de incógnito entrá con la cuenta de prueba **vendedor**, creá ahí una
+      aplicación y copiá su *Access Token* (*Credenciales de producción* de esa cuenta de prueba).
+   3. Creá el archivo `functions/.secret.local` (git lo ignora) con una línea:
+      `MERCADO_PAGO_ACCESS_TOKEN=` seguida del token.
+   4. Desde la raíz, con Java 21+ en el PATH:
+      ```bash
+      firebase emulators:exec --only firestore --project demo-consorcio-transparente "node functions/test/mercadopago.cjs --sandbox"
+      ```
+   5. Abrí el enlace que muestra, en otra ventana de incógnito, con la cuenta **comprador**, y
+      pagá con una [tarjeta de prueba](https://www.mercadopago.com.ar/developers/es/docs/checkout-pro/integration-test/test-purchases)
+      y titular `APRO`. El script confirma que las expensas quedan pagadas.
 6. Subí las reglas y (opcionalmente) las functions con el Firebase CLI:
    ```bash
    npm install -g firebase-tools

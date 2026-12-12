@@ -1,5 +1,5 @@
 Prueba de integración de Cloud Functions — Firebase Local Emulator Suite
-Fecha: 2026-12-11  ·  Comando: ver functions/test/emulator-integration.cjs
+Fecha: 2026-12-12  ·  Comandos: ver functions/test/emulator-integration.cjs y functions/test/mercadopago.cjs
 
 PASA  CF-01 — Pagar expensas sin sesión es rechazado (UNAUTHENTICATED)
 PASA  CF-02 — Período con formato inválido es rechazado (INVALID_ARGUMENT)
@@ -27,3 +27,14 @@ PASA  CF-21 — sendDueDateReminders avisa el vencimiento de expensas
 PASA  CF-22 — sendBirthdayReminders avisa los cumpleaños del día
 
 RESUMEN: 5/5 casos del log pasan; 17/17 casos de la corrida.
+
+Circuito de Mercado Pago (API simulada, webhook firmado):
+PASA  CF-23 — Con credenciales, la preferencia lleva el monto del servidor y devuelve el enlace de pago (unit_price=48250.5)
+PASA  CF-24 — Un aviso de un pago aprobado con firma falsa o de otro pago se rechaza y no confirma nada (HTTP 401 y 401)
+PASA  CF-25 — Un pago pendiente no se da por pagado (HTTP 200)
+PASA  CF-26 — Un pago aprobado por un monto distinto no salda las expensas (HTTP 200)
+PASA  CF-27 — Si la consulta a Mercado Pago falla, el webhook devuelve 500 para que reintente (HTTP 500)
+PASA  CF-28 — Aviso firmado de un pago aprobado: las expensas quedan PAGADO (HTTP 200, status=PAGADO, pago=101)
+PASA  CF-29 — El mismo aviso repetido no cambia el pago ya confirmado (HTTP 200)
+PASA  CF-30 — Pago de una reparación: el aviso firmado deja el ticket RESUELTO (HTTP 200, status=RESUELTO)
+RESUMEN: 8/8 casos pasan.

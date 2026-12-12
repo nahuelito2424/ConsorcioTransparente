@@ -27,7 +27,7 @@ Fuente: docs/especificacion-funcional.md (secciones 1, 4 y 5) · documentos «Di
 <li>Rendición de cuentas mensual descargable para todos los vecinos.</li>
 <li>Accesibilidad: modo simple y protocolos de emergencia sin conexión.</li>
 <li>Costo de infraestructura bajo (Firebase, sin servidores propios).</li>
-<li>164 casos de prueba ejecutados, 55 sobre las reglas de seguridad, más las Cloud Functions en ejecución.</li>
+<li>172 casos de prueba ejecutados, 55 sobre las reglas de seguridad, más las Cloud Functions en ejecución.</li>
 </ul>
 </div>
 <div class="card c-blue">
@@ -84,7 +84,7 @@ Figura 1. Matriz FODA de Consorcio Transparente.
 | F6 | **Rendición de cuentas** mensual por categoría, visible para todos y exportable a PDF. | 4 | `RendicionPage.tsx`, `RendicionPdfGenerator.kt`. |
 | F7 | **Accesibilidad e inclusión**: modo simple, contraste AA, navegación por teclado, protocolos sin conexión. | 3 | `BaseActivity`, `SimpleModePrefs`, `EmergencyProtocols.kt`. |
 | F8 | **Costo bajo de operación**: sin servidores que mantener; el nivel gratuito de Firebase alcanza para un piloto. | 4 | Arquitectura BaaS. |
-| F9 | **Calidad verificada**: 164 casos ejecutados y aprobados; los siete defectos que encontraron las pruebas ya se corrigieron. | 3 | Documento «Casos de prueba». |
+| F9 | **Calidad verificada**: 172 casos ejecutados y aprobados; los siete defectos que encontraron las pruebas ya se corrigieron. | 3 | Documento «Casos de prueba». |
 | F10 | **Demostrable sin infraestructura**: APK `mock` con datos de ejemplo. | 2 | Flavor `mock`. |
 
 ### 3.2 Debilidades
@@ -94,7 +94,7 @@ Figura 1. Matriz FODA de Consorcio Transparente.
 | D1 | **Equipo unipersonal**: todo el conocimiento está en una persona. | 4 | Historial de git con un único autor. |
 | D2 | **App Android sin tests unitarios**: se prueba con recorridos automatizados por adb. | 2 | Carpetas `test`/`androidTest` vacías; `pruebas/apk-emulador.py`. |
 | D3 | **Dependencia de Firebase**: reglas, SDK y funciones son propios de la plataforma. | 3 | Arquitectura BaaS. |
-| D4 | **Pago real sin completar**: las funciones se ejecutaron en el emulador, pero un pago de punta a punta con Mercado Pago necesita credenciales de prueba y el plan Blaze. | 3 | Requisitos RFW-28, RFW-50, RFM-24 en estado parcial. |
+| D4 | **Pago real sin completar**: el circuito completo se probó contra un Mercado Pago simulado; un pago en el sandbox real necesita una cuenta de prueba, y recibir el aviso de Mercado Pago, el plan Blaze. | 3 | Requisitos RFW-28, RFW-50, RFM-24 en estado parcial. |
 | D5 | **Asimetrías entre plataformas**: aprobar pagos y gestionar tickets sólo en Android; Unidades y expensas sólo en la web. | 3 | `docs/roadmap.md`. |
 | D6 | **Funciones legales pendientes**: libro de actas digital (el voto por unidad con doble mayoría y el fondo de reserva ya están). | 2 | Backlog. |
 | D7 | **Defectos encontrados en las pruebas**: DEF-01 a DEF-07, todos corregidos. | 1 | Documento «Casos de prueba», sección 6. |

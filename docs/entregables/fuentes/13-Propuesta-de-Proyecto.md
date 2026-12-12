@@ -243,7 +243,7 @@ El detalle completo (61 requisitos web y 48 móviles, con estado y criterio de a
 |---|---|---|
 | Alta | HU-01 Auditoría documental obligatoria | Implementada |
 | Alta | HU-03 Pago de expensas | Implementada |
-| Alta | HU-04 Integración con Mercado Pago | Implementada (probada en el emulador; falta el pago real con credenciales de prueba) |
+| Alta | HU-04 Integración con Mercado Pago | Implementada (probada en el emulador y contra un Mercado Pago simulado; falta un pago en el sandbox) |
 | Alta | HU-02 Votaciones vinculantes | Implementada |
 | Alta | HU-09 Configuración de cobros y vencimientos | Implementada |
 | Media | HU-10 Gestión de incidentes de mantenimiento | Implementada |

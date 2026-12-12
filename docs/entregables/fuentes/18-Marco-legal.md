@@ -53,38 +53,62 @@ La plataforma guarda, en Firebase, datos personales de terceros (nombre, correo,
 | Identificar la base y su contenido | Hecho (tabla 5.4) |
 | Medidas de seguridad documentadas | Hecho (tabla 5.5) |
 | Política de privacidad publicada y aceptada al registrarse | Hecho (sección 2) |
-| Presentación del trámite ante la AAIP | **Pendiente — a cargo del titular**: requiere su CUIT/CUIL y clave fiscal; no lo puede hacer un tercero por él |
+| Formulario redactado campo por campo | Hecho (tabla 5.4) |
+| Presentación de los dos trámites ante la AAIP | **Pendiente — a cargo del titular**: requiere su CUIT/CUIL y clave fiscal |
 | Constancia de inscripción en la plataforma | Pendiente: se agrega a la política de privacidad cuando la AAIP otorgue el número de inscripción |
 
 ### 5.3 Procedimiento
 
-1. **Ingresar a Trámites a Distancia (TAD)** de la Administración Pública Nacional con CUIT/CUIL y clave fiscal de AFIP/ARCA.
-2. **Buscar el trámite** de inscripción en el Registro Nacional de Bases de Datos Personales de la AAIP.
-3. **Cargar los datos del responsable**: persona humana titular (nombre, CUIT, domicilio legal y correo de contacto para el ejercicio de derechos).
-4. **Declarar la base de datos** con los datos de la tabla 5.4: nombre, finalidad, categorías de datos, origen, cesiones y transferencias internacionales.
-5. **Declarar las medidas de seguridad**, siguiendo las *Medidas de seguridad recomendadas para el tratamiento y conservación de datos personales en medios informatizados* de la AAIP (Resolución AAIP 47/2018). La tabla 5.5 ya las relaciona con la plataforma.
-6. **Presentar** y guardar la constancia con el número de inscripción. El trámite es gratuito.
-7. **Mantener la inscripción actualizada**: cualquier cambio en la finalidad, los datos que se recolectan, las cesiones o los proveedores se informa como modificación, en los plazos que fije la AAIP.
+Son **dos trámites**, en este orden, los dos gratuitos y en línea. Se hacen en Trámites a Distancia (TAD, tramitesadistancia.gob.ar) con CUIT/CUIL y clave fiscal nivel 2 o superior.
 
-Importante. Los nombres exactos de los formularios de TAD y los plazos de renovación pueden cambiar; antes de presentar, verificarlos en el sitio oficial de la AAIP (argentina.gob.ar/aaip).
+**Trámite 1 — Inscripción del Responsable al Registro Nacional de Bases de Datos**
+
+1. En TAD, buscar el trámite por ese nombre.
+2. En «Identificación del Responsable de la base de datos», elegir **privado** y completar los datos del titular.
+3. Tildar «leído» en la declaración jurada y confirmar.
+4. Guardar el **código de registro del responsable**, que llega por correo: lo pide el segundo trámite.
+
+Importante. El instructivo pide adjuntar el estatuto o contrato social, que una persona humana no tiene. Antes de iniciar, consultar qué documento va en su lugar a registrobasesdedatos@aaip.gob.ar (modelo de consulta en 5.6).
+
+**Trámite 2 — Inscripción de Bases de Datos Privadas**
+
+1. En TAD, buscar el trámite por ese nombre.
+2. Completar el formulario con la tabla 5.4, que sigue el orden de los campos del instructivo oficial.
+3. Revisar bien **nombre y finalidad**: una vez confirmado el trámite no se pueden modificar.
+4. Tildar «leído» y confirmar. Guardar la constancia.
+
+La inscripción no vence. Si cambian los datos declarados, se informa con el trámite de modificación.
+
+Fuente: argentina.gob.ar, «Inscribir un responsable de bases de datos personales privadas» e instructivos de TAD de la AAIP (consultados el 12/12/2026)
 
 ### 5.4 Datos para el formulario
 
-| Campo | Valor a declarar |
+| Campo del formulario | Qué cargar |
 |---|---|
-| Nombre de la base | Usuarios de Consorcio Transparente |
-| Responsable | Nahuel Martín Ramallo (titular y desarrollador de la plataforma) |
-| Finalidad | Gestión de consorcios de propiedad horizontal: liquidación y cobro de expensas, rendición de cuentas, votaciones por unidad funcional, reservas de espacios comunes, reclamos de mantenimiento y comunicaciones del edificio |
-| Categorías de datos | Identificatorios (nombre, correo, teléfono, foto, fecha de nacimiento); de la unidad (piso, departamento, rol, coeficiente de copropiedad); patrimoniales (expensas liquidadas, pagos y comprobantes de transferencia); de participación (votos, publicaciones, reservas, reclamos, reseñas) |
-| Datos sensibles | No se recolectan (art. 2 de la Ley 25.326) |
-| Origen de los datos | El propio titular al registrarse y en su perfil; el Administrador del consorcio para los datos de la unidad |
-| Titulares | Propietarios, inquilinos u ocupantes y administradores de los edificios que usan la plataforma |
-| Cesiones | No se ceden datos a terceros. Mercado Pago recibe sólo monto, período e identificador del pago cuando el titular elige ese medio |
-| Transferencia internacional | Sí: Google LLC (Firebase) como proveedor de infraestructura, con servidores fuera de la Argentina; se ampara en el art. 12 de la Ley 25.326 y en las cláusulas contractuales modelo aprobadas por la AAIP |
-| Tecnología | Base documental en la nube (Cloud Firestore), almacenamiento de archivos (Cloud Storage) y autenticación (Firebase Authentication) |
-| Contacto para derechos ARCO | privacidad@consorciotransparente.com.ar (a reemplazar por la casilla definitiva antes de presentar) |
+| CUIT/CUIL del responsable | El del titular, Nahuel Martín Ramallo (lo completa el titular) |
+| Registro N° | El código que llega por correo al terminar el trámite 1 |
+| Nombre de fantasía | Consorcio Transparente |
+| Nombre de la base | USUARIOS DE CONSORCIO TRANSPARENTE (en mayúsculas, sin abreviaturas, acentos ni puntos) |
+| Finalidad | Gestión de consorcios de propiedad horizontal: liquidación y cobro de expensas, rendición de cuentas, votaciones por unidad funcional, reservas, reclamos de mantenimiento y comunicaciones del edificio. Si la lista no tiene una opción que corresponda, «Otros» con este texto |
+| Naturaleza de los datos | No contiene datos sensibles (art. 2 de la Ley 25.326) ni de antecedentes penales o contravencionales |
+| Tipo de datos | Identificatorios (nombre, correo, teléfono, foto, fecha de nacimiento); de la unidad (piso, departamento, rol, coeficiente); patrimoniales (expensas, pagos y comprobantes); de participación (votos, publicaciones, reservas, reclamos, reseñas) |
+| Forma de recolección | Directamente del titular (registro y perfil) y por cesión de origen privado (el Administrador del consorcio carga los datos de la unidad) |
+| Destino de los datos | No se ceden con fines comerciales. Mercado Pago recibe monto, período e identificador del pago cuando el titular elige ese medio. Google (Firebase) los trata como proveedor de infraestructura |
+| Forma de actualización | Por el propio titular desde «Mi perfil» y por el Administrador del consorcio |
+| Periodicidad de actualización | Permanente, cada vez que cambia un dato |
+| Conservación | Mientras la cuenta esté activa y hasta 30 días después del pedido de baja. Publicaciones del muro: 30 días. Pagos, gastos y comprobantes: el plazo que exige la rendición de cuentas del consorcio (art. 2067 CCyC) |
+| Seguridad / accesibilidad | Cuentas personales con contraseña cifrada, reglas de acceso en el servidor por rol y por edificio, conexiones HTTPS, infraestructura replicada por el proveedor (detalle en 5.5) |
+| Rol de las personas con acceso | Titular de la plataforma; Administrador del consorcio (sólo los datos de su edificio); consejo de propietarios (sólo los pagos del período) |
+| Transferencia internacional | Sí: Estados Unidos (Google LLC, Firebase). Verificar la región del proyecto en la consola de Firebase y agregar el país si es otro |
+| Modo de interrelacionar la información | Correo electrónico (identifica la cuenta de forma única) |
+| Forma de ejercer los derechos | Correo electrónico |
+| Domicilio y contacto | Domicilio legal del titular (lo completa el titular) y mramalo28@gmail.com |
+| Requisitos | Escribir desde el correo de la cuenta, con nombre, edificio y el pedido concreto |
+| Procedimiento | Recibido el pedido y verificada la cuenta, se responde el acceso dentro de los 10 días corridos (art. 14) y se rectifica, actualiza o suprime dentro de los 5 días hábiles (art. 16) |
 
 ### 5.5 Medidas de seguridad
+
+Siguen las *Medidas de seguridad recomendadas* de la AAIP (Resolución AAIP 47/2018).
 
 | Medida recomendada | Cómo la cumple la plataforma |
 |---|---|
@@ -96,3 +120,11 @@ Importante. Los nombres exactos de los formularios de TAD y los plazos de renova
 | Conservación limitada | Las publicaciones del muro se borran a los 30 días (función programada); el resto, según la sección 6 de la política |
 | Registro de cambios con consecuencias | Los pagos, la verificación de gastos y los movimientos del fondo de reserva quedan con autor y fecha |
 | Respaldo | Infraestructura gestionada por Google, con replicación del servicio |
+
+### 5.6 Consulta previa a la AAIP
+
+Texto para enviar a registrobasesdedatos@aaip.gob.ar:
+
+> Asunto: Inscripción de responsable privado — persona humana
+>
+> Buenos días. Soy una persona humana y quiero inscribirme como responsable de una base de datos privada en el Registro Nacional de Bases de Datos Personales. El instructivo de TAD pide adjuntar el estatuto o contrato social, que no corresponde a mi caso. ¿Qué documentación tengo que adjuntar en su lugar? La plataforma es el proyecto final de una carrera y todavía no tiene usuarios reales: ¿corresponde inscribir la base ahora o al comenzar a operar? Muchas gracias.

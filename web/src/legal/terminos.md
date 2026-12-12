@@ -1,6 +1,6 @@
 # Términos y condiciones de uso
 
-Versión 1.0 — vigente desde el 11 de diciembre de 2026.
+Versión 1.1 — vigente desde el 12 de diciembre de 2026.
 
 ## 1. Objeto
 

@@ -31,7 +31,7 @@ class FirebaseAuthRepository(
         // (misma forma que RegisterPage.tsx en la web, LEGAL_VERSION).
         db.collection("users").document(uid).set(profile).await()
         db.collection("users").document(uid)
-            .update(mapOf("acceptedLegalVersion" to "1.0", "acceptedLegalAt" to Date()))
+            .update(mapOf("acceptedLegalVersion" to "1.1", "acceptedLegalAt" to Date()))
             .await()
 
         // No se puede validar el código ANTES de crear el perfil: firestore.rules sólo

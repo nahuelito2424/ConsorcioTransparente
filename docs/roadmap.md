@@ -143,6 +143,8 @@ La v11 (11/12/2026) aplica las correcciones del docente:
   contra Firebase también los recorridos que sólo se habían hecho en `mock`; apareció y
   se corrigieron DEF-05 (el Panel de cobros listaba a los inquilinos como «Pendiente») y
   DEF-06 (Inicio mostraba «Dto. -» porque leía `unitId` en vez de `floor`/`letter`).
+- **Mercado Pago**: circuito completo con webhook firmado contra un Mercado Pago simulado
+  (`functions/test/mercadopago.cjs`, CF-23 a CF-30) y modo `--sandbox` para el pago de prueba.
 - **Gasto individual de un reclamo de inquilino** (DEF-07): se imputaba al inquilino y no
   se le cobraba a nadie; `calcularExpensasLiquidacion` ahora se lo suma al propietario de la
   misma unidad y «Gastos del mes» avisa si la unidad no tiene propietario registrado.

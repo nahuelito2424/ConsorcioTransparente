@@ -7,17 +7,17 @@ subtitulo: Estrategia de pruebas, entorno, resultados de las corridas y catálog
 
 Este documento describe cómo se prueba Consorcio Transparente y presenta los casos de prueba tal como existen y se ejecutaron. No contiene casos inventados para el documento: los automatizados se toman de los tests del repositorio; los de punta a punta, de un script de Playwright que recorre la web real contra el emulador de Firebase; los de la APK, de recorridos en un emulador Android; y los de Cloud Functions, de una prueba de integración que ejecuta cada función en el emulador de Functions.
 
-**Versión 1.1 (11/12/2026).** Incorpora las correcciones del docente: el dominio sin alquiler, con roles Propietario e Inquilino y consejo; las pruebas de la APK **contra Firebase** (flavor `emulator`) en todos sus recorridos (antes se habían hecho sobre la variante `mock`, con datos en memoria); la ejecución real de las Cloud Functions y de la llamada a Mercado Pago; y la corrección de DEF-03. Los casos automatizados, de punta a punta y de la APK contra Firebase corresponden a la corrida final del **12/12/2026** y los de Cloud Functions a la del 11/12/2026, sobre la rama `feature/correcciones-profe`. Los recorridos CP-A-01 a CP-A-14, que el 01/12/2026 se habían hecho con la variante `mock`, se volvieron a ejecutar contra Firebase con los roles corregidos.
+**Versión 1.1 (11/12/2026).** Incorpora las correcciones del docente: el dominio sin alquiler, con roles Propietario e Inquilino y consejo; las pruebas de la APK **contra Firebase** (flavor `emulator`) en todos sus recorridos (antes se habían hecho sobre la variante `mock`, con datos en memoria); la ejecución real de las Cloud Functions y de la llamada a Mercado Pago; y la corrección de DEF-03. Los casos automatizados, de punta a punta y de la APK contra Firebase corresponden a la corrida final del **12/12/2026** y los de Cloud Functions a la del mismo día, sobre la rama `feature/correcciones-profe`. Los recorridos CP-A-01 a CP-A-14, que el 01/12/2026 se habían hecho con la variante `mock`, se volvieron a ejecutar contra Firebase con los roles corregidos.
 
 | Dato | Valor |
 |---|---|
-| Casos de prueba ejecutados | 164 |
-| Pasaron | 164 (100 %) |
+| Casos de prueba ejecutados | 172 |
+| Pasaron | 172 (100 %) |
 | Fallaron | 0 (los 7 defectos encontrados se corrigieron, sección 6) |
 | Automatizados (Vitest) | 103: 55 de reglas de seguridad y 48 unitarios |
 | De punta a punta (web, Playwright) | 19 |
 | APK Android contra Firebase (flavor emulator) | 20 |
-| Cloud Functions en ejecución (emulador) | 22 |
+| Cloud Functions en ejecución (emulador) | 30 |
 
 Fuente: web/tests/firestore-rules.test.ts · web/src/**/*.test.ts · functions/test/emulator-integration.cjs · docs/entregables/fuentes/pruebas/*
 
@@ -31,7 +31,7 @@ La arquitectura del sistema define dónde tiene que estar cada prueba: como no h
 | Unitarias | Cálculo de expensas por coeficiente, rendición por categoría, períodos, filtros de pago, cumpleaños. | Vitest 5 | Ninguna | 48 |
 | Punta a punta (web) | Flujos completos en el navegador: registro, ingreso, permisos por ruta, gastos, muro, votación, reservas, reclamos, proveedores, rendición. | Playwright 1.64 (Chromium) | Emulador (Auth, Firestore, Storage) + Vite | 19 |
 | APK contra Firebase | Pantallas y flujos con los tres roles, que leen y escriben en Firestore y llaman a Cloud Functions: ingreso, menú por rol, muro, gastos, cobros, voto por unidad, pago con Mercado Pago, roles, registro con términos. | Emulador Android + adb (`pruebas/apk-emulador.py`) | APK `emulatorDebug` + Emulator Suite con Functions | 20 |
-| Cloud Functions | Callables de Mercado Pago (rol, pertenencia, monto del servidor), webhook con firma, triggers de reclamos y las cuatro funciones programadas (cierre de votación por doble mayoría, borrado del muro, vencimientos, cumpleaños). | Node + `functions/test/emulator-integration.cjs` | Emulador de Auth, Firestore y Functions | 22 |
+| Cloud Functions | Callables de Mercado Pago (rol, pertenencia, monto del servidor), webhook con firma, triggers de reclamos y las cuatro funciones programadas (cierre de votación por doble mayoría, borrado del muro, vencimientos, cumpleaños). | Node + `functions/test/emulator-integration.cjs` | Emulador de Auth, Firestore y Functions | 30 |
 
 ### Convenciones
 
@@ -63,10 +63,11 @@ La arquitectura del sistema define dónde tiene que estar cada prueba: como no h
 | APK de prueba | `./gradlew assembleEmulatorDebug` |
 | APK contra Firebase | emuladores con Functions + semilla, luego `python docs/entregables/fuentes/pruebas/apk-emulador.py` |
 | Cloud Functions | `firebase emulators:exec --only auth,firestore,functions --project demo-consorcio-transparente "node functions/test/emulator-integration.cjs"` |
+| Circuito de Mercado Pago (simulado) | `firebase emulators:exec --only firestore --project demo-consorcio-transparente "node functions/test/mercadopago.cjs"` |
 
 ## 4. Resultados de las corridas
 
-<div class="kpis"><div class="kpi"><b>164</b><span>casos ejecutados</span></div><div class="kpi"><b>164</b><span>pasaron</span></div><div class="kpi"><b>0</b><span>fallaron</span></div><div class="kpi"><b>5.3 s</b><span>duración de Vitest</span></div></div>
+<div class="kpis"><div class="kpi"><b>172</b><span>casos ejecutados</span></div><div class="kpi"><b>172</b><span>pasaron</span></div><div class="kpi"><b>0</b><span>fallaron</span></div><div class="kpi"><b>5.3 s</b><span>duración de Vitest</span></div></div>
 
 | Suite | Archivo | Casos | Pasaron | Fallaron | Estado |
 |---|---|---|---|---|---|
@@ -81,7 +82,7 @@ La arquitectura del sistema define dónde tiene que estar cada prueba: como no h
 | Doble mayoría | `web/src/lib/votacion.test.ts` | 7 | 7 | 0 | <span class="b ok">PASÓ</span> |
 | Punta a punta web | `pruebas/e2e-web.cjs` | 19 | 19 | 0 | <span class="b ok">PASÓ</span> |
 | APK contra Firebase | `pruebas/apk-emulador.py` | 20 | 20 | 0 | <span class="b ok">PASÓ</span> |
-| Cloud Functions | `functions/test/emulator-integration.cjs` | 22 | 22 | 0 | <span class="b ok">PASÓ</span> |
+| Cloud Functions | `functions/test/emulator-integration.cjs` y `mercadopago.cjs` | 30 | 30 | 0 | <span class="b ok">PASÓ</span> |
 
 Vitest: 103 de 103 casos y 34 de 34 grupos aprobados. Punta a punta: corrida limpia del 2026-12-12, con la base vaciada y sembrada antes de empezar. APK contra Firebase: corrida del 2026-12-12 11:08.
 
@@ -177,7 +178,7 @@ La variante `emulator` usa los mismos repositorios Firebase que producción, apu
 
 ### 5.3 Cloud Functions en ejecución
 
-Cada función corre en el emulador de Functions contra el emulador de Firestore. Las callables se invocan por HTTP con un token real del emulador de Auth; las programadas, con su handler real (el emulador no las dispara solo); los triggers, escribiendo el documento. Sin credenciales de Mercado Pago, la API de Mercado Pago rechaza la preferencia y la función responde `unavailable`: se prueba todo lo anterior a ese paso. Las notificaciones push no tienen emulador: CF-18 a CF-22 verifican en el registro de la corrida que cada función llegó hasta el envío.
+Cada función corre en el emulador de Functions contra el emulador de Firestore. Las callables se invocan por HTTP con un token real del emulador de Auth; las programadas, con su handler real (el emulador no las dispara solo); los triggers, escribiendo el documento. Sin credenciales de Mercado Pago, la API de Mercado Pago rechaza la preferencia y la función responde `unavailable`: se prueba todo lo anterior a ese paso. CF-23 a CF-30 cubren lo que sigue (`functions/test/mercadopago.cjs`): el mismo código de las funciones contra un servidor local que **simula la API de Mercado Pago**, con la firma del webhook calculada y validada de verdad. Las notificaciones push no tienen emulador: CF-18 a CF-22 verifican en el registro de la corrida que cada función llegó hasta el envío.
 
 | ID | Caso | Detalle | Resultado |
 |---|---|---|---|
@@ -203,6 +204,14 @@ Cada función corre en el emulador de Functions contra el emulador de Firestore.
 | CF-20 | closeExpiredVotes notifica el resultado al edificio |  | <span class="b ok">PASÓ</span> |
 | CF-21 | sendDueDateReminders avisa el vencimiento de expensas |  | <span class="b ok">PASÓ</span> |
 | CF-22 | sendBirthdayReminders avisa los cumpleaños del día |  | <span class="b ok">PASÓ</span> |
+| CF-23 | Con credenciales, la preferencia lleva el monto del servidor y devuelve el enlace de pago | unit_price=48250.5 | <span class="b ok">PASÓ</span> |
+| CF-24 | Un aviso de un pago aprobado con firma falsa o de otro pago se rechaza y no confirma nada | HTTP 401 y 401 | <span class="b ok">PASÓ</span> |
+| CF-25 | Un pago pendiente no se da por pagado | HTTP 200 | <span class="b ok">PASÓ</span> |
+| CF-26 | Un pago aprobado por un monto distinto no salda las expensas | HTTP 200 | <span class="b ok">PASÓ</span> |
+| CF-27 | Si la consulta a Mercado Pago falla, el webhook devuelve 500 para que reintente | HTTP 500 | <span class="b ok">PASÓ</span> |
+| CF-28 | Aviso firmado de un pago aprobado: las expensas quedan PAGADO | HTTP 200, status=PAGADO, pago=101 | <span class="b ok">PASÓ</span> |
+| CF-29 | El mismo aviso repetido no cambia el pago ya confirmado | HTTP 200 | <span class="b ok">PASÓ</span> |
+| CF-30 | Pago de una reparación: el aviso firmado deja el ticket RESUELTO | HTTP 200, status=RESUELTO | <span class="b ok">PASÓ</span> |
 
 ### 5.4 Pruebas automatizadas de reglas de seguridad
 
@@ -335,7 +344,7 @@ Las pruebas de la primera corrida (01/12/2026) encontraron dos defectos; el terc
 
 ## 7. Limitaciones
 
-1. **Pago real con Mercado Pago**: las Cloud Functions se ejecutaron (sección 5.3) y la APK llegó hasta la API de Mercado Pago (CP-A-17), pero completar un pago y recibir el webhook firmado requiere credenciales de prueba de una cuenta de Mercado Pago Developers y una URL pública para el webhook. Es el único tramo sin ejecutar; la configuración de los secretos está en el `README.md` de la raíz.
+1. **Pago real con Mercado Pago**: las Cloud Functions se ejecutaron (sección 5.3) y la APK llegó hasta la API de Mercado Pago (CP-A-17), y el pago aprobado con webhook firmado se probó contra un Mercado Pago simulado (CF-23 a CF-30). Falta un pago en el sandbox de Mercado Pago, que necesita una cuenta de prueba (`mercadopago.cjs --sandbox`), y que sea Mercado Pago quien llame al webhook, que necesita una URL pública. La configuración de los secretos está en el `README.md` de la raíz.
 2. **Notificaciones push**: FCM no tiene emulador; se verificó que cada función llega al envío (CF-18 a CF-22), no la llegada al teléfono.
 3. **App Android sin tests unitarios**: se cubre con recorridos automatizados por adb, que dependen de la interfaz.
 4. **Validación nativa del navegador**: en tres formularios (registro, votación, proveedor) el atributo `required`/`minLength` del HTML bloquea el envío antes que el mensaje propio de la app; los casos E2E-02, E2E-09 y E2E-13 verifican ese comportamiento, que es el que ve el usuario.
@@ -406,6 +415,14 @@ Las pruebas de la primera corrida (01/12/2026) encontraron dos defectos; el terc
 | CF-20 | Cloud Functions | Servidor | closeExpiredVotes notifica el resultado al edificio | <span class="b ok">PASÓ</span> |
 | CF-21 | Cloud Functions | Servidor | sendDueDateReminders avisa el vencimiento de expensas | <span class="b ok">PASÓ</span> |
 | CF-22 | Cloud Functions | Servidor | sendBirthdayReminders avisa los cumpleaños del día | <span class="b ok">PASÓ</span> |
+| CF-23 | Cloud Functions | Servidor | Con credenciales, la preferencia lleva el monto del servidor y devuelve el enlace de pago | <span class="b ok">PASÓ</span> |
+| CF-24 | Cloud Functions | Servidor | Un aviso de un pago aprobado con firma falsa o de otro pago se rechaza y no confirma nada | <span class="b ok">PASÓ</span> |
+| CF-25 | Cloud Functions | Servidor | Un pago pendiente no se da por pagado | <span class="b ok">PASÓ</span> |
+| CF-26 | Cloud Functions | Servidor | Un pago aprobado por un monto distinto no salda las expensas | <span class="b ok">PASÓ</span> |
+| CF-27 | Cloud Functions | Servidor | Si la consulta a Mercado Pago falla, el webhook devuelve 500 para que reintente | <span class="b ok">PASÓ</span> |
+| CF-28 | Cloud Functions | Servidor | Aviso firmado de un pago aprobado: las expensas quedan PAGADO | <span class="b ok">PASÓ</span> |
+| CF-29 | Cloud Functions | Servidor | El mismo aviso repetido no cambia el pago ya confirmado | <span class="b ok">PASÓ</span> |
+| CF-30 | Cloud Functions | Servidor | Pago de una reparación: el aviso firmado deja el ticket RESUELTO | <span class="b ok">PASÓ</span> |
 | CP-R-01 | Reglas | Reglas de seguridad | el propio Inquilino puede escribir su piso y letra | <span class="b ok">PASÓ</span> |
 | CP-R-02 | Reglas | Reglas de seguridad | el Administrador del edificio puede escribir piso/letra de un inquilino ajeno | <span class="b ok">PASÓ</span> |
 | CP-R-03 | Reglas | Reglas de seguridad | un Administrador de otro edificio no puede escribir piso/letra de un inquilino ajeno | <span class="b ok">PASÓ</span> |
