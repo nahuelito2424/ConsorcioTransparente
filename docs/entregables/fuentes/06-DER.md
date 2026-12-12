@@ -350,8 +350,8 @@ Cada tabla lista los campos del documento con su tipo en Firestore, si es obliga
 | `photoUrl` | string | No | `""` | URL de la foto de perfil (Storage `profile_photos/{uid}/`). |
 | `birthDate` | timestamp | No | `null` | Fecha de nacimiento; en Cumpleaños sólo se muestran día y mes. |
 | `expensesAmount` | number | No | `0` | Monto de expensas del propietario (art. 2048 CCyC). A mano (Unidades) o por «Calcular y aplicar» (Gastos). |
-| `floor` | string | No | — | Piso de la unidad (texto libre). Sólo web. |
-| `letter` | string | No | — | Letra/departamento (texto libre). Sólo web. |
+| `floor` | string | No | — | Piso de la unidad (texto libre). Se edita en la web; la app lo muestra en Inicio. |
+| `letter` | string | No | — | Letra/departamento (texto libre). Se edita en la web; la app lo muestra en Inicio. |
 | `coefficient` | number | No | `0` | Coeficiente de copropiedad en porcentaje (ej. 3,2). Sólo lo edita el Administrador. Pesa en el voto (doble mayoría). |
 | `councilMember` | boolean | No | `false` | Integra el consejo de propietarios (art. 2064 CCyC). Sólo lo marca el Administrador. |
 | `acceptedLegalVersion` | string | No | — | Versión de los términos y la política de privacidad aceptada al registrarse (Ley 25.326). |
@@ -579,5 +579,5 @@ Fuente: storage.rules · data/repository/Firebase*Repository.kt
 1. **Liquidaciones heredadas.** `Liquidacion.kt` y `BuildingRepository.getLatestLiquidacionTenants` todavía leen `buildings/{id}/liquidaciones`, colección de la v1 de la web que se eliminó (v5 del roadmap). Como `firestore.rules` ya no tiene un bloque `match` para ella, la lectura es rechazada y la pantalla Vecinos simplemente no muestra el aviso «Calculado por liquidación». Conviene borrar ese código.
 2. **Campos heredados sin uso**: `users.unitId` y `buildings.hasEncargado` quedaron del modelo de unidades y del rol Encargado, ambos eliminados.
 3. **Promedio de proveedores**: `averageRating` y `ratingCount` existen en el documento pero no se actualizan; el promedio se calcula al leer las reseñas (`ProviderDetailViewModel`), para no tener que mantener un contador consistente desde el cliente.
-4. **Piso y letra sólo en la web**: `floor`, `letter` y `routing` no están en los modelos Kotlin (`coefficient` sí, desde el voto por unidad). Android los ignora al leer y, como escribe con `update` de campos puntuales, no los pisa.
+4. **Piso y letra se editan sólo en la web**: la app los lee para mostrar la unidad en Inicio. `routing` no está en los modelos Kotlin: Android lo ignora al leer y, como escribe con `update` de campos puntuales, no pisa ninguno.
 5. **Corrección de dominio (11/12/2026)**: se quitaron `users.rentAmount`, `buildings.chargesRent`/`rentDueDay` y la colección `rentAdjustments` (el consorcio no cobra alquiler); se agregaron el rol `PROPIETARIO`, `councilMember`, el coeficiente en cada voto y las colecciones del fondo de reserva y de liquidaciones. Los documentos viejos que todavía tengan `rentAmount` no se leen.

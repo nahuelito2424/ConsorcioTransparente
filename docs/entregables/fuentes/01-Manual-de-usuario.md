@@ -37,7 +37,7 @@ Toda cuenta nueva es de Inquilino. Si sos propietario, avisale al Administrador:
 
 El alquiler no pasa por la plataforma: es un acuerdo privado entre el propietario y el inquilino, y el consorcio no lo cobra.
 
-Nota. Las pantallas de este manual se tomaron en el entorno de demostración del proyecto (emulador de Firebase en la web y en la app, y algunas en la versión «mock» de la app), con un edificio y vecinos de ejemplo. Los nombres, montos y direcciones son ficticios.
+Nota. Las pantallas de este manual se tomaron en el entorno de demostración del proyecto (emulador de Firebase, en la web y en la app), con un edificio y vecinos de ejemplo. Los nombres, montos y direcciones son ficticios.
 
 Fuente: web/src/pages/LandingPage.tsx · web/src/components/Layout.tsx · docs/especificacion-funcional.md
 

@@ -418,7 +418,7 @@ Todas las clases del modelo son `data class` con valores por defecto en cada atr
 
 | Clase | Archivo | Atributos | Métodos / propiedades calculadas | HU |
 |---|---|---|---|---|
-| `User` | `User.kt` | `uid`, `fullName`, `email`, `role`, `buildingId`, `unitId`, `phone`, `photoUrl`, `birthDate`, `expensesAmount`, `coefficient`, `councilMember` | `roleEnum(): Role` | Transversal |
+| `User` | `User.kt` | `uid`, `fullName`, `email`, `role`, `buildingId`, `unitId`, `floor`, `letter`, `phone`, `photoUrl`, `birthDate`, `expensesAmount`, `coefficient`, `councilMember` | `roleEnum(): Role` | Transversal |
 | `Building` | `Building.kt` | `id`, `name`, `address`, `chargesExpenses`, `expensesDueDay`, `reminderDaysBefore`, `hasEncargado`, `amenities`, `adminUid`, `cbu`, `alias` | — | HU-09 |
 | `Expense` | `Expense.kt` | `id`, `description`, `category`, `providerName`, `amount`, `receiptUrl`, `status`, `createdByUid`, `imputedToUid`, `createdAt` | `isVerified: Boolean` (= hay comprobante) | HU-01 |
 | `Payment` | `Payment.kt` | `id`, `uid`, `period`, `breakdown`, `amount`, `method`, `status`, `receiptUrl`, `mercadoPagoPaymentId`, `rejectionReason`, `createdAt`, `verifiedAt`, `verifiedByUid` | — | HU-03/04 |
@@ -603,7 +603,7 @@ Figura 6. En la web, los tipos espejan los modelos Kotlin y los hooks cumplen el
 
 | Android (Kotlin) | Web (TypeScript) | Diferencia |
 |---|---|---|
-| `data/model/*.kt` | `src/types.ts` | La web agrega `floor`, `letter`, `notificationsSeenAt`, `Ticket.routing` y `ReserveFundMovement`. |
+| `data/model/*.kt` | `src/types.ts` | La web agrega `notificationsSeenAt`, `Ticket.routing` y `ReserveFundMovement`. |
 | `XRepository` + `FirebaseXRepository` | `src/hooks/useX.ts` | Sin interfaz ni mock: la web desarrolla contra el emulador de Firebase. |
 | `XViewModel` + `Resource<T>` | estado de React (`useState`) dentro del hook | Cada hook devuelve `{ datos, loading, error }`. |
 | `util/Period.kt`, `util/Birthdays.kt` | `src/lib/period.ts`, `src/lib/birthdays.ts` | Mismas funciones; en la web tienen tests. |

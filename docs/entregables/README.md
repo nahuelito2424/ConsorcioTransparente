@@ -1,6 +1,6 @@
 # Entregables de la tesis — Consorcio Transparente
 
-Dieciocho documentos en PDF (versión 1.1, 11/12/2026), generados a partir del código de la rama `feature/correcciones-profe`, con las correcciones del docente aplicadas.
+Dieciocho documentos en PDF (versión 1.1, 12/12/2026), generados a partir del código de la rama `feature/correcciones-profe`, con las correcciones del docente aplicadas.
 
 | # | Documento | Archivo |
 |---|---|---|

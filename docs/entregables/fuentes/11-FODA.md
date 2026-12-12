@@ -84,7 +84,7 @@ Figura 1. Matriz FODA de Consorcio Transparente.
 | F6 | **Rendición de cuentas** mensual por categoría, visible para todos y exportable a PDF. | 4 | `RendicionPage.tsx`, `RendicionPdfGenerator.kt`. |
 | F7 | **Accesibilidad e inclusión**: modo simple, contraste AA, navegación por teclado, protocolos sin conexión. | 3 | `BaseActivity`, `SimpleModePrefs`, `EmergencyProtocols.kt`. |
 | F8 | **Costo bajo de operación**: sin servidores que mantener; el nivel gratuito de Firebase alcanza para un piloto. | 4 | Arquitectura BaaS. |
-| F9 | **Calidad verificada**: 161 casos ejecutados y aprobados; los cuatro defectos que encontraron las pruebas ya se corrigieron. | 3 | Documento «Casos de prueba». |
+| F9 | **Calidad verificada**: 161 casos ejecutados y aprobados; los seis defectos que encontraron las pruebas ya se corrigieron. | 3 | Documento «Casos de prueba». |
 | F10 | **Demostrable sin infraestructura**: APK `mock` con datos de ejemplo. | 2 | Flavor `mock`. |
 
 ### 3.2 Debilidades
@@ -97,7 +97,7 @@ Figura 1. Matriz FODA de Consorcio Transparente.
 | D4 | **Pago real sin completar**: las funciones se ejecutaron en el emulador, pero un pago de punta a punta con Mercado Pago necesita credenciales de prueba y el plan Blaze. | 3 | Requisitos RFW-28, RFW-50, RFM-24 en estado parcial. |
 | D5 | **Asimetrías entre plataformas**: aprobar pagos y gestionar tickets sólo en Android; Unidades y expensas sólo en la web. | 3 | `docs/roadmap.md`. |
 | D6 | **Funciones legales pendientes**: libro de actas digital (el voto por unidad con doble mayoría y el fondo de reserva ya están). | 2 | Backlog. |
-| D7 | **Defectos encontrados en las pruebas**: DEF-01 a DEF-04, todos corregidos. | 1 | Documento «Casos de prueba», sección 6. |
+| D7 | **Defectos encontrados en las pruebas**: DEF-01 a DEF-06, todos corregidos. | 1 | Documento «Casos de prueba», sección 6. |
 | D8 | **Sin iOS**. | 3 | Pospuesto en el roadmap. |
 
 ## 4. Factores externos

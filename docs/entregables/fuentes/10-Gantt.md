@@ -169,6 +169,7 @@ Figura 3. Barras de desarrollo por plataforma, reconstruidas de los commits.
 | 28/11/2026 | 5 | Web v6 a v10: muro, visor con zoom, coeficiente, IPC, expensas dinámicas. |
 | 01–09/12/2026 | — | Pruebas de punta a punta, entregables, DEF-01 a DEF-03. |
 | 11/12/2026 | 6 | Correcciones del docente: sin alquiler ni IPC, roles Propietario e Inquilino con consejo, voto por unidad con doble mayoría, fondo de reserva, términos y política de privacidad, pruebas de la APK contra Firebase y de las Cloud Functions en ejecución (DEF-04). |
+| 12/12/2026 | 6 | Los 20 recorridos de la APK ejecutados contra Firebase (reemplazan a los de la variante `mock`), corrección del Panel de cobros y de la unidad en Inicio (DEF-05 y DEF-06) y capturas y videos con el dominio corregido. |
 
 Fuente: git log --format='%ad|%s' --date=short
 

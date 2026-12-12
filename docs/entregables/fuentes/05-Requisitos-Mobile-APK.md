@@ -187,7 +187,7 @@ Fuente: AndroidManifest.xml · res/navigation/nav_graph.xml · res/menu/bottom_n
 | RFM-25 | La app debe mostrar el estado del pago del mes. | Propietario | <span class="b ok">IMPLEMENTADO</span> | «Pagado el {fecha} por {monto}. Método: …» o «Tu comprobante fue rechazado: {motivo}. Subí uno nuevo.» |
 | RFM-26 | La app debe mostrar el historial de pagos de los últimos 12 meses. | Propietario, Administrador | <span class="b ok">IMPLEMENTADO</span> | «Mi historial de pagos»: Pagado, A verificar, Rechazado (con motivo) o «Sin pago registrado» en gris; «Ver comprobante». |
 | RFM-27 | La app debe permitir al Administrador asignar el rol de cada residente y el monto de expensas de cada propietario. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Vecinos y montos»: «Propietario · …», «Propietario (consejo) · …» o «Inquilino · …», botones «Pasar a propietario»/«Pasar a inquilino», «Monto de expensas» y «Guardar» → «Monto actualizado.» (CP-A-19). |
-| RFM-28 | La app debe permitir al Administrador aprobar o rechazar comprobantes del mes. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Cobros de este mes» con estados Pagado, A verificar, Pendiente, Mercado Pago (pendiente); «Aprobar» o «Rechazar» con «Motivo del rechazo». |
+| RFM-28 | La app debe permitir al Administrador aprobar o rechazar comprobantes del mes. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Cobros de este mes» lista a los propietarios con estados Pagado, A verificar, Rechazado, Pendiente, Mercado Pago (pendiente); «Aprobar» o «Rechazar» con «Motivo del rechazo». |
 
 ### 5.7 Reservas (HU-06)
 
@@ -236,7 +236,7 @@ Fuente: ui/** · res/values/strings.xml · functions/index.js
 | RNFM-04 | Compatibilidad. | Android 7.0 (API 24) a Android 16 (API 36). | <span class="b ok">IMPLEMENTADO</span> |
 | RNFM-05 | Demostrable sin infraestructura. | Flavor `mock`; flavor `emulator` contra el Firebase Local Emulator Suite. | <span class="b ok">IMPLEMENTADO</span> |
 | RNFM-06 | Privacidad de pagos. | El pago con tarjeta ocurre en Mercado Pago; la app sólo abre la URL de checkout. | <span class="b ok">IMPLEMENTADO</span> |
-| RNFM-07 | Pruebas automatizadas. | No hay tests unitarios en `app/src/test` ni `androidTest`; la APK se prueba con recorridos automatizados por adb contra Firebase (`pruebas/apk-emulador.py`, 6 casos) y con datos en memoria. | <span class="b par">PARCIAL</span> |
+| RNFM-07 | Pruebas automatizadas. | No hay tests unitarios en `app/src/test` ni `androidTest`; la APK se prueba con recorridos automatizados por adb contra Firebase (`pruebas/apk-emulador.py`, 20 casos). | <span class="b par">PARCIAL</span> |
 | RNFM-08 | Idioma. | Interfaz en español rioplatense desde `strings.xml`. | <span class="b ok">IMPLEMENTADO</span> |
 
 ## 7. Interfaz con el backend
@@ -289,11 +289,11 @@ Fuente: README.md · CLAUDE.md · app/build.gradle.kts
 
 ## 9. Verificación
 
-Las capturas de este documento y del manual se tomaron el 01/12/2026 instalando `app-mock-debug.apk` (compilado desde el commit `3491656`) en un emulador «Medium Phone» con Android 16 (API 36), recorriendo con los dos usuarios de prueba cada pantalla del menú. Todas las pantallas listadas en el mapa abrieron sin errores. El defecto de RFM-09 (Expensas del mes en $ 0 en Inicio) se corrigió y se volvió a verificar en el emulador: Inicio y Pagar muestran $ 50.000,00 para el inquilino de prueba.
+Las capturas de este documento y del manual se tomaron el 12/12/2026 con `app-emulator-debug.apk` (rama `feature/correcciones-profe`) en un emulador «Medium Phone» con Android 16 (API 36), contra el Firebase Emulator Suite con Cloud Functions y con usuarios de los tres roles.
 
-El 11/12/2026, tras la corrección del dominio, se agregaron seis recorridos de `app-emulator-debug.apk` contra el Emulator Suite con Cloud Functions (CP-A-15 a CP-A-20 en «Casos de prueba»): inicio del propietario con sus expensas, voto por unidad con coeficiente, pago con Mercado Pago llegando a la Cloud Function, inquilina sin pago ni voto, cambio de rol y registro sin aceptar términos. Los seis pasaron; encontraron DEF-04 (clave de API ficticia sin formato válido), ya corregido.
+El mismo recorrido ejecuta 20 casos (CP-A-01 a CP-A-20 en «Casos de prueba», `pruebas/apk-emulador.py`): ingreso, menú por rol, muro y moderación, gastos, cobros, tickets, protocolo sin conexión y modo simple; además del voto por unidad con coeficiente, el pago con Mercado Pago llegando a la Cloud Function, la inquilina sin pago ni voto, los roles y el registro sin aceptar términos. Los 20 pasaron. Reemplazan a la primera corrida del 01/12/2026, hecha con la variante `mock` y antes de la corrección de dominio. En el camino se encontraron y corrigieron DEF-02 (Expensas del mes en $ 0 en Inicio) , DEF-04 (clave de API ficticia sin formato válido), DEF-05 (el Panel de cobros listaba inquilinos) y DEF-06 (la unidad se veía como «Dto. -»).
 
 ## 10. Pendiente
 
 1. Agregar tests de ViewModels con los repositorios Mock (RNFM-07).
-2. Agregar a la app la derivación de reclamos, la vista de piso/letra, el fondo de reserva y el panel del consejo que ya tiene la web.
+2. Agregar a la app la derivación de reclamos, la edición de piso/letra, el fondo de reserva y el panel del consejo que ya tiene la web.
