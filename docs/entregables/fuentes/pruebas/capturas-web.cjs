@@ -30,6 +30,7 @@ async function login(ctx, email) {
   await shot(p, "/", "landing");
   await shot(p, "/login", "login", { full: false });
   await shot(p, "/registro", "registro", { full: false });
+  await shot(p, "/privacidad", "privacidad", { full: false });
   await pub.close();
 
   const a = await browser.newContext(vp);
@@ -38,13 +39,21 @@ async function login(ctx, email) {
     await shot(pa, r, n);
   await a.close();
 
+  // Propietaria (Inés, 4B, integra el consejo): expensas, votación por unidad, consejo.
+  const o = await browser.newContext(vp);
+  const po = await login(o, "propietario1@test.com");
+  for (const [r, n] of [["/facturas", "prop_facturas"], ["/votar", "prop_votar"], ["/consejo", "prop_consejo"], ["/rendicion", "prop_rendicion"], ["/cumpleanos", "prop_cumpleanos"], ["/perfil", "prop_perfil"]])
+    await shot(po, r, n);
+  await o.close();
+
+  // Inquilina (Lucía, 2A): vida diaria del edificio, sin expensas ni voto.
   const t = await browser.newContext(vp);
   const pt = await login(t, "inquilino1@test.com");
-  for (const [r, n] of [["/facturas", "inq_facturas"], ["/votar", "inq_votar"], ["/muro", "inq_muro"], ["/tickets", "inq_reclamos"], ["/reservas", "inq_reservas"], ["/proveedores", "inq_proveedores"], ["/cumpleanos", "inq_cumpleanos"], ["/protocolos", "inq_protocolos"], ["/rendicion", "inq_rendicion"], ["/perfil", "inq_perfil"]])
+  for (const [r, n] of [["/muro", "inq_muro"], ["/tickets", "inq_reclamos"], ["/reservas", "inq_reservas"], ["/proveedores", "inq_proveedores"], ["/protocolos", "inq_protocolos"]])
     await shot(pt, r, n);
   // vista móvil de la web
   const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: "es-AR" });
-  const pm = await login(m, "inquilino1@test.com");
+  const pm = await login(m, "propietario1@test.com");
   await shot(pm, "/facturas", "mobile_facturas", { full: false });
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

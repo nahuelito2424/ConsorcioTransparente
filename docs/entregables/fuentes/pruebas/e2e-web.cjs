@@ -44,6 +44,7 @@ async function expectText(p, text, timeout = 6000) {
     await p.goto(BASE + "/registro");
     await p.fill("#reg-name", "Prueba Código"); await p.fill("#reg-email", `codigo${stamp}@test.com`);
     await p.fill("#reg-password", "test1234"); await p.fill("#reg-building", "no-existe-123");
+    await p.getByRole("checkbox").check();
     await p.getByRole("button", { name: "Crear cuenta" }).click();
     await p.waitForTimeout(3500);
     const sinEdificio = await p.getByText("todavía no está asignado a un edificio").count();
@@ -70,18 +71,20 @@ async function expectText(p, text, timeout = 6000) {
     await p.goto(BASE + "/registro");
     await p.fill("#reg-name", "Vecino Nuevo"); await p.fill("#reg-email", `nuevo${stamp}@test.com`);
     await p.fill("#reg-password", "test1234"); await p.fill("#reg-building", "building-demo");
+    await p.getByRole("checkbox").check();
     await p.getByRole("button", { name: "Crear cuenta" }).click();
     await expectText(p, "Cuenta creada");
     await p.getByRole("button", { name: "Entrar" }).click(); await p.waitForTimeout(3000);
     await expectText(p, "Vecino Nuevo");
-    await expectText(p, "Mis facturas");
-    return { page: p, detail: `Pantalla «Cuenta creada»; «Entrar» lleva a ${new URL(p.url()).pathname} con la cuenta de Inquilino asignada al edificio.` };
+    // Toda cuenta nueva nace INQUILINO: su inicio es el muro, no las expensas.
+    if (!p.url().endsWith("/muro")) { const e = new Error(`Se esperaba /muro y se llegó a ${new URL(p.url()).pathname}`); e.page = p; throw e; }
+    return { page: p, detail: `Pantalla «Cuenta creada»; «Entrar» lleva a ${new URL(p.url()).pathname}: la cuenta nace Inquilino y queda asignada al edificio.` };
   }, browser);
 
   await run("E2E-04", "Ingreso con contraseña incorrecta", async (b) => {
     const c = await b.newContext({ locale: "es-AR" }); const p = await c.newPage();
     await p.goto(BASE + "/login");
-    await p.fill("#login-email", "inquilino1@test.com"); await p.fill("#login-password", "incorrecta");
+    await p.fill("#login-email", "propietario1@test.com"); await p.fill("#login-password", "incorrecta");
     await p.click("button[type=submit]"); await p.waitForTimeout(2500);
     if (!p.url().includes("/login")) { const e = new Error("Ingresó con contraseña incorrecta"); e.page = p; throw e; }
     return { page: p, detail: "Permanece en /login con mensaje de error." };
@@ -99,12 +102,16 @@ async function expectText(p, text, timeout = 6000) {
     await p.goto(BASE + "/gastos"); await p.waitForTimeout(2500);
     await p.getByRole("button", { name: /Agregar gasto/ }).click();
     const desc = `Cambio de cerradura ${stamp}`;
-    await input(p, "Descripción").fill(desc);
-    await input(p, "Monto").fill("38000");
-    await p.getByRole("button", { name: /Guardar gasto|Guardar|Agregar/ }).last().click();
+    const desc_ = input(p, "Descripción");
+    await desc_.fill(desc);
+    // El envío es el del formulario del gasto: la sección del fondo de reserva, más abajo
+    // en la misma página, tiene su propio botón «Guardar».
+    const form = desc_.locator("xpath=ancestor::form");
+    await form.locator("label:text-is('Monto') + input").first().fill("38000");
+    await form.locator("button[type=submit]").click();
     await p.waitForTimeout(2500);
     const row = p.locator("tr", { hasText: desc });
-    await row.first().waitFor({ timeout: 6000 });
+    try { await row.first().waitFor({ timeout: 10000 }); } catch (e) { e.page = p; throw e; }
     if (!(await row.first().innerText()).includes("BLOQUEADO") && !(await row.first().innerText()).toUpperCase().includes("BLOQUEADO")) { const e = new Error("El gasto no quedó Bloqueado"); e.page = p; throw e; }
     return { page: p, detail: "Fila nueva con estado BLOQUEADO." };
   }, browser);
@@ -125,7 +132,7 @@ async function expectText(p, text, timeout = 6000) {
     await a.goto(BASE + "/muro"); await a.waitForTimeout(2500);
     const card = a.locator("div", { hasText: `Clases de yoga ${stamp}` }).filter({ has: a.getByRole("button", { name: "Aprobar" }) }).last();
     await card.getByRole("button", { name: "Aprobar" }).click(); await a.waitForTimeout(2000);
-    const t = await login(b, "inquilino2@test.com");
+    const t = await login(b, "propietario2@test.com");
     await t.goto(BASE + "/muro"); await t.waitForTimeout(2500);
     await expectText(t, `Clases de yoga ${stamp}`);
     return { page: t, detail: "Aprobado por el Administrador y visible para otro vecino." };
@@ -142,8 +149,8 @@ async function expectText(p, text, timeout = 6000) {
     return { page: p, detail: `El campo «Tema a tratar» es obligatorio: el navegador bloquea el envío («${v.msg}»).` };
   }, browser);
 
-  await run("E2E-10", "Inquilino vota y no puede volver a votar", async (b) => {
-    const p = await login(b, "inquilino1@test.com");
+  await run("E2E-10", "Propietario vota por su unidad y no puede volver a votar", async (b) => {
+    const p = await login(b, "propietario1@test.com");
     await p.goto(BASE + "/votar"); await p.waitForTimeout(2500);
     const card = p.locator("div", { hasText: "Pintura del hall de entrada" }).filter({ has: p.getByRole("button", { name: "Votar" }) }).last();
     await card.getByText("Blanco roto").click();
@@ -151,17 +158,18 @@ async function expectText(p, text, timeout = 6000) {
     await p.reload(); await p.waitForTimeout(2500);
     const still = await p.locator("div", { hasText: "Pintura del hall de entrada" }).getByRole("button", { name: "Votar" }).count();
     if (still) { const e = new Error("Sigue pudiendo votar"); e.page = p; throw e; }
-    return { page: p, detail: "Tras votar se muestran los resultados y desaparece el botón «Votar»." };
+    await expectText(p, "unidades");
+    return { page: p, detail: "Tras votar se muestran los resultados por unidades y coeficientes, y desaparece el botón «Votar»." };
   }, browser);
 
-  await run("E2E-11", "Inquilino reserva una franja y otro vecino la ve ocupada", async (b) => {
-    const p = await login(b, "inquilino4@test.com");
+  await run("E2E-11", "Un vecino reserva una franja y otro la ve ocupada", async (b) => {
+    const p = await login(b, "propietario3@test.com");
     await p.goto(BASE + "/reservas"); await p.waitForTimeout(2500);
     const d = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10);
     await p.fill("#reserva-fecha", d); await p.waitForTimeout(1500);
     await p.getByRole("button", { name: /13:00-17:00/ }).click(); await p.waitForTimeout(2500);
     await expectText(p, `${d}`);
-    const q = await login(b, "inquilino5@test.com");
+    const q = await login(b, "inquilino1@test.com");
     await q.goto(BASE + "/reservas"); await q.waitForTimeout(2000);
     await q.fill("#reserva-fecha", d); await q.waitForTimeout(2000);
     const btn = q.getByRole("button", { name: /13:00-17:00/ });
@@ -197,10 +205,49 @@ async function expectText(p, text, timeout = 6000) {
   }, browser);
 
   await run("E2E-14", "Rendición de cuentas excluye gastos sin comprobante", async (b) => {
-    const p = await login(b, "inquilino1@test.com");
+    const p = await login(b, "propietario1@test.com");
     await p.goto(BASE + "/rendicion"); await p.waitForTimeout(2500);
     await expectText(p, "pendiente");
     return { page: p, detail: "Aviso de gastos pendientes de comprobante, fuera del total." };
+  }, browser);
+
+  await run("E2E-15", "Registro sin aceptar términos y política de privacidad", async (b) => {
+    const c = await b.newContext({ locale: "es-AR" }); const p = await c.newPage();
+    await p.goto(BASE + "/registro");
+    await p.fill("#reg-name", "Sin Aceptar"); await p.fill("#reg-email", `legal${stamp}@test.com`);
+    await p.fill("#reg-password", "test1234");
+    await p.getByRole("button", { name: "Crear cuenta" }).click();
+    await expectText(p, "tenés que aceptar los términos y condiciones");
+    if (!p.url().includes("/registro")) { const e = new Error("Se creó la cuenta sin aceptar"); e.page = p; throw e; }
+    return { page: p, detail: "No se crea la cuenta: «Para crear la cuenta tenés que aceptar los términos y condiciones y la política de privacidad.»" };
+  }, browser);
+
+  await run("E2E-16", "Un Inquilino no puede votar ni pagar expensas", async (b) => {
+    const p = await login(b, "inquilino1@test.com");
+    for (const ruta of ["/votar", "/facturas"]) {
+      await p.goto(BASE + ruta); await p.waitForTimeout(2000);
+      if (p.url().endsWith(ruta)) { const e = new Error(`El Inquilino entró a ${ruta}`); e.page = p; throw e; }
+    }
+    if (await p.getByRole("link", { name: /Votar|Mis expensas/ }).count()) { const e = new Error("El menú del Inquilino muestra Votar o Mis expensas"); e.page = p; throw e; }
+    return { page: p, detail: `/votar y /facturas redirigen a ${new URL(p.url()).pathname}; el menú no muestra «Votar» ni «Mis expensas».` };
+  }, browser);
+
+  await run("E2E-17", "No se puede cancelar una reserva a menos de 24 horas", async (b) => {
+    const p = await login(b, "propietario2@test.com");
+    await p.goto(BASE + "/reservas"); await p.waitForTimeout(2500);
+    await expectText(p, "Sólo podés cancelar con al menos 24 horas de anticipación");
+    return { page: p, detail: "La reserva de la Terraza (empieza en menos de 24 h) muestra el aviso en lugar del botón «Cancelar»; la de la Parrilla, en 3 días, sí tiene «Cancelar»." };
+  }, browser);
+
+  await run("E2E-18", "Consejo de propietarios controla la recaudación", async (b) => {
+    const p = await login(b, "propietario1@test.com");
+    await p.goto(BASE + "/consejo"); await p.waitForTimeout(2500);
+    await expectText(p, "Consejo de propietarios");
+    await expectText(p, "Fondo de reserva");
+    const q = await login(b, "propietario2@test.com");
+    await q.goto(BASE + "/consejo"); await q.waitForTimeout(2000);
+    if (q.url().endsWith("/consejo") && await q.getByText("Control de la recaudación").count()) { const e = new Error("Un propietario que no es consejero ve el panel"); e.page = q; throw e; }
+    return { page: p, detail: "La consejera ve la recaudación del período y el saldo del fondo de reserva; un propietario que no integra el consejo no accede." };
   }, browser);
 
   fs.writeFileSync(`${OUT}/e2e.json`, JSON.stringify({ fecha: new Date().toISOString(), results }, null, 2));

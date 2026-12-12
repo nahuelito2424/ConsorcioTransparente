@@ -1,103 +1,131 @@
 {
-  "fecha": "2026-12-01T23:38:46.506Z",
+  "fecha": "2026-12-12T00:14:03.921Z",
   "results": [
     {
       "id": "E2E-01",
       "name": "Registro con código de edificio inexistente",
       "status": "Pasó",
       "detail": "Se muestra «Cuenta creada, sin edificio»: «Tu cuenta se creó, pero no encontramos un edificio con ese código…», con el botón «Entrar».",
-      "ms": 9839
+      "ms": 5290
     },
     {
       "id": "E2E-02",
       "name": "Registro con contraseña de menos de 6 caracteres",
       "status": "Pasó",
       "detail": "El navegador bloquea el envío (minLength=6): «Please lengthen this text to 6 characters or more (you are currently using 3 characters).».",
-      "ms": 2321
+      "ms": 1946
     },
     {
       "id": "E2E-03",
       "name": "Registro válido con código de edificio",
       "status": "Pasó",
-      "detail": "Pantalla «Cuenta creada»; «Entrar» lleva a /facturas con la cuenta de Inquilino asignada al edificio.",
-      "ms": 3901
+      "detail": "Pantalla «Cuenta creada»; «Entrar» lleva a /muro: la cuenta nace Inquilino y queda asignada al edificio.",
+      "ms": 3693
     },
     {
       "id": "E2E-04",
       "name": "Ingreso con contraseña incorrecta",
       "status": "Pasó",
       "detail": "Permanece en /login con mensaje de error.",
-      "ms": 3104
+      "ms": 2961
     },
     {
       "id": "E2E-05",
       "name": "Inquilino no accede a una ruta del Administrador",
       "status": "Pasó",
-      "detail": "Redirigido a /facturas.",
-      "ms": 5565
+      "detail": "Redirigido a /muro.",
+      "ms": 5553
     },
     {
       "id": "E2E-06",
       "name": "Administrador carga un gasto sin comprobante: queda Bloqueado",
       "status": "Pasó",
       "detail": "Fila nueva con estado BLOQUEADO.",
-      "ms": 8255
+      "ms": 8270
     },
     {
       "id": "E2E-07",
       "name": "Inquilino publica un aviso: queda pendiente y no se ve en el muro",
       "status": "Pasó",
       "detail": "Aviso enviado a moderación.",
-      "ms": 7852
+      "ms": 7661
     },
     {
       "id": "E2E-08",
       "name": "Administrador aprueba el aviso y el Inquilino lo ve en el muro",
       "status": "Pasó",
       "detail": "Aprobado por el Administrador y visible para otro vecino.",
-      "ms": 13391
+      "ms": 13134
     },
     {
       "id": "E2E-09",
       "name": "Administrador intenta crear una votación sin tema",
       "status": "Pasó",
       "detail": "El campo «Tema a tratar» es obligatorio: el navegador bloquea el envío («Please fill out this field.»).",
-      "ms": 6388
+      "ms": 6382
     },
     {
       "id": "E2E-10",
-      "name": "Inquilino vota y no puede volver a votar",
+      "name": "Propietario vota por su unidad y no puede volver a votar",
       "status": "Pasó",
-      "detail": "Tras votar se muestran los resultados y desaparece el botón «Votar».",
-      "ms": 10800
+      "detail": "Tras votar se muestran los resultados por unidades y coeficientes, y desaparece el botón «Votar».",
+      "ms": 10754
     },
     {
       "id": "E2E-11",
-      "name": "Inquilino reserva una franja y otro vecino la ve ocupada",
+      "name": "Un vecino reserva una franja y otro la ve ocupada",
       "status": "Pasó",
-      "detail": "Franja 13:00-17:00 del 2026-12-10 figura ocupada para el segundo vecino.",
-      "ms": 16884
+      "detail": "Franja 13:00-17:00 del 2026-12-21 figura ocupada para el segundo vecino.",
+      "ms": 16919
     },
     {
       "id": "E2E-12",
       "name": "Reclamo derivado a proveedor sin elegir proveedor",
       "status": "Pasó",
       "detail": "Validación de derivación mostrada.",
-      "ms": 5308
+      "ms": 5517
     },
     {
       "id": "E2E-13",
       "name": "Administrador da de alta un proveedor sin teléfono",
       "status": "Pasó",
       "detail": "«Teléfono» es obligatorio: el navegador bloquea el envío («Please fill out this field.»); no se crea el proveedor.",
-      "ms": 6452
+      "ms": 6502
     },
     {
       "id": "E2E-14",
       "name": "Rendición de cuentas excluye gastos sin comprobante",
       "status": "Pasó",
       "detail": "Aviso de gastos pendientes de comprobante, fuera del total.",
-      "ms": 5658
+      "ms": 5633
+    },
+    {
+      "id": "E2E-15",
+      "name": "Registro sin aceptar términos y política de privacidad",
+      "status": "Pasó",
+      "detail": "No se crea la cuenta: «Para crear la cuenta tenés que aceptar los términos y condiciones y la política de privacidad.»",
+      "ms": 636
+    },
+    {
+      "id": "E2E-16",
+      "name": "Un Inquilino no puede votar ni pagar expensas",
+      "status": "Pasó",
+      "detail": "/votar y /facturas redirigen a /muro; el menú no muestra «Votar» ni «Mis expensas».",
+      "ms": 7309
+    },
+    {
+      "id": "E2E-17",
+      "name": "No se puede cancelar una reserva a menos de 24 horas",
+      "status": "Pasó",
+      "detail": "La reserva de la Terraza (empieza en menos de 24 h) muestra el aviso en lugar del botón «Cancelar»; la de la Parrilla, en 3 días, sí tiene «Cancelar».",
+      "ms": 5743
+    },
+    {
+      "id": "E2E-18",
+      "name": "Consejo de propietarios controla la recaudación",
+      "status": "Pasó",
+      "detail": "La consejera ve la recaudación del período y el saldo del fondo de reserva; un propietario que no integra el consejo no accede.",
+      "ms": 10866
     }
   ]
 }

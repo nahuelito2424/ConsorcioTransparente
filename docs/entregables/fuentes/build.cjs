@@ -17,9 +17,9 @@ const META = {
   proyecto: "Consorcio Transparente — Tesis",
   autor: "Nahuel Martín Ramallo",
   carrera: "Analista de Sistemas · Escuela Da Vinci",
-  version: "1.0",
-  fecha: "1 de diciembre de 2026",
-  base: "commit 3491656 (develop) + correcciones de DEF-01 y DEF-02",
+  version: "1.1",
+  fecha: "11 de diciembre de 2026",
+  base: "rama feature/correcciones-profe: correcciones del docente (dominio, legal, pruebas, fondo de reserva)",
 };
 
 function slug(s) {

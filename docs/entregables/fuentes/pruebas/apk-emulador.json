@@ -1,0 +1,85 @@
+{
+  "fecha": "2026-12-11 21:39",
+  "apk": "app-emulator-debug.apk",
+  "results": [
+    {
+      "id": "CP-A-15",
+      "title": "Ingreso de la propietaria contra Firebase",
+      "actor": "Propietario",
+      "pasos": [
+        "Flavor emulator, semilla de demostración.",
+        "Ingresar con propietario1@test.com / test1234."
+      ],
+      "esperado": "Inicio con el nombre, la unidad y el monto de expensas leídos de Firestore.",
+      "obtenido": "Inicio con «Hola, Inés», «Dto. 4B» y «$ 47.560,00» en «Expensas del mes», leídos de Firestore.",
+      "status": "Pasó",
+      "img": "apk_emu_prop_inicio.png"
+    },
+    {
+      "id": "CP-A-16",
+      "title": "Voto por unidad registrado en Firestore",
+      "actor": "Propietario",
+      "pasos": [
+        "Votar → «Pintura del hall de entrada».",
+        "Elegir «Blanco roto».",
+        "«Emitir voto»."
+      ],
+      "esperado": "El voto se guarda en Firestore con el coeficiente de la unidad y se muestra el resultado por unidades y coeficientes.",
+      "obtenido": "El voto quedó en Firestore (responses, opción «Blanco roto», coeficiente 3,2 de la unidad 4B) y la pantalla muestra el resultado por unidades y coeficientes.",
+      "status": "Pasó",
+      "img": "apk_emu_prop_voto.png"
+    },
+    {
+      "id": "CP-A-17",
+      "title": "Pago con Mercado Pago contra la Cloud Function",
+      "actor": "Propietario",
+      "pasos": [
+        "Más → «Pagar expensas».",
+        "Tocar «Pagar con Mercado Pago»."
+      ],
+      "esperado": "Detalle con el aporte al fondo de reserva; la Cloud Function registra el pago pendiente con el monto del servidor; sin credenciales de Mercado Pago se informa el error.",
+      "obtenido": "«Pagar expensas» muestra el detalle con el aporte al fondo de reserva; «Pagar con Mercado Pago» llama a la Cloud Function createMercadoPagoPreference del emulador, que registra el pago A_VERIFICAR con el monto de Firestore y, sin credenciales de Mercado Pago, la app informa que no se pudo conectar.",
+      "status": "Pasó",
+      "img": "apk_emu_prop_pagar.png"
+    },
+    {
+      "id": "CP-A-18",
+      "title": "La inquilina no paga expensas ni vota",
+      "actor": "Inquilino",
+      "pasos": [
+        "Ingresar con inquilino1@test.com.",
+        "Abrir Inicio, la votación y «Más»."
+      ],
+      "esperado": "«No aplica» en expensas, aviso de que vota el propietario y sin «Pagar expensas».",
+      "obtenido": "Inicio muestra «No aplica» en expensas; en la votación aparece «Vota el propietario de cada unidad funcional…» sin opciones para votar; «Más» no ofrece «Pagar expensas».",
+      "status": "Pasó",
+      "img": "apk_emu_inq.png"
+    },
+    {
+      "id": "CP-A-19",
+      "title": "Roles en «Vecinos y montos»",
+      "actor": "Administrador",
+      "pasos": [
+        "Ingresar con admin@test.com.",
+        "Más → «Vecinos»."
+      ],
+      "esperado": "Cada residente con su rol y el botón para cambiarlo.",
+      "obtenido": "«Vecinos y montos» lista a cada residente con su rol (Inés figura «Propietario (consejo)», Lucía «Inquilino») y el botón para cambiar el rol.",
+      "status": "Pasó",
+      "img": "apk_emu_adm_vecinos.png"
+    },
+    {
+      "id": "CP-A-20",
+      "title": "Registro sin aceptar términos",
+      "actor": "Visitante",
+      "pasos": [
+        "Registrate → completar nombre, correo y contraseña.",
+        "Tocar «Crear cuenta» sin tildar la casilla."
+      ],
+      "esperado": "No se crea la cuenta y se pide aceptar los términos y la política de privacidad.",
+      "obtenido": "Sin tildar la casilla no se crea la cuenta: «Para crear la cuenta tenés que aceptar los términos y condiciones y la política de privacidad.»",
+      "status": "Pasó",
+      "img": "apk_emu_registro_legal.png"
+    }
+  ]
+}

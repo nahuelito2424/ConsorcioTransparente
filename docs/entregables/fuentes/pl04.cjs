@@ -13,7 +13,10 @@ const { marked } = require(path.join(process.env.VENDOR, "m/package/lib/marked.c
 
 const SRC = __dirname;
 const OUT = path.join(SRC, "..", "PL04-Propuesta-de-Proyecto-Consorcio-Transparente.docx");
-const VERSION = "1.0";
+const VERSION = "1.1";
+// Docente a cargo, tal como figura en la carátula. Vacío = la carátula muestra sólo la
+// materia (la versión 1.0 tenía cargado otro docente: corrección del 11/12/2026).
+const DOCENTE = process.env.DOCENTE || "";
 
 // Paleta tomada del PL04 de ejemplo.
 const C = {
@@ -212,7 +215,7 @@ function cuerpo(md) {
     }
     if (tok.type === "blockquote") {
       out.push(caja([
-        P([new d.TextRun({ text: "Para completar", bold: true, color: "8A6D00" })], { spacing: { after: 40 } }),
+        P([new d.TextRun({ text: "Nota", bold: true, color: "8A6D00" })], { spacing: { after: 40 } }),
         P(runs(inline(tok.text.trim())), { spacing: { after: 0 } }),
       ], { fondo: C.amarillo, borde: C.amarilloBorde }), espacio());
       continue;
@@ -283,7 +286,7 @@ function portada() {
     c("(Ramallo Nahuel Martín)", { size: 24, after: 600 }),
     c("", { border: rosa, after: 600 }),
     c(`Versión (${VERSION})`, { align: d.AlignmentType.RIGHT, bold: true, size: 24, after: 2200 }),
-    c("Docente: Emmanuel Bruno – Planificación de Seminario Final", { size: 20, color: C.gris }),
+    c(DOCENTE ? `Docente: ${DOCENTE} – Planificación de Seminario Final` : "Planificación de Seminario Final", { size: 20, color: C.gris }),
     new d.Paragraph({ pageBreakBefore: true, heading: d.HeadingLevel.HEADING_1, children: [new d.TextRun("Tabla de Contenidos")] }),
     new d.TableOfContents("Tabla de Contenidos", { hyperlink: true, headingStyleRange: "1-3" }),
   ];
