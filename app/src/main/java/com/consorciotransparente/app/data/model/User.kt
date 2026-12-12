@@ -12,7 +12,11 @@ data class User(
     val email: String = "",
     val role: String = Role.INQUILINO.name,
     val buildingId: String = "",
+    // Heredado: hoy la unidad vive en floor/letter (los carga el residente o el
+    // Administrador desde la web); sólo lo usan los datos del flavor mock.
     val unitId: String = "",
+    val floor: String = "",
+    val letter: String = "",
     val phone: String = "",
     // "Mi perfil": foto y fecha de nacimiento, editables por el propio usuario. Se
     // duplican (sin birthDate con el año, ver ResidentProfile) en
@@ -33,4 +37,7 @@ data class User(
     val councilMember: Boolean = false
 ) {
     fun roleEnum(): Role = Role.fromString(role)
+
+    /** Unidad como la muestra la web ("4B"); vacío si nadie cargó piso ni letra. */
+    fun unitLabel(): String = "$floor$letter".ifBlank { unitId }
 }

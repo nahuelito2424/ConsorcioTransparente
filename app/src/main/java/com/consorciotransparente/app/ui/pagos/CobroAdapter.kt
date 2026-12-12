@@ -48,6 +48,8 @@ class CobroAdapter(
                 Triple(R.string.cobros_status_mercado_pago_pending, R.color.tag_yellow_bg, R.color.tag_yellow_fg)
             isPendingTransfer ->
                 Triple(R.string.cobros_status_reviewing, R.color.tag_yellow_bg, R.color.tag_yellow_fg)
+            row.payment?.status == PaymentStatus.RECHAZADO.name ->
+                Triple(R.string.historial_status_rejected, R.color.tag_red_bg, R.color.tag_red_fg)
             else -> Triple(R.string.cobros_status_pending, R.color.tag_red_bg, R.color.tag_red_fg)
         }
         binding.textStatus.setText(label)

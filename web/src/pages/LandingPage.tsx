@@ -30,17 +30,17 @@ const features = [
   {
     icon: IconSettlement,
     tone: "teal" as const,
-    title: "Liquidación por alícuota",
-    text: "El Administrador emite las expensas del mes calculadas automáticamente por alícuota.",
+    title: "Expensas por coeficiente",
+    text: "El Administrador emite las expensas del mes según el coeficiente de cada unidad, con el aporte al fondo de reserva.",
     preview: (
       <div className="rounded-xl bg-white p-3 shadow-bento space-y-1.5">
         <div className="flex justify-between text-[11px] text-text-secondary">
           <span>Unidad 4B</span>
-          <span>50%</span>
+          <span>3,2 %</span>
         </div>
         <div className="flex justify-between text-[11px] text-text-secondary">
           <span>Unidad 7C</span>
-          <span>30%</span>
+          <span>5,75 %</span>
         </div>
       </div>
     ),
@@ -132,7 +132,8 @@ const features = [
 
 const roles = [
   { name: "Administrador", text: "Gestiona expensas, gastos, liquidaciones y el día a día del consorcio." },
-  { name: "Inquilino", text: "Paga, vota, reclama y participa de la vida del edificio desde un solo lugar." },
+  { name: "Propietario", text: "Paga las expensas de su unidad, vota con su coeficiente y controla en qué se gasta." },
+  { name: "Inquilino", text: "Reclama, reserva espacios y participa del muro del edificio desde un solo lugar." },
 ];
 
 /** Landing pública — lo primero que ve cualquiera que entra sin sesión iniciada
@@ -203,9 +204,9 @@ export function LandingPage() {
 
       <section className="max-w-6xl mx-auto px-6 pb-20">
         <h2 className="font-serif text-2xl font-bold text-text-primary text-center mb-10">
-          Un mismo edificio, dos formas de verlo
+          Un mismo edificio, tres formas de verlo
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 max-w-2xl mx-auto gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 max-w-4xl mx-auto gap-5">
           {roles.map((r) => (
             <Card key={r.name} tone="neutral" className="p-6 text-center">
               <h3 className="font-serif text-lg font-bold text-navy">{r.name}</h3>

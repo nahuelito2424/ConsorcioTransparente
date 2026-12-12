@@ -77,7 +77,9 @@ class DashboardFragment : Fragment() {
 
         val building = data.summary.building
         binding.textBuilding.text = if (building != null) {
-            "${building.name} · Dto. ${data.user?.unitId.orEmpty().ifBlank { "-" }}"
+            // Antes leía unitId, que ya no se carga, y mostraba siempre "Dto. -" (DEF-06).
+            val unit = data.user?.unitLabel().orEmpty()
+            if (unit.isBlank()) building.name else "${building.name} · Dto. $unit"
         } else {
             "Todavía no estás asignado a un edificio. Pedile el alta al Administrador."
         }

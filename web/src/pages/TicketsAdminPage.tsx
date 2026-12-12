@@ -61,7 +61,7 @@ export function TicketsAdminPage() {
     <div>
       <PageHeader
         title="Reclamos"
-        subtitle="Cada reclamo ya viene derivado por el Inquilino que lo reportó (a un proveedor o a Administración)."
+        subtitle="Cada reclamo ya viene derivado por el vecino que lo reportó (a un proveedor o a Administración)."
       />
 
       {loading ? (

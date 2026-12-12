@@ -104,7 +104,7 @@
 
     <string name="vecinos_menu_item">Vecinos</string>
     <string name="vecinos_title">Vecinos y montos</string>
-    <string name="vecinos_empty">Todavía no hay inquilinos asignados a este edificio.</string>
+    <string name="vecinos_empty">Todavía no hay vecinos asignados a este edificio.</string>
     <string name="vecinos_make_owner">Pasar a propietario</string>
     <string name="vecinos_make_tenant">Pasar a inquilino</string>
     <string name="vecinos_role_owner">Propietario · %1$s</string>
@@ -137,7 +137,7 @@
 
     <string name="cobros_menu_item">Panel de cobros</string>
     <string name="cobros_title">Cobros de este mes</string>
-    <string name="cobros_empty">Todavía no hay vecinos con monto asignado.</string>
+    <string name="cobros_empty">Todavía no hay propietarios en el edificio.</string>
     <string name="cobros_status_paid">Pagado</string>
     <string name="cobros_status_reviewing">A verificar</string>
     <string name="cobros_status_pending">Pendiente</string>

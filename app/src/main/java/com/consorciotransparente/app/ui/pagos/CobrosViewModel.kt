@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.consorciotransparente.app.data.model.Payment
+import com.consorciotransparente.app.data.model.Role
 import com.consorciotransparente.app.data.model.User
 import com.consorciotransparente.app.data.repository.AuthRepository
 import com.consorciotransparente.app.data.repository.PaymentRepository
@@ -16,7 +17,8 @@ import kotlinx.coroutines.launch
 
 data class CobroRow(val user: User, val payment: Payment?)
 
-/** HU-03: panel del Administrador con el estado de cobro de este mes por vecino. */
+/** HU-03: panel del Administrador con el estado de cobro de este mes por propietario (el
+ * inquilino no le paga expensas al consorcio, art. 2048 CCyC, así que no figura). */
 class CobrosViewModel(
     private val authRepo: AuthRepository = RepositoryProvider.auth,
     private val residentRepo: ResidentRepository = RepositoryProvider.resident,
@@ -37,10 +39,11 @@ class CobrosViewModel(
             try {
                 val admin = authRepo.fetchCurrentUserProfile() ?: error("No se encontró tu perfil.")
                 buildingId = admin.buildingId
-                val residents = residentRepo.listResidents(buildingId)
+                val owners = residentRepo.listResidents(buildingId)
+                    .filter { it.roleEnum() == Role.PROPIETARIO }
                 val payments = paymentRepo.listPaymentsForBuilding(buildingId, period)
-                val rows = residents.map { resident ->
-                    CobroRow(resident, payments.firstOrNull { it.uid == resident.uid })
+                val rows = owners.map { owner ->
+                    CobroRow(owner, payments.firstOrNull { it.uid == owner.uid })
                 }
                 _state.value = Resource.Success(rows)
             } catch (e: Exception) {

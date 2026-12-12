@@ -204,8 +204,8 @@ service cloud.firestore {
         );
       }
 
-      // HU-03: pago de alquiler/expensas. El monto queda congelado al crearse (no se
-      // recalcula). El propio inquilino crea/re-sube su comprobante de transferencia;
+      // HU-03: pago de expensas. El monto queda congelado al crearse (no se
+      // recalcula). El propio propietario crea/re-sube su comprobante de transferencia;
       // sólo el Administrador (o la Cloud Function del webhook de Mercado Pago, que
       // usa el Admin SDK y no pasa por estas reglas) lo aprueba, rechaza, o crea un
       // pago por Mercado Pago.

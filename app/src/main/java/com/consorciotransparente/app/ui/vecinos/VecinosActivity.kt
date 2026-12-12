@@ -10,7 +10,7 @@ import com.consorciotransparente.app.databinding.ActivityVecinosBinding
 import com.consorciotransparente.app.ui.BaseActivity
 import com.consorciotransparente.app.util.Resource
 
-/** HU-03: el Administrador asigna un monto fijo de alquiler/expensas a cada vecino. */
+/** HU-03: el Administrador asigna el rol de cada vecino y el monto de expensas de cada propietario. */
 class VecinosActivity : BaseActivity() {
     private lateinit var binding: ActivityVecinosBinding
     private val viewModel: VecinosViewModel by lazy { ViewModelProvider(this)[VecinosViewModel::class.java] }

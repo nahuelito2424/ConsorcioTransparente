@@ -160,7 +160,7 @@ export function RegisterPage() {
         </div>
         <h1 className="font-serif text-xl font-bold text-center text-text-primary mb-1">Creá tu cuenta</h1>
         <p className="text-center text-sm text-text-secondary mb-6">
-          Para inquilinos nuevos de un edificio ya dado de alta
+          Para vecinos de un edificio ya dado de alta
         </p>
 
         <label htmlFor="reg-name" className="block text-xs font-semibold uppercase tracking-wide text-text-secondary mb-1">

@@ -139,7 +139,10 @@ La v11 (11/12/2026) aplica las correcciones del docente:
 - **Pruebas en ejecución**: Cloud Functions en el emulador
   (`functions/test/emulator-integration.cjs`), APK flavor `emulator` contra el Emulator
   Suite (`docs/entregables/fuentes/pruebas/apk-emulador.py`) y DEF-03 (24 h para
-  cancelar reservas) llevado a `firestore.rules`.
+  cancelar reservas) llevado a `firestore.rules`. El 12/12/2026 se volvieron a correr
+  contra Firebase también los recorridos que sólo se habían hecho en `mock`; apareció y
+  se corrigieron DEF-05 (el Panel de cobros listaba a los inquilinos como «Pendiente») y
+  DEF-06 (Inicio mostraba «Dto. -» porque leía `unitId` en vez de `floor`/`letter`).
 
 Histórico — la v9 agregó la actualización automática del alquiler por IPC — sólo alquiler, las
 expensas siguen siendo manuales hasta el backlog "Expensas dinámicas". Fuente de
