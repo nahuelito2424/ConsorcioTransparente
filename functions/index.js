@@ -62,6 +62,28 @@ initializeApp();
 const mercadoPagoAccessToken = defineSecret("MERCADO_PAGO_ACCESS_TOKEN");
 const mercadoPagoWebhookSecret = defineSecret("MERCADO_PAGO_WEBHOOK_SECRET");
 
+/**
+ * Doble mayoría (art. 2060 CCyC): una opción se aprueba con más de la mitad de las
+ * unidades del edificio Y más de la mitad de sus coeficientes. Misma lógica que
+ * tallyVote (web/src/lib/votacion.ts) y VoteResult.kt; si cambia una, cambian las tres.
+ * Una convocatoria vieja sin totales (totalUnits = 0) nunca queda aprobada.
+ */
+function tallyDoubleMajority(responses, optionCount, totalUnits, totalCoefficient) {
+  const units = new Array(optionCount).fill(0);
+  const coefficients = new Array(optionCount).fill(0);
+  for (const r of responses) {
+    const idx = r.optionIndex;
+    if (typeof idx !== "number" || idx < 0 || idx >= optionCount) continue;
+    units[idx] += 1;
+    coefficients[idx] += typeof r.coefficient === "number" ? r.coefficient : 0;
+  }
+  const round2 = (n) => Math.round(n * 100) / 100;
+  const rounded = coefficients.map(round2);
+  const approvedIndex = units.findIndex((u, i) =>
+    totalUnits > 0 && totalCoefficient > 0 && u * 2 > totalUnits && rounded[i] * 2 > totalCoefficient);
+  return { units, coefficients: rounded, approvedIndex: approvedIndex === -1 ? null : approvedIndex };
+}
+
 exports.closeExpiredVotes = onSchedule("every 15 minutes", async () => {
   const db = getFirestore();
   const now = new Date();
@@ -80,15 +102,25 @@ exports.closeExpiredVotes = onSchedule("every 15 minutes", async () => {
     for (const voteDoc of votesSnap.docs) {
       const vote = voteDoc.data();
 
-      // Tabula los porcentajes de aprobación (Escenario 2) antes de cerrar.
+      // Tabula el resultado antes de cerrar, con la misma regla que los clientes
+      // (lib/votacion.ts en la web, VoteResult.kt en Android): un voto por unidad
+      // funcional, con el peso de su coeficiente, y doble mayoría absoluta sobre el
+      // TOTAL del edificio (art. 2060 CCyC). Queda guardado en el documento para que el
+      // resultado oficial no dependa de recalcularlo en cada cliente.
       const responsesSnap = await voteDoc.ref.collection("responses").get();
-      const counts = new Array((vote.options || []).length).fill(0);
-      responsesSnap.forEach((r) => {
-        const idx = r.data().optionIndex;
-        if (typeof idx === "number" && idx >= 0 && idx < counts.length) counts[idx]++;
-      });
+      const result = tallyDoubleMajority(
+        responsesSnap.docs.map((r) => r.data()),
+        (vote.options || []).length,
+        vote.totalUnits || 0,
+        vote.totalCoefficient || 0
+      );
 
-      await voteDoc.ref.update({ isClosed: true, finalCounts: counts });
+      await voteDoc.ref.update({
+        isClosed: true,
+        finalCounts: result.units,
+        finalCoefficients: result.coefficients,
+        approvedIndex: result.approvedIndex,
+      });
 
       // Best-effort: notifica al tópico del edificio. Requiere que la app
       // suscriba a cada usuario al tópico `building_{buildingId}` al iniciar
@@ -98,7 +130,9 @@ exports.closeExpiredVotes = onSchedule("every 15 minutes", async () => {
           topic: `building_${buildingId}`,
           notification: {
             title: "Votación cerrada",
-            body: `"${vote.title}" ya tiene resultado. Entrá a la app para verlo.`,
+            body: result.approvedIndex === null
+              ? `"${vote.title}" cerró sin que ninguna opción alcanzara la doble mayoría.`
+              : `"${vote.title}" cerró: se aprobó "${vote.options[result.approvedIndex]}".`,
           },
         });
       } catch (err) {

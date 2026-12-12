@@ -1,0 +1,29 @@
+Prueba de integración de Cloud Functions — Firebase Local Emulator Suite
+Fecha: 2026-12-11  ·  Comando: ver functions/test/emulator-integration.cjs
+
+PASA  CF-01 — Pagar expensas sin sesión es rechazado (UNAUTHENTICATED)
+PASA  CF-02 — Período con formato inválido es rechazado (INVALID_ARGUMENT)
+PASA  CF-03 — Un INQUILINO no puede pagar expensas (art. 2048 CCyC) (PERMISSION_DENIED)
+PASA  CF-04 — Un propietario de otro edificio no puede pagar en este (PERMISSION_DENIED)
+PASA  CF-05 — Propietario sin monto asignado es rechazado (FAILED_PRECONDITION)
+PASA  CF-06 — Propietario válido: el servidor escribe el Payment con el monto de Firestore (amount=48250.5, status=A_VERIFICAR)
+PASA  CF-07 — Sin credenciales de Mercado Pago la función responde 'unavailable' (no un error interno) (UNAVAILABLE)
+PASA  CF-08 — No se puede volver a pagar un período ya PAGADO (FAILED_PRECONDITION)
+PASA  CF-09 — Sólo quien reportó el ticket puede pagarlo (PERMISSION_DENIED)
+PASA  CF-10 — Un ticket que no está A_COBRAR no se puede pagar (FAILED_PRECONDITION)
+PASA  CF-11 — Ticket A_COBRAR: llega hasta Mercado Pago ('unavailable' sin credenciales) (UNAVAILABLE)
+PASA  CF-12 — Webhook de Mercado Pago sin firma válida responde 401 (HTTP 401)
+PASA  CF-13 — Un webhook rechazado no modifica ningún pago
+PASA  CF-14 — Votación vencida con 2 de 3 unidades y 8,95 de 12 de coeficiente: cierra y queda aprobada (approvedIndex=0, unidades=2,0, coef=8.95,0)
+PASA  CF-15 — Mayoría de coeficiente sin mayoría de unidades: cierra sin aprobar (doble mayoría) (isClosed=true, approvedIndex=null)
+PASA  CF-16 — Una votación que todavía no venció sigue abierta
+PASA  CF-17 — Las publicaciones del muro de más de 30 días se borran; las recientes quedan
+RESUMEN: 17/17 casos pasan.
+
+PASA  CF-18 — onTicketCreated se dispara al crear un ticket y notifica a Administración
+PASA  CF-19 — onTicketStatusChanged se dispara al cambiar el estado y notifica a quien lo reportó
+PASA  CF-20 — closeExpiredVotes notifica el resultado al edificio
+PASA  CF-21 — sendDueDateReminders avisa el vencimiento de expensas
+PASA  CF-22 — sendBirthdayReminders avisa los cumpleaños del día
+
+RESUMEN: 5/5 casos del log pasan; 17/17 casos de la corrida.
