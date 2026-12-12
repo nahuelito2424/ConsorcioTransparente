@@ -127,7 +127,7 @@ Según la información pública relevada, ningún competidor ofrece esta funció
 | Arquitectura | Cliente sobre Backend como Servicio; MVVM con patrón Repository en Android; hooks en la web. |
 | Base de datos | Cloud Firestore (documental) con reglas de seguridad. |
 | Almacenamiento | Cloud Storage (comprobantes y fotos). |
-| Lógica de servidor | Cloud Functions Gen 2 en Node.js 20. |
+| Lógica de servidor | Cloud Functions Gen 2 en Node.js 22. |
 | Sistema operativo | Cliente: Android 7.0 o superior y cualquier navegador moderno. Servidor: administrado por Google (sin servidores propios). |
 | Autenticación | Firebase Authentication con correo y contraseña. |
 | Otras APIs | Mercado Pago (Checkout Pro y webhooks), Firebase Cloud Messaging. |

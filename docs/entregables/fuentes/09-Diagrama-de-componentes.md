@@ -70,7 +70,7 @@ Figura 1. Componentes de las dos aplicaciones, la plataforma y los servicios ext
 | Web | `web/` | Cliente web para los tres roles, panel de gestión y del consejo | SPA en `consorcio-transparente.web.app` | Firebase Auth, Firestore, Storage, Functions | React 19, Vite, Tailwind 4 |
 | Reglas de Firestore | `firestore.rules` | Autorización e invariantes de negocio | Política de acceso por colección | Perfil del usuario en `users/{uid}` | Reglas v2 |
 | Reglas de Storage | `storage.rules` | Control de subida de imágenes | Política por ruta | Sesión de Firebase Auth | Reglas v2 |
-| Cloud Functions | `functions/` | Tareas programadas, pagos, cierre de votaciones, avisos | 9 funciones (tabla de la sección 6) | Firestore, FCM, Mercado Pago | Node.js 20 |
+| Cloud Functions | `functions/` | Tareas programadas, pagos, cierre de votaciones, avisos | 9 funciones (tabla de la sección 6) | Firestore, FCM, Mercado Pago | Node.js 22 |
 | Índices | `firestore.indexes.json` | Consultas compuestas | Índices de votaciones y pagos | — | JSON |
 | Semilla del emulador | `web/scripts/seed-emulator.ts` | Datos de prueba para desarrollo | Edificio y usuarios de prueba | Emulador local | TypeScript + Admin SDK |
 

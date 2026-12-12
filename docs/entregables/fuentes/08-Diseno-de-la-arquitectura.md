@@ -71,7 +71,7 @@ flowchart LR
         AUTH["Firebase Authentication<br/>correo y contraseña"]
         FS[("Cloud Firestore<br/>13 colecciones<br/>firestore.rules")]
         ST[("Cloud Storage<br/>comprobantes y fotos<br/>storage.rules")]
-        CF["Cloud Functions Gen 2<br/>Node.js 20 · 9 funciones"]
+        CF["Cloud Functions Gen 2<br/>Node.js 22 · 9 funciones"]
         FCM2["Cloud Messaging"]
         HOST["Firebase Hosting<br/>consorcio-transparente.web.app"]
     end
@@ -99,7 +99,7 @@ Figura 2. Contenedores: dos clientes sobre el mismo proyecto de Firebase, sin ba
 | Firebase Authentication | Correo y contraseña | Identidad de los usuarios; el `uid` es la clave de `users/{uid}`. |
 | Cloud Firestore | Base documental | Datos de negocio; las reglas son la capa de autorización. |
 | Cloud Storage | Archivos | Imágenes de comprobantes, tickets, publicaciones y perfiles. |
-| Cloud Functions | Node.js 20, `firebase-functions` 6, `firebase-admin` 12 | Lógica que no puede depender del cliente: tareas programadas, montos calculados en el servidor y el webhook de pagos. |
+| Cloud Functions | Node.js 22, `firebase-functions` 6, `firebase-admin` 12 | Lógica que no puede depender del cliente: tareas programadas, montos calculados en el servidor y el webhook de pagos. |
 | Cloud Messaging | Tópicos FCM | Notificaciones push a la app Android. |
 | Firebase Hosting | Estático + reescritura SPA | Publica `web/dist` en `consorcio-transparente.web.app`. |
 
