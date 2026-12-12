@@ -1,6 +1,6 @@
 # Entregables de la tesis — Consorcio Transparente
 
-Diecisiete documentos en PDF, generados a partir del código del commit `3491656` (rama `develop`).
+Dieciocho documentos en PDF (versión 1.1, 11/12/2026), generados a partir del código de la rama `feature/correcciones-profe`, con las correcciones del docente aplicadas.
 
 | # | Documento | Archivo |
 |---|---|---|
@@ -21,6 +21,7 @@ Diecisiete documentos en PDF, generados a partir del código del commit `3491656
 | 15 | SCAMPER y exploración de ideas | `15-SCAMPER.pdf` |
 | 16 | Análisis de viabilidad | `16-Analisis-de-viabilidad.pdf` |
 | 17 | Buyer persona | `17-Buyer-persona.pdf` |
+| 18 | Marco legal — términos, privacidad y base de datos | `18-Marco-legal.pdf` |
 
 La Propuesta de Proyecto también está en el formato PL04 de la cátedra (Word editable y su PDF):
 `PL04-Propuesta-de-Proyecto-Consorcio-Transparente.docx` / `.pdf`. Se genera desde el mismo texto que el

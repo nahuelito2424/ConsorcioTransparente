@@ -1,6 +1,6 @@
 ---
 titulo: Buyer persona
-subtitulo: Quién decide, quién paga y quién usa Consorcio Transparente: perfil, objetivos, dolores, objeciones y propuesta de valor de la Administradora y del Inquilino, las dos caras de un mismo conflicto de confianza.
+subtitulo: Quién decide, quién paga y quién usa Consorcio Transparente: perfil, objetivos, dolores, objeciones y propuesta de valor de la Administradora y del Propietario, las dos caras de un mismo conflicto de confianza.
 ---
 
 ## 1. Alcance y método
@@ -10,7 +10,7 @@ El buyer persona describe a las personas a las que se dirige el producto **desde
 Se construyeron dos perfiles, los mismos de la presentación del proyecto («Dos caras de un mismo conflicto de confianza»):
 
 1. **María, la Administradora**: quien contrata y opera el sistema. Es la **compradora**.
-2. **Diego, el Inquilino**: quien paga las expensas y consulta la información. Es el **usuario** que **influye** en la compra: cuando los vecinos piden transparencia, la administración tiene un motivo para adoptar la plataforma.
+2. **Diego, el Propietario**: quien paga las expensas y consulta la información. Es el **usuario** que **influye** en la compra: cuando los vecinos piden transparencia, la administración tiene un motivo para adoptar la plataforma.
 
 Son **proto-personas**: personajes representativos armados a partir del relevamiento de la etapa de planificación (problemática de la propiedad horizontal en CABA, investigación de mercado y benchmarking). Los nombres y los datos personales son ficticios.
 
@@ -18,13 +18,13 @@ Fuente: presentación del proyecto (diapositiva «Dos caras de un mismo conflict
 
 ## 2. El conflicto que une a los dos perfiles
 
-Los dos perfiles viven el mismo problema desde lados opuestos. La administradora **hace su trabajo, pero no puede demostrarlo** sin horas de trabajo manual; el inquilino **paga, pero no puede verificar** en qué se gasta. Ninguno de los dos confía en el otro, y el costo de esa desconfianza (asambleas tensas, reclamos repetidos, horas perdidas) es mayor que el esfuerzo de digitalizar la gestión.
+Los dos perfiles viven el mismo problema desde lados opuestos. La administradora **hace su trabajo, pero no puede demostrarlo** sin horas de trabajo manual; el propietario **paga, pero no puede verificar** en qué se gasta. Ninguno de los dos confía en el otro, y el costo de esa desconfianza (asambleas tensas, reclamos repetidos, horas perdidas) es mayor que el esfuerzo de digitalizar la gestión.
 
 <div class="grid2">
 <div class="card c-red"><h4>María (Administradora) — el dolor</h4>
 <p>«Si me equivoco en un número en mi Excel, me lo reclaman a los gritos en la asamblea. Horas perdidas liquidando a mano.»</p>
 </div>
-<div class="card c-red"><h4>Diego (Inquilino) — el dolor</h4>
+<div class="card c-red"><h4>Diego (Propietario) — el dolor</h4>
 <p>Frustración por no saber en qué se gasta su dinero y por no poder votar si no asiste a la reunión.</p>
 </div>
 <div class="card c-green"><h4>María — el valor del producto</h4>
@@ -89,10 +89,10 @@ Figura 2. Buyer persona de la Administradora.
 | Asambleas sin quórum | Votaciones online con seguimiento de quién falta votar | HU-02 · CU-25 · CU-29 |
 | Demostrar su gestión | Rendición de cuentas mensual por categoría, descargable en PDF | CU-14 · CU-15 |
 
-## 4. Buyer persona 2: Diego, el Inquilino
+## 4. Buyer persona 2: Diego, el Propietario
 
 <div class="empatia">
-<div class="persona"><div class="av">DI</div><div><h4>Diego, 34 años — Inquilino</h4><p>Alquila un departamento en un edificio de CABA. Trabaja todo el día y resuelve casi todo desde el celular: banco, Mercado Pago, compras. Paga alquiler y expensas todos los meses, pero no tiene tiempo para ir a las asambleas.</p></div></div>
+<div class="persona"><div class="av">DI</div><div><h4>Diego, 34 años — Propietario</h4><p>Es propietario del departamento donde vive, en un edificio de CABA. Trabaja todo el día y resuelve casi todo desde el celular: banco, Mercado Pago, compras. Paga las expensas todos los meses, pero no tiene tiempo para ir a las asambleas.</p></div></div>
 <div class="card c-blue"><h4>Perfil</h4><ul>
 <li><b>Rol en la compra:</b> usuario final e influenciador; no contrata el sistema, pero lo pide.</li>
 <li><b>Nivel digital:</b> alto. Espera la misma inmediatez que en su app del banco.</li>
@@ -129,19 +129,19 @@ Figura 2. Buyer persona de la Administradora.
 </ul></div>
 </div>
 
-Figura 3. Buyer persona del Inquilino.
+Figura 3. Buyer persona del Propietario.
 
 | Dolor | Función que lo resuelve | Dónde se especifica |
 |---|---|---|
 | «No sé en qué se gasta» | Rendición de cuentas con cada comprobante; los gastos sin factura quedan fuera del total | HU-01 · CU-14 |
 | Pagar y avisar por mensaje | «Pagar con Mercado Pago» o subir el comprobante de la transferencia; historial de 12 meses | HU-03 · HU-04 · CU-17 · CU-18 · CU-21 |
-| No puede ir a la asamblea | Votar desde la app o la web, con un voto por persona y resultados al instante | HU-02 · CU-27 · CU-28 |
+| No puede ir a la asamblea | Votar desde la app o la web, un voto por unidad con su coeficiente y resultado por doble mayoría (art. 2060 CCyC) | HU-02 · CU-27 · CU-28 |
 | Reclamos que se pierden | Ticket con estados y aviso push en cada cambio | HU-10 · CU-37 |
 | Desconfianza en la seguridad | Datos de tarjeta procesados por Mercado Pago, nunca por el sistema; reglas de acceso en el servidor | RNF-01 · RNF-02 |
 
 ## 5. Comparación entre los dos perfiles
 
-| Aspecto | María (Administradora) | Diego (Inquilino) |
+| Aspecto | María (Administradora) | Diego (Propietario) |
 |---|---|---|
 | Rol en la compra | Compradora: decide y opera el sistema | Usuario e influenciador: lo pide y lo usa |
 | Quién paga | El consorcio, con la suscripción por unidad funcional | Indirectamente, dentro de sus expensas |

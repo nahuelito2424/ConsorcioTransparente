@@ -8,12 +8,17 @@ no un reemplazo de esos documentos.
 
 **Consorcio Transparente** es el MVP de una tesis universitaria (TP de Planificación de
 Seminario Final): una app para la gestión de propiedades horizontales
-(edificios/consorcios) en **CABA, Argentina**: pago de alquiler/expensas, votaciones
-vinculantes, muro con moderación, reserva de espacios comunes, gestión de incidentes de
-mantenimiento, directorio de proveedores y protocolos de emergencia. Dos roles:
-Administrador e Inquilino. Dos plataformas, mismo backend de
-Firebase: la app Android (Kotlin, `app/`, los dos roles) y, desde esta v1, una web
-(React, `web/`) que también cubre los dos roles — ver "Web" más abajo.
+(edificios/consorcios) en **CABA, Argentina**: pago de expensas, fondo de reserva,
+votaciones vinculantes por unidad, muro con moderación, reserva de espacios comunes, gestión de incidentes de
+mantenimiento, directorio de proveedores y protocolos de emergencia. Tres roles:
+Administrador, Propietario (paga las expensas —art. 2048 CCyC— y vota por su unidad;
+puede integrar el consejo, `users/{uid}.councilMember`) e Inquilino (ocupante: no paga
+al consorcio ni vota). **El consorcio no cobra alquiler** — es un contrato privado entre
+propietario e inquilino; se quitó en la corrección del docente (v11 de
+`docs/roadmap.md`), junto con su actualización por IPC. Toda cuenta nace `INQUILINO`;
+sólo el Administrador asigna Propietario. Dos plataformas, mismo backend de Firebase:
+la app Android (Kotlin, `app/`) y una web (React, `web/`), las dos con los tres roles —
+ver "Web" más abajo.
 
 El trabajo está organizado en 10 Historias de Usuario (HU-01 a HU-10). Antes de tocar
 una pantalla o agregar una funcionalidad, leer:
@@ -37,17 +42,26 @@ Un detalle a tener en cuenta al tocar código relacionado:
 
 La v1 de la web incluyó por un tiempo una liquidación automática de expensas por
 alícuota (`/liquidacion`, `buildings/{id}/units`) — se eliminó del todo: el
-Administrador vuelve a tipear el monto de alquiler/expensas de cada inquilino a mano
-(`users/{uid}.rentAmount`/`.expensesAmount`), igual que ya hacía `VecinosActivity` en
+Administrador vuelve a tipear el monto de expensas de cada propietario a mano
+(`users/{uid}.expensesAmount`), igual que ya hacía `VecinosActivity` en
 Android, ahora también desde la web (`UnidadesPage.tsx`, ver "Web" más abajo). Ese
 concepto volvió después con su nombre técnico correcto, coeficiente de copropiedad
 (`users/{uid}.coefficient`, sólo lo edita el Administrador desde Unidades — ver "Web"
 más abajo), y ahora sí calcula: expensas = gastos comunes VERIFICADO del período ×
-coeficiente de cada inquilino, más lo que se le haya imputado individualmente — "Gastos
+coeficiente de cada propietario, más el aporte al fondo de reserva (% sobre esa parte,
+`buildings/{id}.reserveFundPercent`, art. 2050 CCyC) y lo que se le haya imputado
+individualmente — "Gastos
 del mes" tiene el botón "Calcular y aplicar" que lo escribe en
-`users/{uid}.expensesAmount` (ver `lib/expensasLiquidacion.ts`). El campo de Unidades
-sigue siendo editable a mano para corregir un caso puntual, igual criterio que el
-fallback manual del IPC de alquiler.
+`users/{uid}.expensesAmount`, el desglose en `expensasLiquidaciones/{uid}_{periodo}` y
+el aporte en `reserveFundMovements/{periodo}` (ver `lib/expensasLiquidacion.ts`); los
+retiros del fondo exigen comprobante en `firestore.rules`. El campo de Unidades sigue
+siendo editable a mano para corregir un caso puntual.
+
+Votaciones: vota cada unidad a través de su propietario, con el coeficiente en la
+respuesta (la regla lo compara con el del perfil), y se aprueba por doble mayoría de
+unidades y coeficientes (art. 2060) — `lib/votacion.ts` (web), `VoteResult.kt`
+(Android) y `tallyDoubleMajority` en `closeExpiredVotes` (Functions): mantener los tres
+alineados.
 
 ## Stack y convenciones (detalle en `docs/arquitectura.md`)
 
@@ -60,7 +74,7 @@ fallback manual del IPC de alquiler.
   `BuildConfig.USE_MOCK_DATA`, que fija el product flavor (`prod`/`mock`, ver
   `app/build.gradle.kts`). Cada `ViewModel` sigue tomando el repo como default value en
   su constructor (`= RepositoryProvider.foo`), no un contenedor de DI. El flavor `mock`
-  se loguea con `admin@mock.com` / `inquilino@mock.com`
+  se loguea con `admin@mock.com` / `propietario@mock.com` / `inquilino@mock.com`
   (cualquier contraseña) — ver README para el detalle. El flavor `emulator` usa los mismos repositorios
   Firebase que `prod`, pero apuntados al Firebase Local Emulator Suite de la PC
   (`ConsorcioApp`, proyecto `demo-consorcio-transparente`, con su propio
@@ -119,14 +133,14 @@ de alta inquilinos nuevos con un código de edificio opcional, misma lógica que
 INQUILINO, sin edificio válido el perfil queda sin `buildingId` hasta que alguien se lo
 asigne — mismo mensaje que ya mostraba `RequireRole.tsx`).
 
-Los dos roles de Android pueden loguearse (`src/auth/useAuth.ts`); qué pantallas ve
+Los tres roles pueden loguearse (`src/auth/useAuth.ts`); qué pantallas ve
 cada uno lo decide el ruteo (`src/App.tsx`, `src/auth/RequireRole.tsx`,
 `src/auth/homeForRole.ts`), no el login. El Administrador tiene su panel (ver
-`isAdmin()` en `firestore.rules`, igual que en Android): asignación de piso, letra y
-monto de alquiler/expensas y coeficiente de copropiedad de cada inquilino ya registrado
-(`src/pages/UnidadesPage.tsx`, escribe `users/{uid}.floor`/`.letter`/`.rentAmount`/
-`.expensesAmount`/`.coefficient` directo — no hay unidades precreadas, ver "Estado
-actual" arriba; el coeficiente lo ve pero no lo edita el propio inquilino, desde "Mi
+`isAdmin()` en `firestore.rules`, igual que en Android): asignación de rol, consejo, piso,
+letra, expensas y coeficiente de copropiedad de cada residente ya registrado
+(`src/pages/UnidadesPage.tsx`, escribe `users/{uid}.role`/`.councilMember`/`.floor`/
+`.letter`/`.expensesAmount`/`.coefficient` directo — no hay unidades precreadas, ver "Estado
+actual" arriba; el coeficiente lo ve pero no lo edita el propio residente, desde "Mi
 perfil"); seguimiento de votaciones
 (`src/pages/VotacionesPage.tsx`: progreso, quién falta votar, creación/edición/borrado
 de convocatorias); moderación del muro y, desde esta pasada, publicar un aviso propio
@@ -142,17 +156,18 @@ antes sólo editable desde Android y sólo por Administrador). `/muro`, `/ticket
 `MuroRoute`/`TicketsRoute`/`ProveedoresRoute` en `App.tsx`), mismo criterio que ya
 usaba `Home()` para `/`. Una campanita de notificaciones (`src/hooks/useNotifications.ts`)
 muestra, por categoría del menú, cuántos ítems nuevos hay sin ver (`Muro`/`Reclamos`
-del Administrador, `Cumpleaños` de los dos roles) — entrar a esa pantalla la marca
+del Administrador, `Cumpleaños` de todos) — entrar a esa pantalla la marca
 como vista (`users/{uid}.notificationsSeenAt`).
 
-El Inquilino tiene su propio set de pantallas con paridad de funciones con la app: Mis
-facturas (pagar y ver historial), Votar, Muro, Reclamar un problema (tickets, eligiendo
+Los residentes tienen su propio set de pantallas con paridad de funciones con la app:
+Mis expensas (pagar y ver historial) y Votar sólo para el Propietario, Consejo de
+propietarios (`/consejo`, sólo `councilMember`), Muro, Reclamar un problema (tickets, eligiendo
 él mismo si se deriva a un proveedor del directorio o a Administración), Reservar
 espacios, Proveedores, Protocolos de emergencia y Rendición de cuentas (esta última
-visible para los dos roles, no sólo Inquilino — ver `src/pages/RendicionPage.tsx`).
+visible para todos los roles — ver `src/pages/RendicionPage.tsx`).
 
 "Mi perfil" (`src/pages/PerfilPage.tsx`) y "Cumpleaños" (`src/pages/CumpleanosPage.tsx`)
-son de los dos roles: cada uno carga su foto (Storage, `profile_photos/{uid}/...`),
+son de todos los roles: cada uno carga su foto (Storage, `profile_photos/{uid}/...`),
 teléfono, fecha de nacimiento (sólo día/mes se muestra, nunca el año — ver
 `lib/birthdays.ts`) y piso/letra de su unidad (`floor`/`letter`, texto libre, sin
 validar contra nada — el Administrador puede corregirlo igual desde Unidades), y eso
@@ -163,18 +178,10 @@ de denormalización que `posts.authorName`). Un `onSchedule` diario en Cloud Fun
 (`sendBirthdayReminders`, `functions/index.js`) avisa por FCM al tópico
 `building_{buildingId}` cuando a alguien le toca el cumpleaños.
 
-El alquiler (sólo alquiler, no expensas) se actualiza solo todos los meses por IPC:
-`applyMonthlyRentIpcIncrease` (`onSchedule`, día 1 de cada mes, `functions/index.js`)
-trae el dato de la API de Series de Tiempo de datos.gob.ar y le aplica el % al
-`rentAmount` de cada inquilino, dejando un registro en
-`buildings/{id}/rentAdjustments` (sólo lo escribe el servidor). Facturas (las dos
-plataformas) muestra Alquiler y Expensas por separado, cada uno con de dónde sale su
-monto, pero el pago sigue siendo uno solo combinado — nunca dos pagos independientes
-(decisión explícita del usuario). Si la API no respondió ese mes,
-`applyManualRentIpcIncrease` (`onCall`, sólo Administrador) deja cargar el % a mano
-para todo el edificio; su panel con el historial y el botón de carga manual vive sólo
-en `UnidadesPage.tsx` (web) — sin equivalente en Android, mismo criterio que otras
-pantallas de administración que quedaron sólo en la web.
+Términos y condiciones y política de privacidad (Ley 25.326): `web/src/legal/*.md`, los
+sirve la web (`/terminos`, `/privacidad`, `LegalPage.tsx`) y la APK los copia como
+assets (`LegalActivity`); registrarse exige aceptarlos (`acceptedLegalVersion`/
+`acceptedLegalAt`). Al cambiarlos, subir la versión en los dos clientes.
 
 Cada pantalla nueva se construye leyendo el repositorio Kotlin equivalente
 (`data/repository/Firebase*.kt`) y replicando su misma colección/forma de documento/ruta
@@ -184,7 +191,7 @@ Para desarrollar sin un proyecto de Firebase real: Firebase Local Emulator Suite
 (`firebase emulators:start --project demo-consorcio-transparente` desde la raíz,
 `cd web && npm run seed` para datos de prueba) — ver `web/README.md`. El emulador de
 Functions (necesario desde que la web también llama a `createMercadoPagoPreference`
-—HU-04, expensas/alquiler, ver `src/hooks/useMyPayments.ts`— y a
+—HU-04, expensas, ver `src/hooks/useMyPayments.ts`— y a
 `createTicketMercadoPagoPreference`, igual que Android) necesita
 `cd functions && npm install` una vez antes de levantar la suite (`firebase.json` ya
 lo declara en el puerto 5001); sin credenciales reales de Mercado Pago, la llamada se
@@ -215,8 +222,12 @@ máquina (AGP 8.11 necesita Java 17+); si el build falla por versión de Java en
 PC, ajustar o borrar esa línea.
 
 No hay tests automatizados en la app Android (carpetas `test`/`androidTest` vacías del
-template) — la verificación es compilar + probar a mano en el emulador. La web sí tiene
-tests (ver "Web (Administradores)" arriba).
+template) — la verificación es compilar + probar en el emulador; el flavor `emulator`
+tiene un recorrido automatizado por adb contra el Emulator Suite
+(`docs/entregables/fuentes/pruebas/apk-emulador.py`). La web sí tiene tests (ver "Web"
+arriba), y las Cloud Functions tienen una prueba de integración en el emulador
+(`firebase emulators:exec --only auth,firestore,functions --project
+demo-consorcio-transparente "node functions/test/emulator-integration.cjs"`).
 
 ## Cómo trabajar en este repo
 

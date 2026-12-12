@@ -1,15 +1,17 @@
 # Consorcio Transparente — Web
 
-Plataforma web para los dos roles de la app (Administrador, Inquilino — ver
+Plataforma web para los tres roles de la app (Administrador, Propietario, Inquilino — ver
 `src/auth/useAuth.ts` y `src/auth/RequireRole.tsx`). El Administrador tiene su panel:
-Unidades (piso, letra y monto de alquiler/expensas de cada inquilino registrado),
-carga de gastos del mes, seguimiento de votaciones, moderación del muro (y publicar
+Unidades (rol, consejo, piso, letra, expensas y coeficiente de cada residente),
+carga de gastos del mes con el fondo de reserva y el cálculo de expensas, seguimiento de votaciones, moderación del muro (y publicar
 un aviso propio, igual que el Inquilino), reclamos derivados y alta de proveedores.
-El Inquilino tiene su propio set de pantallas con paridad de funciones
-con la app: Mis facturas, Votar, Muro, Reclamar un problema (tickets, con pago manual
+Los residentes tienen su propio set de pantallas con paridad de funciones
+con la app: Mis expensas y Votar (sólo el Propietario, que paga y vota por su unidad),
+Consejo de propietarios (sólo consejeros), Muro, Reclamar un problema (tickets, con pago manual
 o Mercado Pago), Reservar espacios, Proveedores, Protocolos de emergencia y Rendición
-de cuentas (visible para los dos roles). Landing pública (`/`) y alta de cuenta
-(`/registro`) para inquilinos nuevos.
+de cuentas (visible para todos). Landing pública (`/`), términos (`/terminos`),
+política de privacidad (`/privacidad`) y alta de cuenta (`/registro`, nace Inquilino y
+exige aceptar los dos documentos).
 
 Habla contra el **mismo proyecto de Firebase** que la app Android (Auth, Firestore,
 Storage, Cloud Functions) — no tiene backend propio.
@@ -41,6 +43,12 @@ http://localhost:4000. En otra terminal, sembrá datos de prueba:
 cd web
 npm run seed
 ```
+
+Usuarios de la semilla (contraseña `test1234`): `admin@test.com` (Administrador),
+`propietario1@test.com` (Propietario, integra el consejo), `propietario2@test.com`
+(Propietario) e `inquilino@test.com` (Inquilino). La semilla de las capturas y pruebas
+de los entregables es otra, más completa:
+`node docs/entregables/fuentes/pruebas/semilla-demo.cjs`.
 
 Copiá `.env.example` a `.env`. Con el emulador, `VITE_FIREBASE_PROJECT_ID` tiene
 que ser también `demo-consorcio-transparente` (mismo motivo); los demás valores

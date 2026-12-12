@@ -10,8 +10,8 @@
 | HU | Nombre | Estado | Pantalla |
 |---|---|---|---|
 | HU-01 | Auditoría Documental Obligatoria | ✅ Implementada | Facturas |
-| HU-02 | Votaciones Vinculantes | ✅ Implementada | Votar |
-| HU-03 | Pago de Alquiler y/o Expensas | ✅ Implementada (transferencia + Mercado Pago) | Más → Pagar / Vecinos / Panel de cobros |
+| HU-02 | Votaciones Vinculantes | ✅ Implementada (por unidad, doble mayoría — v11) | Votar |
+| HU-03 | Pago de Expensas (sin alquiler desde la v11) | ✅ Implementada (transferencia + Mercado Pago, sólo el Propietario) | Más → Pagar expensas / Vecinos / Panel de cobros |
 | HU-04 | Integración con pasarela de pago (Mercado Pago) | ✅ Implementada (HU-03 y HU-10 Escenario 3) | Más → Pagar / Tickets |
 | HU-05 | Muro con moderación previa | ✅ Implementada | Muro |
 | HU-06 | Reserva de Espacios Comunes | ✅ Implementada | Más → Reservas |
@@ -36,8 +36,9 @@ había quedado explícitamente fuera de alcance hasta terminar las 10 HU.
 | v6 — Muro: fix de borrado + auto-limpieza a 30 días | ✅ Implementada | `/muro` (web); `deleteOldPosts` en `functions/index.js` |
 | v7 — Visor de comprobantes/fotos con zoom (lightbox) | ✅ Implementada | Las dos plataformas: `/muro`, `/tickets`, `/facturas` (web); Muro, Tickets, Cobros, Rendición de cuentas, Historial de pagos (Android) |
 | v8 — Coeficiente de copropiedad en Unidades | ✅ Implementada | `/unidades` (columna nueva, sólo Admin), `/perfil` (lectura para el Inquilino) |
-| v9 — Alquiler con actualización automática por IPC | ✅ Implementada | `/facturas` (desglose por concepto, las dos plataformas), `/unidades` (historial + carga manual, sólo web) |
+| v9 — Alquiler con actualización automática por IPC | ⚠️ Implementada y luego eliminada (ver v11) | `/facturas` (desglose por concepto, las dos plataformas), `/unidades` (historial + carga manual, sólo web) |
 | v10 — Expensas dinámicas + imputación de reclamos | ✅ Implementada | `/gastos` (calcular y aplicar, sólo web); confirmar pago de un ticket (Android) |
+| v11 — Correcciones del docente: dominio, legal, pruebas y fondo de reserva | ✅ Implementada | Las dos plataformas: roles Propietario/Inquilino + consejo (`/unidades`, Vecinos), voto por unidad con doble mayoría (`/votar`, `/votaciones`, `VoteDetailActivity`), fondo de reserva (`/gastos`, `/facturas`, Pagar), `/consejo`, `/terminos`, `/privacidad`, registro con aceptación |
 
 Detalle completo de v1 (histórico, ver v5 para el reemplazo) en
 [`docs/superpowers/specs/2026-10-23-web-admin-liquidacion-design.md`](./superpowers/specs/2026-10-23-web-admin-liquidacion-design.md)
@@ -118,7 +119,29 @@ ahora el coeficiente no calcula nada: el Administrador sigue tipeando el monto d
 expensas a mano, a la espera de la liquidación automática del backlog "Expensas
 dinámicas".
 
-La v9 agregó la actualización automática del alquiler por IPC — sólo alquiler, las
+La v11 (11/12/2026) aplica las correcciones del docente:
+
+- **Dominio**: el consorcio no cobra alquiler (contrato privado entre propietario e
+  inquilino), así que se eliminaron `users.rentAmount`, `buildings.chargesRent`/
+  `rentDueDay`, `rentAdjustments` y las dos funciones de IPC de la v9. Roles
+  `ADMINISTRADOR`, `PROPIETARIO` (paga las expensas, art. 2048 CCyC, y vota) e
+  `INQUILINO` (ocupante: no paga al consorcio ni vota), más `councilMember` sobre el
+  propietario (art. 2064). Toda cuenta nace `INQUILINO`; sólo el Administrador asigna
+  Propietario. Voto por unidad con el coeficiente en cada respuesta y resultado por
+  doble mayoría (art. 2060): `lib/votacion.ts`, `VoteResult.kt` y `tallyDoubleMajority`
+  en `closeExpiredVotes`.
+- **Fondo de reserva** (art. 2050): porcentaje sobre la parte prorrateada de cada
+  expensa, aporte registrado al liquidar (`reserveFundMovements`, id = período), retiros
+  con comprobante obligatorio en la regla, desglose por propietario en
+  `expensasLiquidaciones`.
+- **Legal** (Ley 25.326): términos y política de privacidad en `web/src/legal/`,
+  servidos por la web y por la APK, aceptados al registrarse.
+- **Pruebas en ejecución**: Cloud Functions en el emulador
+  (`functions/test/emulator-integration.cjs`), APK flavor `emulator` contra el Emulator
+  Suite (`docs/entregables/fuentes/pruebas/apk-emulador.py`) y DEF-03 (24 h para
+  cancelar reservas) llevado a `firestore.rules`.
+
+Histórico — la v9 agregó la actualización automática del alquiler por IPC — sólo alquiler, las
 expensas siguen siendo manuales hasta el backlog "Expensas dinámicas". Fuente de
 datos: la API de Series de Tiempo de datos.gob.ar (serie `145.3_INGNACUAL_DICI_M_38`,
 "IPC. Tasa de variación mensual. Nivel General. Nacional" — pública, sin API key,
@@ -280,8 +303,8 @@ en runtime. Ver `docs/superpowers/plans/2026-10-21-mercado-pago.md` para el deta
 
 Ver la sección "Sugerencias para versiones futuras" en
 [`especificacion-funcional.md`](./especificacion-funcional.md#6-sugerencias-para-versiones-futuras)
-para el detalle de cada una (rendición de cuentas descargable, fondo de reserva, libro
-de actas digital, prorrateo por alícuota, estado de cuenta por unidad, etc.).
+para el detalle de cada una (rendición de cuentas descargable, fondo de reserva —ya
+implementado en la v11—, libro de actas digital, prorrateo por alícuota, estado de cuenta por unidad, etc.).
 
 Más allá de eso, y ya fuera del alcance del MVP Android:
 

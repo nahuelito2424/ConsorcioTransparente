@@ -74,14 +74,18 @@ bloque de métricas de siempre (`normalModeContent`) y 3 botones grandes
 ## 3. Modelo de datos (Firestore)
 
 ```
-users/{uid}                                   perfil (rol, buildingId, unitId, floor/letter — web, sección 8)
+users/{uid}                                   perfil (rol ADMINISTRADOR/PROPIETARIO/INQUILINO, councilMember, buildingId, expensesAmount, coefficient, floor/letter — web)
 buildings/{buildingId}                         config del edificio (HU-09)
 buildings/{buildingId}/expenses/{expenseId}    gastos, HU-01
 buildings/{buildingId}/votes/{voteId}          votaciones, HU-02
-buildings/{buildingId}/votes/{voteId}/responses/{voterUid}   un voto por usuario (id = uid)
+buildings/{buildingId}/votes/{voteId}/responses/{voterUid}   un voto por unidad (id = uid del propietario, con su coeficiente)
 buildings/{buildingId}/posts/{postId}          muro, HU-05
 buildings/{buildingId}/reservations/{id}       reservas, HU-06; id = "{espacio}_{fecha}_{franja}"
 buildings/{buildingId}/tickets/{ticketId}      mantenimiento, HU-10
+buildings/{buildingId}/payments/{uid_periodo}  pagos de expensas, HU-03/HU-04 (sólo el propietario)
+buildings/{buildingId}/expensasLiquidaciones/{uid_periodo}   desglose de la expensa (prorrateo + fondo + imputado)
+buildings/{buildingId}/reserveFundMovements/{id}   fondo de reserva (art. 2050 CCyC): aporte (id = período) y retiros con comprobante
+buildings/{buildingId}/residentProfiles/{uid}  copia pública del perfil (cumpleaños)
 providers/{providerId}                         directorio global (no por edificio), HU-08
 providers/{providerId}/reviews/{reviewId}      reseñas de proveedores
 ```
@@ -89,12 +93,16 @@ providers/{providerId}/reviews/{reviewId}      reseñas de proveedores
 Dos trucos de modelado vale la pena recordar porque son la base de invariantes de
 negocio (no son solo "cómo se guardan los datos"):
 
-- **Un voto por usuario** (HU-02): el id del documento en `responses` es el propio
-  `uid` del votante, así un segundo `create` sobre el mismo id es rechazado por
+- **Un voto por unidad** (HU-02, art. 2060 CCyC): sólo vota el `PROPIETARIO` (una cuenta
+  por unidad) y el id del documento en `responses` es su `uid`, así un segundo `create` sobre el mismo id es rechazado por
   Firestore/las reglas sin necesitar una transacción ni una consulta previa.
 - **Sin doble reserva** (HU-06): el id del documento de reserva es la clave compuesta
   `{espacio}_{fecha}_{franja}`. Tomar una franja ya reservada es, literalmente, intentar
   crear un documento que ya existe.
+- **Sin alquiler** (corrección del docente, v11 de `roadmap.md`): el consorcio no cobra
+  alquiler — es un contrato privado entre propietario e inquilino —, así que el modelo
+  ya no tiene `rentAmount`, `chargesRent`/`rentDueDay` ni `rentAdjustments`. Las
+  expensas las paga el propietario (art. 2048 CCyC); el inquilino no paga ni vota.
 
 ### Bootstrap de Administrador
 
@@ -111,8 +119,9 @@ Administrador existente.
 
 Regla de oro del proyecto: **ninguna invariante de negocio con consecuencias reales se
 apoya solo en la UI**. Todo lo que importa (comprobante obligatorio, un voto por
-persona, moderación previa del muro, no doble reserva, quién puede cambiar el estado de
-un ticket) está reforzado en `firestore.rules`. Al tocar una pantalla que valida algo
+unidad con el coeficiente del perfil, sólo el propietario paga, nadie se cambia el rol,
+moderación previa del muro, no doble reserva, cancelación con 24 h, retiro del fondo con
+comprobante, quién puede cambiar el estado de un ticket) está reforzado en `firestore.rules`. Al tocar una pantalla que valida algo
 "importante", revisar si `firestore.rules` necesita el mismo cambio — agregar la
 validación solo en Kotlin no alcanza.
 
@@ -121,23 +130,28 @@ forma análoga, scopeada por `buildingId`.
 
 ## 5. Cloud Functions (`functions/index.js`)
 
-Firebase Functions Gen 2 (Node.js). Dos programadas (`onSchedule`), dos disparadas por
+Firebase Functions Gen 2 (Node.js). Cuatro programadas (`onSchedule`), dos disparadas por
 Firestore (`onDocumentCreated`/`onDocumentUpdated`), dos callable (`onCall`) y una HTTP
 pública (`onRequest`):
 
 - `closeExpiredVotes` — corre cada 15 minutos, cierra votaciones vencidas
-  (`isClosed = true`), tabula `finalCounts` y notifica por FCM al tópico
+  (`isClosed = true`), computa la doble mayoría (`tallyDoubleMajority`: unidades y
+  coeficientes contra `totalUnits`/`totalCoefficient`), guarda `finalCounts`,
+  `finalCoefficients` y `approvedIndex`, y notifica el resultado por FCM al tópico
   `building_{buildingId}`.
+- `sendBirthdayReminders` (09:00) y `deleteOldPosts` (03:00, borra publicaciones de
+  más de 30 días).
 - `sendDueDateReminders` — corre una vez por día (09:00), compara el día del mes actual
-  contra `rentDueDay`/`expensesDueDay` de cada edificio y notifica cuando falten
+  contra `expensesDueDay` de cada edificio y notifica cuando falten
   exactamente `reminderDaysBefore` días. Simplificación consciente: compara solo el
   número de día del mes, sin ajustar meses de 28-31 días (ver comentario en el archivo).
 - `onTicketCreated` — notifica al tópico `building_{buildingId}_staff` (sólo
   Administrador) cuando se reporta un ticket nuevo (HU-10).
-- `onTicketStatusChanged` — notifica al tópico `user_{uid}` (el inquilino que lo
+- `onTicketStatusChanged` — notifica al tópico `user_{uid}` (quien lo
   reportó) cuando cambia el `status` de su ticket.
-- `createMercadoPagoPreference` (HU-04, callable) — el cliente Android la invoca para
-  pagar alquiler/expensas con Mercado Pago. Calcula el monto server-side (nunca confía
+- `createMercadoPagoPreference` (HU-04, callable) — el cliente (Android y web) la invoca para
+  pagar las expensas con Mercado Pago. Exige rol `PROPIETARIO` del edificio y calcula el
+  monto server-side desde `expensesAmount` (nunca confía
   en un monto mandado por el cliente), crea el `Payment` (`method: MERCADO_PAGO`,
   `status: A_VERIFICAR`) y devuelve la URL de Checkout Pro. `external_reference =
   "{buildingId}_{uid}_{period}"`.
@@ -204,34 +218,34 @@ se eliminó después, ver más abajo):
   `useMyPayments`, `useBuildingResidents`, etc. en `web/src/hooks/`) que habla directo al
   SDK de Firebase contra el emulador o el proyecto real. Portar el patrón de Android
   sería ingeniería de más.
-- **Los dos roles**: `useAuth()` (`web/src/auth/`) deja pasar a `ADMINISTRADOR` e
-  `INQUILINO` — sólo desloguea un perfil sin rol válido (el rol `ENCARGADO` existió
+- **Los tres roles**: `useAuth()` (`web/src/auth/`) deja pasar a `ADMINISTRADOR`,
+  `PROPIETARIO` e `INQUILINO` — sólo desloguea un perfil sin rol válido (el rol `ENCARGADO` existió
   hasta cierta versión con paridad total de permisos con `ADMINISTRADOR`, y se eliminó
   del sistema entero —web y Android— porque nunca hubo un permiso real que lo
   distinguiera). Qué pantallas ve cada uno lo decide el ruteo (`App.tsx`,
-  `auth/RequireRole.tsx`, `auth/homeForRole.ts`), no el login. El Inquilino tiene su
-  propio set de pantallas con paridad de funciones con la app (Mis facturas, Votar,
-  Muro, Tickets, Reservas, Proveedores, Protocolos, Rendición de cuentas, Mi perfil,
+  `auth/RequireRole.tsx`, `auth/homeForRole.ts`), no el login. Los residentes tienen su
+  propio set de pantallas con paridad de funciones con la app (Mis expensas y Votar sólo
+  para el Propietario; Consejo para el propietario consejero; Muro, Tickets, Reservas, Proveedores, Protocolos, Rendición de cuentas, Mi perfil,
   Cumpleaños) — cada una construida leyendo el repositorio Kotlin equivalente y
   replicando su misma colección/forma de documento/ruta de Storage.
 - **Unidades (panel Admin), sin alícuota**: la v1 activó `buildings/{id}/units`
   (alícuota) para prorratear expensas automáticamente desde `/liquidacion`; se eliminó
   del todo más adelante (v5 de `roadmap.md`) porque el Administrador prefería seguir
   tipeando el monto a mano, como ya hacía en Android. Hoy `UnidadesPage.tsx` no tiene
-  ningún documento de unidad aparte: lista a los inquilinos ya registrados del
-  edificio (`useBuildingResidents.ts`) y edita directo `users/{uid}.floor`/`.letter`/
-  `.rentAmount`/`.expensesAmount` (`updateResident`, mismo archivo). "Mi perfil"
-  (`PerfilPage.tsx`) deja que el propio inquilino edite su `floor`/`letter`; el monto
+  ningún documento de unidad aparte: lista a los residentes ya registrados del
+  edificio (`useBuildingResidents.ts`) y edita directo `users/{uid}.role`/`.councilMember`/
+  `.floor`/`.letter`/`.expensesAmount`/`.coefficient` (`updateResident`, mismo archivo). "Mi perfil"
+  (`PerfilPage.tsx`) deja que el propio residente edite su `floor`/`letter`; el monto
   sigue siendo sólo del Administrador.
-- **Coordinación con Android, sin tocarlo**: la web escribe
-  `users/{uid}.rentAmount`/`.expensesAmount` — los mismos campos que ya lee
+- **Coordinación con Android**: la web escribe
+  `users/{uid}.expensesAmount` — el mismo campo que ya lee
   `createMercadoPagoPreference`/`uploadReceipt` del lado Android (ver sección 5) y que
   ya podía tipear a mano `VecinosActivity`. Cero cambios en el modelo de pagos de
   Android ni en esa pantalla: las dos vías siempre escribieron el mismo campo, ahora
   las dos a mano.
 - **`firestore.rules`**: no hizo falta ninguna regla nueva para `floor`/`letter` — la
   rama de autoedición de `users/{uid}` ya dejaba que cualquiera escriba sus propios
-  campos salvo `role`/`rentAmount`/`expensesAmount`, y la rama de Administrador
+  campos salvo `role`/`expensesAmount`/`coefficient`/`councilMember`, y la rama de Administrador
   (`isAdmin() && belongsToBuilding(resource.data.buildingId)`) ya cubría editar
   cualquier campo de un vecino de su edificio. Eliminar `units`/`liquidaciones` fue
   sólo borrar sus dos bloques `match`.

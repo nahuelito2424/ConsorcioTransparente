@@ -5,7 +5,7 @@ subtitulo: Los componentes de software de Consorcio Transparente —app Android,
 
 ## 1. Alcance y notación
 
-Este documento describe los componentes de Consorcio Transparente en el commit `3491656`. Un componente es una unidad desplegable o reemplazable con interfaces bien definidas: una aplicación, un módulo dentro de ella o un servicio de la plataforma. Todos los componentes de este documento existen en el código; ninguno está sólo en la documentación.
+Este documento describe los componentes de Consorcio Transparente en la rama `feature/correcciones-profe` (11/12/2026), después de las correcciones del docente. Un componente es una unidad desplegable o reemplazable con interfaces bien definidas: una aplicación, un módulo dentro de ella o un servicio de la plataforma. Todos los componentes de este documento existen en el código; ninguno está sólo en la documentación.
 
 Los diagramas usan la notación de componentes de UML expresada como diagramas de flujo:
 
@@ -47,7 +47,6 @@ flowchart LR
         HOST["Hosting"]
     end
     MP["Mercado Pago"]
-    GOB["datos.gob.ar"]
     FBA -- "SDK Android" --> AUTH
     FBA -- "SDK Android" --> FS
     FBA -- "SDK Android" --> ST
@@ -61,18 +60,17 @@ flowchart LR
     FN -- "Admin SDK" --> FS
     FN -- "Admin SDK" --> FCM
     FN -- "REST" --> MP
-    FN -- "REST" --> GOB
 ```
 
 Figura 1. Componentes de las dos aplicaciones, la plataforma y los servicios externos.
 
 | Componente | Ruta | Responsabilidad | Provee | Requiere | Tecnología |
 |---|---|---|---|---|---|
-| App Android | `app/` | Cliente móvil para Administrador e Inquilino | APK `com.consorciotransparente.app` (flavors `prod`/`mock`) | Firebase Auth, Firestore, Storage, Functions, FCM | Kotlin, MVVM |
-| Web | `web/` | Cliente web para los dos roles, panel de gestión | SPA en `consorcio-transparente.web.app` | Firebase Auth, Firestore, Storage, Functions | React 19, Vite, Tailwind 4 |
+| App Android | `app/` | Cliente móvil para Administrador, Propietario e Inquilino | APK `com.consorciotransparente.app` (flavors `prod`/`mock`/`emulator`) | Firebase Auth, Firestore, Storage, Functions, FCM | Kotlin, MVVM |
+| Web | `web/` | Cliente web para los tres roles, panel de gestión y del consejo | SPA en `consorcio-transparente.web.app` | Firebase Auth, Firestore, Storage, Functions | React 19, Vite, Tailwind 4 |
 | Reglas de Firestore | `firestore.rules` | Autorización e invariantes de negocio | Política de acceso por colección | Perfil del usuario en `users/{uid}` | Reglas v2 |
 | Reglas de Storage | `storage.rules` | Control de subida de imágenes | Política por ruta | Sesión de Firebase Auth | Reglas v2 |
-| Cloud Functions | `functions/` | Tareas programadas, pagos, IPC, avisos | 11 funciones (tabla de la sección 6) | Firestore, FCM, Mercado Pago, datos.gob.ar | Node.js 20 |
+| Cloud Functions | `functions/` | Tareas programadas, pagos, cierre de votaciones, avisos | 9 funciones (tabla de la sección 6) | Firestore, FCM, Mercado Pago | Node.js 20 |
 | Índices | `firestore.indexes.json` | Consultas compuestas | Índices de votaciones y pagos | — | JSON |
 | Semilla del emulador | `web/scripts/seed-emulator.ts` | Datos de prueba para desarrollo | Edificio y usuarios de prueba | Emulador local | TypeScript + Admin SDK |
 
@@ -122,7 +120,7 @@ Figura 2. Paquetes de la app Android y sus dependencias.
 | Reservas | `ui/reservas` | Franjas por espacio y día; reservar, editar, cancelar | `ReservationRepository`, `BuildingRepository` |
 | Tickets | `ui/tickets` | Reportar y gestionar el ciclo completo; pago por Mercado Pago | `TicketRepository` |
 | Pagos | `ui/pagos` | Pagar, Panel de cobros, Historial de pagos | `PaymentRepository`, `ResidentRepository` |
-| Vecinos | `ui/vecinos` | Asignar montos de alquiler y expensas | `ResidentRepository` |
+| Vecinos | `ui/vecinos` | Asignar el rol (propietario o inquilino) y el monto de expensas | `ResidentRepository` |
 | Edificio | `ui/building` | Alta de edificio y configuración de cobros | `BuildingRepository` |
 | Proveedores | `ui/proveedores` | Directorio, ficha con reseñas y alta | `ProviderRepository` |
 | Protocolos | `ui/protocolos` | Guías de emergencia y teléfonos (contenido fijo, funciona sin conexión) | — |
@@ -173,7 +171,7 @@ Figura 3. Puertos (interfaces) y adaptadores Firebase/Mock.
 | `MuroRepository` | `posts` + Storage `posts/` | Lista en memoria | Muro, Moderación |
 | `ReservationRepository` | `reservations` | Lista en memoria | Reservas |
 | `TicketRepository` | `tickets` + Storage `tickets/` + `createTicketMercadoPagoPreference` | Pago inmediato simulado | Tickets |
-| `PaymentRepository` | `payments`, `rentAdjustments` + Storage `payments/` + `createMercadoPagoPreference` | Marca `PAGADO` al instante | Pagar, Cobros, Historial |
+| `PaymentRepository` | `payments` + Storage `payments/` + `createMercadoPagoPreference` | Marca `PAGADO` al instante | Pagar, Cobros, Historial |
 | `ResidentRepository` | `users` del edificio | Lista en memoria | Vecinos, Cobros |
 | `ProviderRepository` | `providers`, `reviews` | Lista en memoria | Proveedores |
 | `ProfileRepository` | `users`, `residentProfiles` + Storage `profile_photos/` | Lista en memoria | Perfil, Cumpleaños |
@@ -197,14 +195,15 @@ flowchart LR
     end
     subgraph PAGES["pages/"]
         ADM["Admin: Inicio, Unidades, Gastos,<br/>Votaciones, ModeracionMuro,<br/>TicketsAdmin, ProveedoresAdmin"]
-        INQ["inquilino/: Facturas, Votar, Muro,<br/>Tickets, Reservas, Proveedores, Protocolos"]
-        BOTH["Ambos: Rendicion, Perfil,<br/>Cumpleanos, Landing"]
+        PRO["Propietario: Facturas, Votar,<br/>Consejo (si integra el consejo)"]
+        INQ["Residentes (pages/inquilino/): Muro,<br/>Tickets, Reservas, Proveedores, Protocolos"]
+        BOTH["Todos: Rendicion, Perfil,<br/>Cumpleanos, Landing, Legal"]
     end
     subgraph HOOKS["hooks/ (14)"]
-        H1["useBuilding · useBuildingResidents<br/>useExpenses · usePayments · useMyPayments<br/>useRentAdjustments · useVotes · usePosts<br/>useTickets · useReservations · useProviders<br/>useProfile · useResidentProfiles · useNotifications"]
+        H1["useBuilding · useBuildingResidents<br/>useExpenses · usePayments · useMyPayments<br/>useReserveFund · useVotes · usePosts<br/>useTickets · useReservations · useProviders<br/>useProfile · useResidentProfiles · useNotifications"]
     end
     subgraph LIBW["lib/"]
-        L1["expensasLiquidacion · rendicion<br/>period · paymentFilter · birthdays<br/>categories · emergencyProtocols"]
+        L1["expensasLiquidacion · votacion · reservas<br/>rendicion · period · paymentFilter<br/>birthdays · categories · emergencyProtocols"]
     end
     subgraph COMPW["components/ (Bento Grid)"]
         C1["Layout · Card · Button · KpiCard<br/>StatusStamp · PageHeader · EmptyState<br/>Select · RadioGroup · Checkbox · Dropzone<br/>PeriodPicker · PublishPost · Lightbox · icons"]
@@ -223,13 +222,14 @@ Figura 4. Módulos de la web.
 
 | Componente | Archivos | Responsabilidad |
 |---|---|---|
-| Ruteo | `App.tsx` | 16 rutas; `MuroRoute`, `TicketsRoute` y `ProveedoresRoute` muestran una pantalla distinta según el rol en la misma URL. |
+| Ruteo | `App.tsx` | 19 rutas; `MuroRoute`, `TicketsRoute` y `ProveedoresRoute` muestran una pantalla distinta según el rol en la misma URL. |
 | Autenticación | `auth/useAuth.ts`, `RequireRole.tsx`, `homeForRole.ts`, `LoginPage.tsx`, `RegisterPage.tsx` | Sesión, perfil y guardas por rol; sin edificio asignado muestra un aviso. |
 | Páginas de Administrador | `InicioPage`, `UnidadesPage`, `GastosPage`, `VotacionesPage`, `ModeracionMuroPage`, `TicketsAdminPage`, `ProveedoresAdminPage` | Panel de gestión. |
-| Páginas de Inquilino | `pages/inquilino/*` (7) | Paridad de funciones con la app. |
-| Páginas comunes | `RendicionPage`, `PerfilPage`, `CumpleanosPage`, `LandingPage` | Para los dos roles o para visitantes. |
+| Páginas de residentes | `pages/inquilino/*` (7) | Paridad de funciones con la app. `FacturasPage` y `VotarPage` son sólo del Propietario; el resto, de Propietario e Inquilino. |
+| Consejo y marco legal | `ConsejoPage`, `LegalPage` | Panel de sólo lectura para el consejo de propietarios; términos y política de privacidad públicos. |
+| Páginas comunes | `RendicionPage`, `PerfilPage`, `CumpleanosPage`, `LandingPage` | Para todos los roles o para visitantes. |
 | Hooks de datos | `hooks/*.ts` (14) | Suscripción en tiempo real (`onSnapshot`) y escrituras; devuelven `{ datos, loading, error }`. |
-| Cálculos | `lib/*.ts` | Funciones puras: expensas por coeficiente, rendición por categoría, períodos, filtros de pago, cumpleaños. |
+| Cálculos | `lib/*.ts` | Funciones puras: expensas por coeficiente con fondo de reserva, doble mayoría, margen de 24 h de reservas, rendición por categoría, períodos, filtros de pago, cumpleaños. |
 | Sistema de diseño | `components/*.tsx`, `styles/index.css` | Tarjetas modulares, paleta navy/pastel, controles accesibles a medida. |
 | Conexión | `firebase.ts` | Inicializa el SDK; con `VITE_USE_EMULATOR=true` se conecta al emulador local. |
 
@@ -244,7 +244,6 @@ flowchart LR
         S2["sendDueDateReminders · 09:00"]
         S3["sendBirthdayReminders · 09:00"]
         S4["deleteOldPosts · 03:00"]
-        S5["applyMonthlyRentIpcIncrease · día 1"]
     end
     subgraph TRG["Disparadores de Firestore"]
         T1["onTicketCreated"]
@@ -253,15 +252,11 @@ flowchart LR
     subgraph CALL["Invocables (onCall)"]
         C1{{"createMercadoPagoPreference"}}
         C2{{"createTicketMercadoPagoPreference"}}
-        C3{{"applyManualRentIpcIncrease"}}
     end
     subgraph HTTP["HTTP pública (onRequest)"]
         W1{{"mercadoPagoWebhook"}}
     end
-    SH["applyRentIncreaseToBuilding<br/>(idempotente por período)"]
-    S5 --> SH
-    C3 --> SH
-    S5 --> GOB["datos.gob.ar"]
+    S1 --> DM["tallyDoubleMajority<br/>(unidades y coeficientes)"]
     C1 --> MP["Mercado Pago"]
     C2 --> MP
     W1 --> MP
@@ -272,15 +267,16 @@ flowchart LR
     W1 --> FS
 ```
 
-Figura 5. Las 11 Cloud Functions agrupadas por tipo de disparador.
+Figura 5. Las 9 Cloud Functions agrupadas por tipo de disparador. Las dos de alquiler por IPC se quitaron en la corrección de dominio.
 
 | Función | Interfaz que provee | Quién la invoca | Requiere |
 |---|---|---|---|
-| `createMercadoPagoPreference` | `{ buildingId, period } → url` | `PaymentRepository` (Android), `useMyPayments` (web) | Secret `MERCADO_PAGO_ACCESS_TOKEN` |
+| `createMercadoPagoPreference` | `{ buildingId, period } → url` | `PaymentRepository` (Android), `useMyPayments` (web) | Rol Propietario del edificio; secret `MERCADO_PAGO_ACCESS_TOKEN` |
 | `createTicketMercadoPagoPreference` | `{ buildingId, ticketId } → url` | `TicketRepository` (Android), `TicketsPage` (web) | Mismo secret; ticket en `A_COBRAR` y del invocante |
-| `applyManualRentIpcIncrease` | `{ percent } → resumen` | `UnidadesPage` (web, Administrador) | Rol Administrador |
 | `mercadoPagoWebhook` | `POST /mercadoPagoWebhook` | Mercado Pago | Secrets de token y de firma |
 | Programadas y disparadores | — | Cloud Scheduler / eventos de Firestore | Admin SDK, FCM |
+
+Todas se ejecutaron en el emulador de Functions con `functions/test/emulator-integration.cjs` (documento «Casos de prueba», sección 5.4).
 
 Fuente: functions/index.js
 
@@ -290,7 +286,6 @@ Fuente: functions/index.js
 |---|---|---|---|
 | Mercado Pago Checkout Pro | REST (SDK `mercadopago`) | `createMercadoPagoPreference`, `createTicketMercadoPagoPreference` | Ítem, monto calculado en el servidor, `external_reference`, URLs de retorno |
 | Mercado Pago Webhooks | HTTPS POST con firma | `mercadoPagoWebhook` | Id del pago; se consulta el pago y se valida la firma |
-| API Series de Tiempo (datos.gob.ar) | REST JSON, sin clave | `applyMonthlyRentIpcIncrease` | Serie `145.3_INGNACUAL_DICI_M_38`, último valor mensual |
 | Firebase Cloud Messaging | Tópicos | Functions (envío) y `NotificationRepository` (suscripción) | Título y texto del aviso |
 | Custom Tabs del navegador | Intent de Android | `PagarActivity`, `TicketDetailActivity` | URL de checkout |
 | FileProvider + `ACTION_SEND` | Intent de Android | `RendicionCuentasActivity` | PDF de rendición de cuentas |
@@ -312,6 +307,4 @@ Las dos aplicaciones no comparten código (Kotlin y TypeScript), pero sí **cont
 
 ## 9. Diferencias entre la documentación y el código
 
-1. El `README.md` de la raíz describe una versión anterior (HU-03, HU-04, HU-07 y HU-08 «sin pantalla»); el código las tiene implementadas.
-2. `docs/arquitectura.md` menciona «dos callable»; el código tiene tres (`applyManualRentIpcIncrease` se agregó con el IPC).
-3. La landing de la web habla de «administradores, encargados e inquilinos»; el rol Encargado se eliminó en la v3.
+Las diferencias señaladas en la versión 1.0 (README desactualizado, cantidad de callables en `docs/arquitectura.md` y la mención de «encargados» en la landing) se corrigieron junto con las correcciones del docente; no quedan diferencias conocidas.

@@ -42,7 +42,7 @@ Primera tanda, sin filtrar, agrupada por tema:
 
 | Tema | Ideas |
 |---|---|
-| Dinero | Foto obligatoria de cada factura · liquidación automática · pago online · alquiler actualizado por inflación · fondo de reserva · historial de pagos · rendición descargable |
+| Dinero | Foto obligatoria de cada factura · liquidación automática · pago online · fondo de reserva · historial de pagos · rendición descargable |
 | Decisiones | Votación desde el celular · voto ponderado por coeficiente · libro de actas digital · recordatorio a quien no votó |
 | Comunicación | Muro del edificio · moderación previa · notificaciones push · cumpleaños de los vecinos |
 | Mantenimiento | Reclamos con foto y estados · presupuesto antes de cobrar · directorio de proveedores con reseñas · pago de reparaciones |
@@ -77,7 +77,7 @@ Primera tanda, sin filtrar, agrupada por tema:
 |---|---|---|---|
 | Votación digital como consulta y registro | Asamblea presencial | <span class="b ok">IMPLEMENTADA</span> | HU-02 |
 | Checkout de un comercio electrónico para cobrar expensas | Comercio electrónico | <span class="b ok">IMPLEMENTADA</span> | `createMercadoPagoPreference` |
-| Índice oficial (IPC del INDEC) para actualizar el alquiler | Contratos de alquiler indexados | <span class="b ok">IMPLEMENTADA</span> | `applyMonthlyRentIpcIncrease` |
+| Índice oficial (IPC del INDEC) para actualizar el alquiler | Contratos de alquiler indexados | <span class="b no">DESCARTADA</span> | Se implementó y se quitó: el alquiler no lo cobra el consorcio (sección 6) |
 | Turnero por franjas para el SUM | Sistemas de turnos | <span class="b ok">IMPLEMENTADA</span> | HU-06 |
 | Reseñas con estrellas para proveedores | Plataformas de servicios | <span class="b ok">IMPLEMENTADA</span> | HU-08 |
 
@@ -86,10 +86,11 @@ Primera tanda, sin filtrar, agrupada por tema:
 | Idea | Qué se magnifica | Estado | Dónde está |
 |---|---|---|---|
 | El comprobante obligatorio pasa a ser **regla del servidor**, no sólo de la pantalla | La transparencia | <span class="b ok">IMPLEMENTADA</span> | `firestore.rules` (expenses) |
-| Un voto por persona garantizado por la base de datos | La integridad del voto | <span class="b ok">IMPLEMENTADA</span> | `responses/{uid}` |
+| Un voto por unidad funcional garantizado por la base de datos | La integridad del voto | <span class="b ok">IMPLEMENTADA</span> | `responses/{uid}` |
 | Modo simple: letra 1,3× y tres botones gigantes | La accesibilidad | <span class="b ok">IMPLEMENTADA</span> | `BaseActivity`, `SimpleModePrefs` |
 | Visor de comprobantes con zoom en toda la plataforma | La legibilidad de las facturas | <span class="b ok">IMPLEMENTADA</span> | `Lightbox.tsx`, `ImageLightbox.kt` |
-| Voto ponderado por coeficiente | El peso legal de cada unidad | <span class="b par">BACKLOG</span> | — |
+| Voto ponderado por coeficiente con doble mayoría (art. 2060 CCyC) | El peso legal de cada unidad | <span class="b ok">IMPLEMENTADA</span> | `lib/votacion.ts`, `VoteResult.kt` |
+| Fondo de reserva como porcentaje de cada expensa (art. 2050 CCyC) | La previsión del edificio | <span class="b ok">IMPLEMENTADA</span> | `reserveFundMovements`, `GastosPage.tsx` |
 
 ### 4.5 P — Proponer otros usos
 
@@ -133,10 +134,9 @@ quadrantChart
     quadrant-3 Relleno
     quadrant-4 Evitar
     Comprobante obligatorio: [0.2, 0.95]
-    Un voto por persona: [0.15, 0.8]
+    Un voto por unidad: [0.15, 0.8]
     Pago Mercado Pago: [0.7, 0.9]
     Expensas por coeficiente: [0.55, 0.85]
-    IPC automatico: [0.5, 0.65]
     Modo simple: [0.25, 0.55]
     Muro moderado: [0.3, 0.6]
     Rendicion PDF: [0.45, 0.75]
@@ -147,7 +147,7 @@ quadrantChart
     PDFs Defensa Civil: [0.8, 0.25]
 ```
 
-Figura 2. Posición estimada de las ideas principales. Las de alto impacto y bajo esfuerzo (comprobante obligatorio, un voto por persona) fueron las primeras en implementarse.
+Figura 2. Posición estimada de las ideas principales. Las de alto impacto y bajo esfuerzo (comprobante obligatorio, un voto por unidad) fueron las primeras en implementarse.
 
 ## 6. Ideas descartadas y por qué
 
@@ -155,8 +155,8 @@ Figura 2. Posición estimada de las ideas principales. Las de alto impacto y baj
 |---|---|
 | PDFs oficiales de Defensa Civil y SAME | No había forma de descargarlos y verificarlos, y el contenido de un protocolo de emergencia no se puede inventar. Se reemplazó por una guía general con aviso explícito. |
 | Rol Encargado | Se implementó y se eliminó: no había ningún permiso real que lo distinguiera del Administrador. |
-| Liquidación por alícuota con unidades precreadas | Se implementó en la web v1 y se eliminó en la v5: el Administrador prefería cargar montos. Volvió en la v8–v10 como coeficiente de copropiedad sobre el inquilino, con cálculo y tests. |
-| Dos pagos separados (alquiler y expensas) | Decisión explícita del usuario: el desglose se muestra por concepto, pero el pago es uno solo. |
+| Liquidación por alícuota con unidades precreadas | Se implementó en la web v1 y se eliminó en la v5: el Administrador prefería cargar montos. Volvió en la v8–v10 como coeficiente de copropiedad de cada unidad, con cálculo y tests. |
+| Cobro y actualización del alquiler por IPC | Se implementó y se quitó en la corrección del 11/12/2026: el alquiler es un contrato privado entre propietario e inquilino y el consorcio no lo cobra (art. 2048 CCyC: las expensas las paga el propietario). |
 | Liquidación de sueldos y control de accesos | Fuera del foco de transparencia; los resuelven competidores maduros. |
 
 ## 7. Conclusiones

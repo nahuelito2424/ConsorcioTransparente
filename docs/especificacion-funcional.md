@@ -28,11 +28,15 @@ manejo de fondos comunes (expensas) — de ahí que la primera historia implemen
 | Rol | Quién lo usa | Permisos clave |
 |---|---|---|
 | **Administrador** | El consorcio / administración profesional (Ley 941) o quien haga sus veces | Configura el edificio (cobros, vencimientos, espacios comunes), crea votaciones, modera el muro, gestiona proveedores, resuelve tickets (ciclo completo: presupuesto, comprobante de compra), es el único que puede cargar gastos como `VERIFICADO` sin restricciones adicionales de rol |
-| **Inquilino** *(incluye propietarios que habitan la unidad)* | Vecinos del edificio | Paga alquiler/expensas, vota, publica en el muro (sujeto a moderación), reserva espacios comunes, reporta tickets, consulta proveedores |
+| **Propietario** | Titular de una unidad funcional (viva o no en ella) | Paga las expensas (art. 2048 CCyC), vota por su unidad con su coeficiente (art. 2060), publica en el muro, reserva espacios comunes, reporta tickets, consulta proveedores |
+| **Consejo de propietarios** *(marca `councilMember` sobre un Propietario, no un rol aparte)* | Propietarios designados por la asamblea (art. 2064 CCyC) | Lo del Propietario, más un panel de sólo lectura con la recaudación y el saldo del fondo de reserva para controlar a la administración |
+| **Inquilino** | Ocupante de la unidad | Publica en el muro (sujeto a moderación), reserva espacios comunes, reporta tickets, consulta proveedores. **No paga expensas al consorcio ni vota**: el alquiler es un contrato privado con el propietario y la plataforma no lo gestiona |
+
+Toda cuenta nueva nace `INQUILINO` (lo exige `firestore.rules`): el Administrador asigna el rol Propietario después de verificar la titularidad, porque ese rol da voto y acceso a montos.
 
 El primer usuario que da de alta un edificio se auto-promueve a Administrador de ese
 edificio (lógica de "bootstrap", ver [`arquitectura.md`](./arquitectura.md#bootstrap-de-administrador)).
-Todavía no existe una pantalla de invitación de vecinos — ver [`roadmap.md`](./roadmap.md).
+La invitación de vecinos es el código del edificio que muestra «Configuración del edificio» (ver [`roadmap.md`](./roadmap.md)).
 
 ## 3. Catálogo de Historias de Usuario
 
@@ -51,39 +55,45 @@ el prorrateo de expensas. Esto está reforzado tanto en la UI como en `firestore
 
 ### HU-02 — Votaciones Vinculantes ✅ implementada
 El Administrador crea una votación con un tema, una fecha de cierre y **dos o más**
-opciones (nunca puede existir una votación de una sola opción). Cada vecino vota una
-única vez — garantizado por reglas de seguridad usando el uid del votante como id del
-documento de respuesta, no solo por la UI. Al cerrar (automáticamente, vía Cloud
-Function programada cada 15 minutos), se tabulan los resultados y se dispara una
-notificación push.
+opciones (nunca puede existir una votación de una sola opción). Vota **cada unidad
+funcional, a través de su propietario**, una única vez — garantizado por reglas de
+seguridad usando el uid del votante como id del documento de respuesta, exigiendo rol
+`PROPIETARIO` y que el coeficiente guardado en el voto sea el de su perfil. Una opción
+se aprueba con **doble mayoría** (art. 2060 CCyC): más de la mitad de las unidades y
+más de la mitad de los coeficientes del edificio, tomados al crear la votación
+(`totalUnits`/`totalCoefficient`). Al cerrar (automáticamente, vía Cloud Function
+programada cada 15 minutos), se guardan unidades, coeficientes y opción aprobada
+(`finalCounts`/`finalCoefficients`/`approvedIndex`) y se dispara una notificación push.
 
-### HU-03 — Pago de Alquiler y/o Expensas ✅ implementada
-El inquilino recibe una notificación cuando se aproxima el vencimiento configurado por
-el Administrador (fecha y anticipación resueltos en HU-09), puede pagar alquiler,
-expensas, o ambos —según lo que cobre ese edificio—, por transferencia (con comprobante
-que aprueba/rechaza el Administrador) o por Mercado Pago (HU-04). El monto de cada
-inquilino (`users/{uid}.rentAmount`/`.expensesAmount`) lo asigna el Administrador a
-mano, tanto en `VecinosActivity` (celular) como en `UnidadesPage.tsx` (web) — la web
-tuvo durante un tiempo un cálculo automático por alícuota (`/liquidacion`) que se
-eliminó del todo (ver "Prorrateo automático de expensas por alícuota" más abajo). El
-alquiler (sólo el alquiler, no las expensas) se actualiza solo todos los meses por
-IPC (backlog "Gestión de Alquileres con IPC"): el inquilino ve, por separado, cuánto es
-alquiler y cuánto expensas, y dentro de cada uno de dónde sale ese monto — pero el pago
-en sí sigue siendo uno solo combinado, no dos pagos independientes.
+### HU-03 — Pago de Expensas ✅ implementada
+*(Antes «Pago de Alquiler y/o Expensas»: el alquiler y su actualización por IPC se
+quitaron en la corrección del docente del 11/12/2026 — el consorcio no cobra alquiler,
+que es un contrato privado entre propietario e inquilino.)*
+El **propietario** recibe una notificación cuando se aproxima el vencimiento configurado
+por el Administrador (fecha y anticipación resueltos en HU-09) y paga las expensas de su
+unidad por transferencia (con comprobante que aprueba/rechaza el Administrador) o por
+Mercado Pago (HU-04). El monto (`users/{uid}.expensesAmount`) sale de «Calcular y
+aplicar» en la web (gastos comunes verificados × coeficiente + aporte al fondo de
+reserva + lo imputado a la unidad, con el desglose en `expensasLiquidaciones`), o lo
+corrige el Administrador a mano en `VecinosActivity`/`UnidadesPage.tsx`. El inquilino no
+ve esta pantalla (en Android, Inicio le muestra «No aplica»).
 
 ### HU-04 — Integración con Pasarela de Pago (Mercado Pago) ✅ implementada
-El inquilino puede pagar alquiler/expensas con Mercado Pago (botón "Pagar con Mercado
+El propietario puede pagar las expensas con Mercado Pago (botón "Pagar con Mercado
 Pago" en la pantalla Pagar, HU-03), y también el cobro de reparaciones de
 mantenimiento del Escenario 3 de HU-10 (botón en la ficha del ticket, sólo visible para
 quien lo reportó): dos Cloud Functions callable generan la preferencia de Checkout Pro
-con el monto calculado server-side (una por cada recurso — pago de alquiler/expensas o
+con el monto calculado server-side (una por cada recurso — pago de expensas o
 ticket), y un único webhook compartido recibe la confirmación y rutea según el
 `external_reference` de cada preferencia. El "comprobante" es un registro dentro de la
 app (fecha, monto, método) — no un PDF descargable; HU-07 terminó siendo una guía de
 texto, no infraestructura de generación de PDFs, así que esto queda como backlog sin
 una historia que lo cubra todavía (ver "Sugerencias para versiones futuras"). El
 Administrador sigue teniendo el pago manual como alternativa en ambos flujos, para
-los casos donde el pago no lo hace el propio inquilino por Mercado Pago.
+los casos donde el pago no lo hace el propio residente por Mercado Pago. Las dos funciones
+se ejecutaron en el Functions emulator (`functions/test/emulator-integration.cjs`); el
+único tramo sin ejecutar es un pago real, que necesita credenciales de prueba de Mercado
+Pago.
 
 ### HU-05 — Muro con moderación previa ✅ implementada
 Cualquier vecino puede proponer una publicación (texto + imagen opcional), pero nace en
@@ -126,8 +136,8 @@ incluyendo eliminar perfiles con malos comentarios reiterados. Los vecinos consu
 listado y agregan reseñas después de usar el servicio.
 
 ### HU-09 — Configuración de Cobros y Vencimientos ✅ implementada
-El Administrador define si el edificio cobra alquiler, expensas o ambos, el día de
-vencimiento de cada concepto y con cuánta anticipación se dispara el recordatorio. La
+El Administrador define si el edificio cobra expensas, el día de vencimiento y con
+cuánta anticipación se dispara el recordatorio. La
 misma pantalla resuelve el alta de edificio (bootstrap de Administrador, ver arriba). El
 envío diario del recordatorio corre en una Cloud Function (`sendDueDateReminders`).
 
@@ -162,8 +172,9 @@ propia liquidación de expensas, sin prorratear) — ver `markPaid` en
   reservas, tickets) cuelgan de `buildings/{buildingId}/...`; un usuario solo ve datos
   de su propio edificio (`belongsToBuilding` en `firestore.rules`).
 - **La UI nunca es la única barrera de seguridad**: cada regla de negocio con
-  consecuencias (comprobante obligatorio, un voto por persona, moderación previa, no
-  doble reserva, permisos por rol) está reforzada en `firestore.rules`, para que no se
+  consecuencias (comprobante obligatorio, un voto por unidad con su coeficiente,
+  moderación previa, no doble reserva, cancelación con 24 h, retiro del fondo con
+  comprobante, permisos por rol) está reforzada en `firestore.rules`, para que no se
   pueda saltear con un cliente modificado o llamadas directas a la API de Firestore.
 - **CABA / Argentina como alcance único**: fechas, moneda (ARS) y flujo de pago asumen
   este contexto. Expandir a otras jurisdicciones (o a alquiler temporario, por ejemplo)
@@ -190,9 +201,17 @@ pregunta por el marco normativo.
   (teléfono, email), fotos de incidentes dentro de domicilios y, eventualmente, datos
   de pago. Ninguna credencial de pago debería tocar los servidores propios de la app —
   eso lo resuelve delegar el cobro al Checkout de Mercado Pago (HU-04) en lugar de
-  construir un formulario de tarjeta propio.
-- **Fondo de reserva (art. 2050 CCyC)**: el Código exige que el consorcio mantenga un
-  fondo de reserva. No está modelado todavía; ver sugerencia en la sección 6.
+  construir un formulario de tarjeta propio. Los **términos y condiciones** y la
+  **política de privacidad** están en `web/src/legal/` (los sirven la web en
+  `/terminos`/`/privacidad` y la APK como assets) y se aceptan al registrarse; la
+  inscripción de la base ante la AAIP es un trámite del responsable — ver
+  `docs/entregables/fuentes/18-Marco-legal.md`.
+- **Expensas y voto (arts. 2048 y 2060 CCyC)**: las expensas las debe el propietario y
+  las decisiones de asamblea se toman por doble mayoría de unidades y porcentuales; de
+  ahí el rol Propietario y el voto por unidad.
+- **Fondo de reserva (art. 2050 CCyC)**: ✅ implementado — un porcentaje de cada
+  expensa va al fondo al liquidar (`reserveFundMovements`, aporte con id = período), los
+  retiros exigen comprobante en la regla y el consejo ve el saldo.
 
 ## 6. Sugerencias para versiones futuras
 

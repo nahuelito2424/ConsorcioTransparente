@@ -84,7 +84,7 @@ export function InicioPage() {
                 icon={<IconExpenses />}
               />
             </div>
-            <KpiCard value={String(morosos)} label="Inquilinos morosos" tone="yellow" icon={<IconUsers />} />
+            <KpiCard value={String(morosos)} label="Propietarios morosos" tone="yellow" icon={<IconUsers />} />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
             <KpiCard
@@ -109,7 +109,7 @@ export function InicioPage() {
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-text-secondary">
                 <th className="pb-2 pr-4">Unidad</th>
-                <th className="pb-2 pr-4">Inquilino</th>
+                <th className="pb-2 pr-4">Propietario</th>
                 <th className="pb-2">Estado</th>
               </tr>
             </thead>
@@ -136,14 +136,14 @@ export function InicioPage() {
               {assignedResidents.length === 0 && (
                 <tr>
                   <td colSpan={3} className="py-4 text-text-secondary text-sm">
-                    Todavía no le asignaste un monto a ningún inquilino — cargalo en Unidades.
+                    Todavía no le asignaste expensas a ningún propietario — cargalas en Unidades.
                   </td>
                 </tr>
               )}
               {assignedResidents.length > 0 && filteredResidents.length === 0 && (
                 <tr>
                   <td colSpan={3} className="py-4 text-text-secondary text-sm">
-                    Ningún inquilino coincide con este filtro.
+                    Ningún propietario coincide con este filtro.
                   </td>
                 </tr>
               )}

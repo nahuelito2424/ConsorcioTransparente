@@ -5,7 +5,7 @@ subtitulo: Especificación de la aplicación Android de Consorcio Transparente: 
 
 ## 1. Objeto, fuentes y convenciones
 
-Este documento especifica la aplicación móvil de Consorcio Transparente para Android, ubicada en `app/` del repositorio. Cada requisito se derivó del código fuente del commit `3491656`; no se describe ninguna pantalla, permiso ni función que no exista en ese código. Las capturas se tomaron del APK de demostración (`app-mock-debug.apk`) corriendo en un emulador Android 16 (API 36).
+Este documento especifica la aplicación móvil de Consorcio Transparente para Android, ubicada en `app/` del repositorio. Cada requisito se derivó del código fuente de la rama `feature/correcciones-profe` (11/12/2026, con las correcciones del docente); no se describe ninguna pantalla, permiso ni función que no exista en ese código. Las capturas se tomaron del APK de demostración (`app-mock-debug.apk`) corriendo en un emulador Android 16 (API 36).
 
 ### 1.1 Fuentes consultadas
 
@@ -32,7 +32,7 @@ Fuente: app/** · docs/especificacion-funcional.md · docs/roadmap.md
 
 ## 2. Alcance de la aplicación frente a la web
 
-La app Android fue la **primera plataforma** del proyecto y cubre las diez historias de usuario para los dos roles. La web llegó después con paridad de funciones para el Inquilino y un panel de gestión ampliado para el Administrador. Las dos comparten el mismo proyecto de Firebase, así que lo que se hace en una se ve en la otra.
+La app Android fue la **primera plataforma** del proyecto y cubre las diez historias de usuario para los tres roles (Administrador, Propietario e Inquilino). La web llegó después con paridad de funciones para los residentes y un panel de gestión ampliado para el Administrador. Las dos comparten el mismo proyecto de Firebase, así que lo que se hace en una se ve en la otra.
 
 ### 2.1 Funciones que sólo están en la app
 
@@ -51,9 +51,9 @@ La app Android fue la **primera plataforma** del proyecto y cubre las diez histo
 
 | Función | Comportamiento en la app |
 |---|---|
-| Unidades: piso, letra y coeficiente de copropiedad | La app asigna sólo los montos (Más → Vecinos). |
+| Unidades: piso, letra y coeficiente de copropiedad | La app asigna el rol (propietario o inquilino) y el monto de expensas (Más → Vecinos). |
 | Calcular expensas por coeficiente | El monto calculado en la web se ve en la app, pero no se calcula desde ella. |
-| Historial de IPC y carga manual del porcentaje | La app muestra el ajuste en Pagar, pero no el panel. |
+| Fondo de reserva (porcentaje, retiros, movimientos) y panel del consejo | La app muestra en Pagar cuánto de la expensa va al fondo. |
 | Derivar un reclamo a un proveedor | La app reporta sin derivación. |
 | Panel de seguimiento de votaciones (quién falta votar) | La app muestra el total de votos emitidos. |
 
@@ -121,7 +121,7 @@ Figura 1. Navegación entre las 24 Activities y los 5 Fragments del menú inferi
 
 ![Figura 2. Ingreso.](capturas/apk_login.png "phone")
 
-![Figura 3. Inicio del Inquilino.](capturas/apk_inq_inicio.png "phone")
+![Figura 3. Inicio del Propietario (unidad 4B), contra Firebase.](capturas/apk_emu_prop_inicio.png "phone")
 
 ![Figura 4. Menú «Más» del Administrador.](capturas/apk_adm_mas.png "phone")
 
@@ -136,7 +136,7 @@ Fuente: AndroidManifest.xml · res/navigation/nav_graph.xml · res/menu/bottom_n
 | ID | Requisito | Actor | Estado | Criterio de aceptación |
 |---|---|---|---|---|
 | RFM-01 | La app debe permitir ingresar con correo y contraseña. | Todos | <span class="b ok">IMPLEMENTADO</span> | «Iniciá sesión para ver el estado de tu edificio»; campos «Correo electrónico» y «Contraseña»; botón «Ingresar». Sin datos: «Completá tu correo y contraseña». |
-| RFM-02 | La app debe permitir registrarse con nombre, correo, contraseña y código de edificio opcional. | Visitante | <span class="b ok">IMPLEMENTADO</span> | «Crear cuenta» con «Código del edificio (opcional, te lo pasa tu Administrador)». Con un código inexistente, el usuario queda sin edificio. |
+| RFM-02 | La app debe permitir registrarse con nombre, correo, contraseña y código de edificio opcional, aceptando los términos y la política de privacidad. | Visitante | <span class="b ok">IMPLEMENTADO</span> | «Crear cuenta» con «Código del edificio (opcional, te lo pasa tu Administrador)» y la casilla «Leí y acepto los términos y condiciones y la política de privacidad.», cuyos textos se abren en la app. Sin tildarla: «Para crear la cuenta tenés que aceptar los términos y condiciones y la política de privacidad.» (CP-A-20). Toda cuenta nace Inquilino. |
 | RFM-03 | La app debe mantener la sesión y abrir directo el menú principal. | Todos | <span class="b ok">IMPLEMENTADO</span> | Con sesión activa, `LoginActivity` pasa a `MainActivity`. |
 | RFM-04 | La app debe ofrecer un menú inferior con Inicio, Facturas, Votar, Muro y Más. | Todos | <span class="b ok">IMPLEMENTADO</span> | `bottom_nav_menu.xml` con cinco destinos. |
 | RFM-05 | La app debe mostrar en «Más» las opciones según el rol. | Todos | <span class="b ok">IMPLEMENTADO</span> | «Configuración del edificio» sólo para el Administrador o un usuario sin edificio; «Vecinos» y «Panel de cobros» sólo para el Administrador. |
@@ -148,7 +148,7 @@ Fuente: AndroidManifest.xml · res/navigation/nav_graph.xml · res/menu/bottom_n
 | ID | Requisito | Actor | Estado | Criterio de aceptación |
 |---|---|---|---|---|
 | RFM-08 | La app debe saludar al usuario y mostrar su edificio y unidad. | Todos | <span class="b ok">IMPLEMENTADO</span> | «Hola, {nombre}», nombre del edificio y departamento, etiqueta «Al día». |
-| RFM-09 | La app debe mostrar el monto de expensas del mes, el día de vencimiento, las votaciones activas y los gastos auditados. | Todos | <span class="b ok">IMPLEMENTADO</span> | «Expensas del mes» muestra `expensesAmount` del usuario (por ejemplo, $ 50.000,00 en el flavor mock), más «Día de vencimiento», «Votaciones activas» y «Facturas auditadas». Antes estaba fijo en $ 0 (defecto DEF-02, corregido). |
+| RFM-09 | La app debe mostrar el monto de expensas del mes, el día de vencimiento, las votaciones activas y los gastos auditados. | Todos | <span class="b ok">IMPLEMENTADO</span> | «Expensas del mes» muestra `expensesAmount` del propietario (por ejemplo, $ 47.560,00 para la unidad 4B de la semilla, CP-A-15); al inquilino le muestra «No aplica», porque no paga expensas al consorcio (CP-A-18). |
 | RFM-10 | La app debe mostrar las novedades del edificio. | Todos | <span class="b ok">IMPLEMENTADO</span> | Bloque «Novedades del edificio». |
 
 ### 5.3 Facturas y gastos (HU-01)
@@ -163,11 +163,11 @@ Fuente: AndroidManifest.xml · res/navigation/nav_graph.xml · res/menu/bottom_n
 
 | ID | Requisito | Actor | Estado | Criterio de aceptación |
 |---|---|---|---|---|
-| RFM-14 | La app debe listar las votaciones con su estado y votos emitidos. | Todos | <span class="b ok">IMPLEMENTADO</span> | «Activa»/«Cerrada», «Cierra en N días · N votos emitidos», «Ya votaste». |
-| RFM-15 | La app debe permitir votar una única vez. | Todos | <span class="b ok">IMPLEMENTADO</span> | Elegir una opción y «Emitir voto»; un segundo intento lo rechaza la regla. |
-| RFM-16 | La app debe mostrar los resultados al votar o al cerrar. | Todos | <span class="b ok">IMPLEMENTADO</span> | Barras por opción con cantidad y porcentaje. |
+| RFM-14 | La app debe listar las votaciones con su estado y unidades que votaron. | Todos | <span class="b ok">IMPLEMENTADO</span> | «Activa»/«Cerrada», «Cierra en N días · N votos emitidos», «Ya votaste». |
+| RFM-15 | La app debe permitir votar sólo al propietario, una vez por unidad, con el coeficiente de su unidad. | Propietario | <span class="b ok">IMPLEMENTADO</span> | Elegir una opción y «Emitir voto»; el voto guarda el coeficiente. Al inquilino: «Vota el propietario de cada unidad funcional. Podés ver el resultado cuando cierre.» La regla rechaza un segundo voto o un voto de inquilino (CP-A-16, CP-A-18). |
+| RFM-16 | La app debe mostrar los resultados por unidades y por coeficientes, e indicar si hay doble mayoría (art. 2060 CCyC). | Todos | <span class="b ok">IMPLEMENTADO</span> | Barras por opción con unidades y suma de coeficientes; el cálculo está en `VoteResult.kt`. |
 | RFM-17 | La app debe permitir al Administrador crear votaciones con 2 o más opciones y fecha de cierre. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Nueva votación»: «Tema de la votación», «Descripción / contexto», «Opción 1», «Opción 2», «+ Agregar opción», «Elegir fecha de cierre», «Crear votación». |
-| RFM-18 | La app debe recibir un aviso cuando cierra una votación. | Todos | <span class="b par">PARCIAL</span> | `closeExpiredVotes` notifica al tópico del edificio; requiere funciones desplegadas. |
+| RFM-18 | La app debe recibir un aviso cuando cierra una votación, con el resultado. | Todos | <span class="b ok">IMPLEMENTADO</span> | `closeExpiredVotes` guarda el resultado y notifica al tópico del edificio; ejecutada en el emulador (CF-14 a CF-16, CF-20). La llegada al teléfono no se puede verificar sin FCM real. |
 
 ### 5.5 Muro (HU-05)
 
@@ -181,12 +181,12 @@ Fuente: AndroidManifest.xml · res/navigation/nav_graph.xml · res/menu/bottom_n
 
 | ID | Requisito | Actor | Estado | Criterio de aceptación |
 |---|---|---|---|---|
-| RFM-22 | La app debe mostrar el monto del mes por concepto, el total y los datos para transferir. | Inquilino | <span class="b ok">IMPLEMENTADO</span> | «Pagar este mes»: Alquiler, Expensas, «Total a pagar», CBU y alias con «Copiar CBU»/«Copiar alias». Sin monto: «Todavía no tenés un monto asignado. Consultá a tu Administrador.» |
-| RFM-23 | La app debe permitir subir el comprobante de una transferencia. | Inquilino | <span class="b ok">IMPLEMENTADO</span> | «Adjuntar comprobante de transferencia» → «Tu comprobante está en revisión por el Administrador.» |
-| RFM-24 | La app debe permitir pagar con Mercado Pago. | Inquilino | <span class="b par">PARCIAL</span> | «Pagar con Mercado Pago» abre una Custom Tab; luego «Tu pago por Mercado Pago está siendo confirmado.» Requiere funciones y credenciales. En `mock` el pago se aprueba al instante. |
-| RFM-25 | La app debe mostrar el estado del pago del mes. | Inquilino | <span class="b ok">IMPLEMENTADO</span> | «Pagado el {fecha} por {monto}. Método: …» o «Tu comprobante fue rechazado: {motivo}. Subí uno nuevo.» |
-| RFM-26 | La app debe mostrar el historial de pagos de los últimos 12 meses. | Inquilino, Administrador | <span class="b ok">IMPLEMENTADO</span> | «Mi historial de pagos»: Pagado, A verificar, Rechazado (con motivo) o «Sin pago registrado» en gris; «Ver comprobante». |
-| RFM-27 | La app debe permitir al Administrador asignar el monto de alquiler y expensas de cada vecino. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Vecinos y montos»: «Monto de alquiler», «Monto de expensas», «Guardar» → «Monto actualizado.» |
+| RFM-22 | La app debe mostrar las expensas del mes, el aporte al fondo de reserva que incluyen, el total y los datos para transferir. | Propietario | <span class="b ok">IMPLEMENTADO</span> | «Pagar este mes»: «Expensas», «Incluye $X (Y %) de aporte al fondo de reserva del edificio (art. 2050 CCyC).», «Total a pagar», CBU y alias con «Copiar CBU»/«Copiar alias». Sólo el propietario ve «Pagar expensas» en Más. |
+| RFM-23 | La app debe permitir subir el comprobante de una transferencia. | Propietario | <span class="b ok">IMPLEMENTADO</span> | «Adjuntar comprobante de transferencia» → «Tu comprobante está en revisión por el Administrador.» |
+| RFM-24 | La app debe permitir pagar con Mercado Pago. | Propietario | <span class="b par">PARCIAL</span> | «Pagar con Mercado Pago» llama a `createMercadoPagoPreference`; probado contra el emulador de Functions (CP-A-17): la función registra el pago y, sin credenciales de Mercado Pago, la app muestra «No se pudo conectar con Mercado Pago. Probá de nuevo en un rato.» Completar el pago requiere credenciales de prueba. |
+| RFM-25 | La app debe mostrar el estado del pago del mes. | Propietario | <span class="b ok">IMPLEMENTADO</span> | «Pagado el {fecha} por {monto}. Método: …» o «Tu comprobante fue rechazado: {motivo}. Subí uno nuevo.» |
+| RFM-26 | La app debe mostrar el historial de pagos de los últimos 12 meses. | Propietario, Administrador | <span class="b ok">IMPLEMENTADO</span> | «Mi historial de pagos»: Pagado, A verificar, Rechazado (con motivo) o «Sin pago registrado» en gris; «Ver comprobante». |
+| RFM-27 | La app debe permitir al Administrador asignar el rol de cada residente y el monto de expensas de cada propietario. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Vecinos y montos»: «Propietario · …», «Propietario (consejo) · …» o «Inquilino · …», botones «Pasar a propietario»/«Pasar a inquilino», «Monto de expensas» y «Guardar» → «Monto actualizado.» (CP-A-19). |
 | RFM-28 | La app debe permitir al Administrador aprobar o rechazar comprobantes del mes. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Cobros de este mes» con estados Pagado, A verificar, Pendiente, Mercado Pago (pendiente); «Aprobar» o «Rechazar» con «Motivo del rechazo». |
 
 ### 5.7 Reservas (HU-06)
@@ -195,7 +195,7 @@ Fuente: AndroidManifest.xml · res/navigation/nav_graph.xml · res/menu/bottom_n
 |---|---|---|---|---|
 | RFM-29 | La app debe mostrar las franjas de un espacio en una fecha como Libre, Ocupado o Tu reserva. | Todos | <span class="b ok">IMPLEMENTADO</span> | Selector de espacio (de `amenities`, o SUM por defecto), «Elegir fecha» y las 4 franjas fijas. |
 | RFM-30 | La app debe pedir confirmación antes de reservar. | Todos | <span class="b ok">IMPLEMENTADO</span> | «Confirmar reserva»: «{espacio} el {fecha} de {franja}. ¿Confirmás?» |
-| RFM-31 | La app debe permitir editar o cancelar la propia reserva con 24 horas de anticipación. | Todos | <span class="b ok">IMPLEMENTADO</span> | Fuera de plazo: «Sólo podés cancelar o editar con al menos 24 horas de anticipación.» (control de interfaz). |
+| RFM-31 | La app debe permitir editar o cancelar la propia reserva con 24 horas de anticipación. | Todos | <span class="b ok">IMPLEMENTADO</span> | Fuera de plazo: «Sólo podés cancelar o editar con al menos 24 horas de anticipación.»; desde la corrección de DEF-03 la regla de `reservations` también lo exige. |
 
 ### 5.8 Tickets de mantenimiento (HU-10)
 
@@ -204,18 +204,18 @@ Fuente: AndroidManifest.xml · res/navigation/nav_graph.xml · res/menu/bottom_n
 | RFM-32 | La app debe permitir reportar un problema con categoría, descripción y foto opcional. | Todos | <span class="b ok">IMPLEMENTADO</span> | «Reportar problema» → «Reportar». |
 | RFM-33 | La app debe permitir al Administrador cargar un presupuesto o dejarlo «a cotizar». | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Monto estimado (dejalo en 0 para "a cotizar")» → «Guardar presupuesto»: pasa a «En presupuesto». |
 | RFM-34 | La app debe permitir confirmar la compra con el comprobante y pasar a cobrar. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Monto real de la compra», «Adjuntar comprobante de compra», «Confirmar compra y pasar a cobrar»: pasa a «A cobrar». |
-| RFM-35 | La app debe permitir saldar el ticket con un comprobante de pago manual e imputarlo. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Adjuntar comprobante de pago» y el diálogo «¿Este gasto es general o de un inquilino?»; crea el gasto correspondiente y pasa a «Resuelto». |
+| RFM-35 | La app debe permitir saldar el ticket con un comprobante de pago manual e imputarlo. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Adjuntar comprobante de pago» y el diálogo de imputación (gasto general o de una unidad); crea el gasto correspondiente y pasa a «Resuelto». |
 | RFM-36 | La app debe permitir a quien reportó pagar el ticket con Mercado Pago. | Inquilino | <span class="b par">PARCIAL</span> | Botón visible sólo para quien reportó y en «A cobrar»; requiere funciones y credenciales. |
-| RFM-37 | La app debe notificar al Administrador de un ticket nuevo y al inquilino de cada cambio de estado. | Sistema | <span class="b par">PARCIAL</span> | `onTicketCreated` y `onTicketStatusChanged`; requiere funciones desplegadas. |
+| RFM-37 | La app debe notificar al Administrador de un ticket nuevo y al residente de cada cambio de estado. | Sistema | <span class="b ok">IMPLEMENTADO</span> | `onTicketCreated` y `onTicketStatusChanged`, ejecutadas en el emulador (CF-18, CF-19). |
 
 ### 5.9 Edificio, proveedores, protocolos y comunidad
 
 | ID | Requisito | Actor | Estado | Criterio de aceptación |
 |---|---|---|---|---|
 | RFM-38 | La app debe permitir crear el edificio y convertir a su creador en Administrador. | Usuario sin edificio | <span class="b ok">IMPLEMENTADO</span> | «Creá tu edificio» → «Crear edificio». |
-| RFM-39 | La app debe permitir configurar qué se cobra, los días de vencimiento, la anticipación del aviso, los espacios comunes y los datos bancarios. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Cobra alquiler», «Cobra expensas» (al menos uno: «Elegí al menos un concepto para cobrar…»), días 1-28, «Días de anticipación para la notificación», espacios separados por coma, CBU y alias. |
+| RFM-39 | La app debe permitir configurar las expensas, los días de vencimiento, la anticipación del aviso, los espacios comunes y los datos bancarios. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Cobra expensas», días 1-28, «Días de anticipación para la notificación», espacios separados por coma, CBU y alias. El consorcio no cobra alquiler: es un contrato privado entre propietario e inquilino. |
 | RFM-40 | La app debe mostrar el código del edificio para invitar vecinos. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «Código para invitar vecinos: {id}» con «Copiar código». |
-| RFM-41 | La app debe enviar un recordatorio antes del vencimiento. | Sistema | <span class="b par">PARCIAL</span> | `sendDueDateReminders` a las 09:00; requiere funciones. Compara sólo el número de día. |
+| RFM-41 | La app debe enviar un recordatorio antes del vencimiento. | Sistema | <span class="b ok">IMPLEMENTADO</span> | `sendDueDateReminders` a las 09:00, ejecutada en el emulador (CF-21). Compara sólo el número de día. |
 | RFM-42 | La app debe mostrar el directorio de proveedores con promedio de estrellas y reseñas. | Todos | <span class="b ok">IMPLEMENTADO</span> | «Directorio de proveedores»; ficha con «Reseñas» y «Dejar una reseña» (comentario obligatorio). |
 | RFM-43 | La app debe permitir al Administrador dar de alta, editar y eliminar proveedores. | Administrador | <span class="b ok">IMPLEMENTADO</span> | «+ Agregar proveedor»; «Completá nombre, categoría y teléfono.»; «¿Eliminar este proveedor? También se pierden sus reseñas.» |
 | RFM-44 | La app debe mostrar protocolos de emergencia que funcionen sin conexión. | Todos | <span class="b ok">IMPLEMENTADO</span> | Incendio, Sismo, Corte de luz, Inundación y teléfonos con botón «Llamar»; contenido incluido en la app. |
@@ -234,9 +234,9 @@ Fuente: ui/** · res/values/strings.xml · functions/index.js
 | RNFM-02 | Funcionamiento con conectividad intermitente. | Caché persistente de Firestore (`ConsorcioApp`); protocolos incluidos en el APK. | <span class="b ok">IMPLEMENTADO</span> |
 | RNFM-03 | Accesibilidad. | Modo simple, contraste del texto secundario, objetivos táctiles grandes del diseño «Bento Grid». | <span class="b ok">IMPLEMENTADO</span> |
 | RNFM-04 | Compatibilidad. | Android 7.0 (API 24) a Android 16 (API 36). | <span class="b ok">IMPLEMENTADO</span> |
-| RNFM-05 | Demostrable sin infraestructura. | Flavor `mock`. | <span class="b ok">IMPLEMENTADO</span> |
+| RNFM-05 | Demostrable sin infraestructura. | Flavor `mock`; flavor `emulator` contra el Firebase Local Emulator Suite. | <span class="b ok">IMPLEMENTADO</span> |
 | RNFM-06 | Privacidad de pagos. | El pago con tarjeta ocurre en Mercado Pago; la app sólo abre la URL de checkout. | <span class="b ok">IMPLEMENTADO</span> |
-| RNFM-07 | Pruebas automatizadas. | No hay tests en `app/src/test` ni `androidTest`; la verificación es manual. | <span class="b no">NO IMPLEMENTADO</span> |
+| RNFM-07 | Pruebas automatizadas. | No hay tests unitarios en `app/src/test` ni `androidTest`; la APK se prueba con recorridos automatizados por adb contra Firebase (`pruebas/apk-emulador.py`, 6 casos) y con datos en memoria. | <span class="b par">PARCIAL</span> |
 | RNFM-08 | Idioma. | Interfaz en español rioplatense desde `strings.xml`. | <span class="b ok">IMPLEMENTADO</span> |
 
 ## 7. Interfaz con el backend
@@ -249,7 +249,7 @@ La app no llama a una API REST propia: usa los SDK de Firebase.
 | Perfil y rol | Firestore | `users/{uid}` |
 | Datos del edificio | Firestore | `buildings/{id}` y subcolecciones |
 | Subida de imágenes | Storage | `receipts/`, `tickets/`, `posts/`, `payments/`, `profile_photos/` |
-| Pago de alquiler/expensas con Mercado Pago | Functions (`httpsCallable`) | `createMercadoPagoPreference` |
+| Pago de expensas con Mercado Pago | Functions (`httpsCallable`) | `createMercadoPagoPreference` |
 | Pago de un ticket con Mercado Pago | Functions (`httpsCallable`) | `createTicketMercadoPagoPreference` |
 | Avisos push | Cloud Messaging | Tópicos `building_{id}`, `building_{id}_staff`, `user_{uid}` |
 
@@ -262,7 +262,8 @@ Fuente: data/repository/Firebase*Repository.kt · data/repository/NotificationRe
 | Variante | Comando | Uso |
 |---|---|---|
 | `prodDebug` | `./gradlew assembleProdDebug` | Contra el proyecto de Firebase real (necesita `google-services.json` válido). |
-| `mockDebug` | `./gradlew assembleMockDebug` | Demostración sin Firebase: `admin@mock.com` o `inquilino@mock.com` con cualquier contraseña. |
+| `mockDebug` | `./gradlew assembleMockDebug` | Demostración sin Firebase: `admin@mock.com`, `propietario@mock.com` o `inquilino@mock.com` con cualquier contraseña. |
+| `emulatorDebug` | `./gradlew assembleEmulatorDebug` | Contra el Firebase Local Emulator Suite de la PC (`10.0.2.2`); usuarios de la semilla (`admin@test.com`, `propietario1@test.com`, `inquilino1@test.com`, contraseña `test1234`). |
 | Instalación directa | `./gradlew installMockDebug` | Instala en el dispositivo o emulador conectado. |
 
 El APK queda en `app/build/outputs/apk/<flavor>/debug/app-<flavor>-debug.apk`. `gradle.properties` apunta `org.gradle.java.home` al JBR de Android Studio (AGP 8.11 necesita Java 17 o superior).
@@ -276,7 +277,7 @@ El APK queda en `app/build/outputs/apk/<flavor>/debug/app-<flavor>-debug.apk`. `
 
 <div class="phones">
 
-![Figura 5. Pagar (Inquilino).](capturas/apk_inq_pagar.png "phone")
+![Figura 5. Pagar expensas (Propietario), con el aporte al fondo de reserva.](capturas/apk_emu_prop_pagar.png "phone")
 
 ![Figura 6. Panel de cobros (Administrador).](capturas/apk_adm_cobros.png "phone")
 
@@ -290,9 +291,9 @@ Fuente: README.md · CLAUDE.md · app/build.gradle.kts
 
 Las capturas de este documento y del manual se tomaron el 01/12/2026 instalando `app-mock-debug.apk` (compilado desde el commit `3491656`) en un emulador «Medium Phone» con Android 16 (API 36), recorriendo con los dos usuarios de prueba cada pantalla del menú. Todas las pantallas listadas en el mapa abrieron sin errores. El defecto de RFM-09 (Expensas del mes en $ 0 en Inicio) se corrigió y se volvió a verificar en el emulador: Inicio y Pagar muestran $ 50.000,00 para el inquilino de prueba.
 
+El 11/12/2026, tras la corrección del dominio, se agregaron seis recorridos de `app-emulator-debug.apk` contra el Emulator Suite con Cloud Functions (CP-A-15 a CP-A-20 en «Casos de prueba»): inicio del propietario con sus expensas, voto por unidad con coeficiente, pago con Mercado Pago llegando a la Cloud Function, inquilina sin pago ni voto, cambio de rol y registro sin aceptar términos. Los seis pasaron; encontraron DEF-04 (clave de API ficticia sin formato válido), ya corregido.
+
 ## 10. Pendiente
 
-1. Llevar el margen de 24 horas de las reservas a `firestore.rules` (hoy sólo lo controla la interfaz).
-2. Agregar tests de ViewModels con los repositorios Mock (RNFM-07).
-3. Agregar a la app la derivación de reclamos y la vista de piso/letra que ya tiene la web.
-4. Implementar el fondo de reserva (art. 2050 CCyC).
+1. Agregar tests de ViewModels con los repositorios Mock (RNFM-07).
+2. Agregar a la app la derivación de reclamos, la vista de piso/letra, el fondo de reserva y el panel del consejo que ya tiene la web.

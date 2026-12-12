@@ -7,9 +7,9 @@ subtitulo: Qué piensan, sienten, ven, oyen, dicen y hacen los usuarios de Conso
 
 El mapa de empatía describe a los usuarios del sistema desde su propia experiencia, antes de hablar de funciones. Se construyó para los tres perfiles que usan el producto:
 
-1. **Inquilino o propietario residente**: el vecino que paga y quiere saber en qué se gasta.
+1. **Propietario residente**: el vecino que paga las expensas (art. 2048 CCyC), vota por su unidad y quiere saber en qué se gasta.
 2. **Administrador del consorcio**: quien gestiona el edificio y rinde cuentas (Ley 941 de CABA).
-3. **Vecina mayor**: un caso especial de inquilino con poca experiencia digital, que motivó el modo simple.
+3. **Vecina mayor**: un caso especial de vecina con poca experiencia digital, que motivó el modo simple.
 
 Son **proto-personas**: personajes representativos armados a partir del relevamiento de la etapa de planificación (problemática de la propiedad horizontal relevada, buyer persona y mapa de empatía de la tesis). Los nombres y datos son ficticios. Cada mapa termina con una tabla que une cada dolor con la función del sistema que lo resuelve y la historia de usuario correspondiente.
 
@@ -17,10 +17,10 @@ Cuadrantes usados: **Piensa y siente** · **Ve** · **Oye** · **Dice y hace** �
 
 Fuente: docs/especificacion-funcional.md · tesis (sección 4: buyer persona y mapa de empatía)
 
-## 2. Inquilino: Lucas Martínez
+## 2. Propietario: Lucas Martínez
 
 <div class="empatia">
-<div class="persona"><div class="av">LM</div><div><h4>Lucas Martínez, 34 años</h4><p>Profesional informático. Alquila un dos ambientes en un edificio de 40 unidades en Caballito, CABA. Trabaja todo el día; resuelve casi todo desde el celular. Paga alquiler y expensas todos los meses.</p></div></div>
+<div class="persona"><div class="av">LM</div><div><h4>Lucas Martínez, 34 años</h4><p>Profesional informático. Compró un dos ambientes en un edificio de 40 unidades en Caballito, CABA, donde vive. Trabaja todo el día; resuelve casi todo desde el celular. Paga las expensas todos los meses.</p></div></div>
 <div class="card c-purple"><h4>Piensa y siente</h4><ul>
 <li>«Las expensas suben todos los meses y no sé por qué.»</li>
 <li>Sospecha sobreprecios en «Reparaciones varias $180.000».</li>
@@ -31,7 +31,7 @@ Fuente: docs/especificacion-funcional.md · tesis (sección 4: buyer persona y m
 <li>Una liquidación en PDF con rubros genéricos y sin facturas.</li>
 <li>Carteles de papel en el ascensor que nadie lee.</li>
 <li>Apps de su banco y de Mercado Pago donde todo es inmediato.</li>
-<li>El aumento de su alquiler sin el cálculo detrás.</li>
+<li>El aumento de la expensa sin el cálculo detrás.</li>
 </ul></div>
 <div class="card c-teal"><h4>Oye</h4><ul>
 <li>Vecinos que se quejan en el grupo de WhatsApp.</li>
@@ -56,11 +56,11 @@ Fuente: docs/especificacion-funcional.md · tesis (sección 4: buyer persona y m
 <li>Votar en un minuto, sin ir a una reunión.</li>
 <li>Pagar en dos toques y tener el registro.</li>
 <li>Saber en qué estado está su reclamo.</li>
-<li>Entender de dónde sale el monto de su alquiler.</li>
+<li>Entender de dónde sale el monto de su expensa y cuánto va al fondo de reserva.</li>
 </ul></div>
 </div>
 
-Figura 1. Mapa de empatía del inquilino.
+Figura 1. Mapa de empatía del propietario.
 
 | Dolor | Función que lo resuelve | Historia |
 |---|---|---|
@@ -69,7 +69,7 @@ Figura 1. Mapa de empatía del inquilino.
 | Pagar y mandar el comprobante por WhatsApp | «Pagar con Mercado Pago» o subir el comprobante en la app; historial de 12 meses | HU-03, HU-04 |
 | Reclamo sin seguimiento | Ticket con estados Reportado → En presupuesto → A cobrar → Resuelto y aviso push en cada cambio | HU-10 |
 | SUM reservado dos veces | Franjas con reserva única garantizada por la base de datos | HU-06 |
-| Aumento de alquiler sin explicación | Desglose del IPC del INDEC en «Mis facturas» | IPC |
+| Aumento de la expensa sin explicación | «Mis expensas» con el aporte al fondo de reserva y la rendición con cada gasto y su comprobante | HU-01, fondo de reserva |
 
 ## 3. Administrador: Marta Gómez
 
@@ -121,12 +121,12 @@ Figura 2. Mapa de empatía del Administrador.
 |---|---|---|
 | Armar la liquidación a mano | «Calcular y aplicar» expensas por coeficiente, con gastos individuales imputados | Expensas dinámicas |
 | Conciliar pagos uno por uno | Panel de cobros con «A verificar», aprobación con un toque; Mercado Pago se concilia solo | HU-03, HU-04 |
-| Saber quién debe | Inicio con «Inquilinos morosos» y filtro por estado | HU-03 |
+| Saber quién debe | Inicio con los propietarios morosos y filtro por estado | HU-03 |
 | Armar la rendición | Rendición generada automáticamente desde los gastos verificados | HU-01 |
 | Falta de quórum | Votaciones digitales con «Falta votar» para recordar | HU-02 |
 | Mensajes dispersos | Muro moderado, tickets y notificaciones por tópico | HU-05, HU-10 |
 | Buscar proveedores | Directorio con reseñas de los vecinos | HU-08 |
-| Actualizar alquileres | IPC automático el día 1 y carga manual si falla | IPC |
+| Calcular las expensas | «Calcular y aplicar»: gastos verificados × coeficiente + aporte al fondo de reserva | HU-01, fondo de reserva |
 
 ## 4. Vecina mayor: Elena Rossi
 
@@ -185,8 +185,8 @@ Figura 3. Mapa de empatía de la vecina mayor.
 
 | Hallazgo | Perfil | Decisión de diseño en el producto |
 |---|---|---|
-| La desconfianza nace de no ver las facturas. | Inquilino, Administrador | Comprobante obligatorio y rendición abierta a todos (el corazón del producto). |
-| El tiempo es el recurso más escaso. | Inquilino, Administrador | Votar, pagar y reclamar en pocos toques; cálculos automáticos. |
+| La desconfianza nace de no ver las facturas. | Propietario, Administrador | Comprobante obligatorio y rendición abierta a todos (el corazón del producto). |
+| El tiempo es el recurso más escaso. | Propietario, Administrador | Votar, pagar y reclamar en pocos toques; cálculos automáticos. |
 | La comunicación informal genera conflicto. | Todos | Muro moderado y reclamos con estados, en lugar del grupo de WhatsApp. |
 | No todos los vecinos tienen la misma habilidad digital. | Vecina mayor | Modo simple, web desde el celular y pago por transferencia. |
 | La seguridad del edificio no puede depender de internet. | Todos | Protocolos de emergencia incluidos en la app. |
@@ -194,4 +194,4 @@ Figura 3. Mapa de empatía de la vecina mayor.
 
 ## 6. Conclusión
 
-Los tres mapas coinciden en una necesidad de fondo: **confianza**. El inquilino quiere verificar, el Administrador quiere demostrar y la vecina mayor quiere participar sin depender de otros. Consorcio Transparente responde con una misma regla aplicada en todo el sistema: la información del edificio es visible, verificable y accesible para todos sus miembros, desde el celular o la computadora.
+Los tres mapas coinciden en una necesidad de fondo: **confianza**. El propietario quiere verificar, el Administrador quiere demostrar y la vecina mayor quiere participar sin depender de otros. Consorcio Transparente responde con una misma regla aplicada en todo el sistema: la información del edificio es visible, verificable y accesible para todos sus miembros, desde el celular o la computadora.

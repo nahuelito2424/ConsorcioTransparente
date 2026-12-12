@@ -7,8 +7,10 @@ historias de punta a punta:
 - **HU-01 (Auditoría Documental Obligatoria):** un gasto sin foto de comprobante
   no puede guardarse como verificado, ni en la app ni en las reglas de Firestore.
 - **HU-02 (Votaciones Vinculantes):** el Administrador crea una votación con 2+
-  opciones y fecha de cierre; cada vecino vota una única vez (garantizado por
-  reglas de seguridad, no sólo por la UI); los resultados se ven apenas cierra
+  opciones y fecha de cierre; vota cada unidad funcional a través de su
+  propietario, una única vez y con el peso de su coeficiente (garantizado por
+  reglas de seguridad, no sólo por la UI); se aprueba por doble mayoría de
+  unidades y coeficientes (art. 2060 CCyC); los resultados se ven apenas cierra
   o apenas votaste. El cierre automático + notificación push corren en una
   Cloud Function (`functions/index.js`), no en el cliente.
 - **HU-05 (Muro con moderación previa):** cualquier vecino puede proponer una
@@ -22,7 +24,7 @@ historias de punta a punta:
   que un segundo intento de tomar la misma franja choca contra la regla de
   seguridad (ver comentario en `ReservationRepository.kt`).
 - **HU-09 (Configuración de Cobros y Vencimientos):** el Administrador define si
-  el edificio cobra alquiler, expensas o ambos, sus días de vencimiento y la
+  el edificio cobra expensas (el consorcio no cobra alquiler), el día de vencimiento y la
   anticipación del recordatorio. Esta misma pantalla resuelve además el alta de
   edificio: el primer usuario que crea uno se convierte automáticamente en su
   Administrador (regla de "bootstrap" en `firestore.rules`). El envío diario del
@@ -77,16 +79,17 @@ flavor **mock** en vez de **prod**:
 ./gradlew installMockDebug
 ```
 
-Se loguea con una de estas 2 credenciales fijas (cualquier contraseña, no se valida),
+Se loguea con una de estas 3 credenciales fijas (cualquier contraseña, no se valida),
 una por rol:
 
 | Email | Rol |
 |---|---|
 | `admin@mock.com` | Administrador |
-| `inquilino@mock.com` | Inquilino |
+| `propietario@mock.com` | Propietario (integra el consejo) |
+| `inquilino@mock.com` | Inquilino (ocupante: no paga expensas ni vota) |
 
 Todos comparten un mismo edificio de ejemplo con datos precargados (gastos, votación,
-publicaciones, ticket, reserva). Los dos roles no hablan con Firebase para nada — los
+publicaciones, ticket, reserva). Ningún rol habla con Firebase para nada — los
 datos viven en memoria mientras la app esté abierta (se reinician al matar el proceso).
 Ver `RepositoryProvider` y `data/repository/mock/` para el detalle.
 
@@ -171,11 +174,11 @@ app/src/main/java/com/consorciotransparente/app/
   ui/reservas/       HU-06: franjas horarias, reservar, editar, cancelar (24hs)
   ui/building/       HU-09: alta de edificio y configuración de cobros/vencimientos
   ui/tickets/        HU-10: reportar, presupuestar, comprobante de compra y de pago
-  ui/vecinos/        HU-03: el Administrador le asigna a cada vecino su monto de alquiler/expensas
+  ui/vecinos/        HU-03: el Administrador asigna el rol (propietario/inquilino) y las expensas de cada propietario
   ui/pagos/          HU-03/HU-04: pantalla Pagar (transferencia + Mercado Pago) y Panel de cobros (admin)
   ui/proveedores/    HU-08: directorio de proveedores, ficha con reseñas y estrellas
   ui/mas/            menú "Más" + cerrar sesión
-firestore.rules       reglas de seguridad (auditoría, un voto por usuario, moderación previa, bootstrap de edificio, pagos)
+firestore.rules       reglas de seguridad (auditoría, un voto por unidad, sólo el propietario paga, fondo de reserva, moderación previa, bootstrap de edificio, pagos)
 firestore.indexes.json índices compuestos que necesitan la Cloud Function de cierre de votaciones y el historial de pagos
 storage.rules          reglas de Storage para fotos de facturas, tickets, publicaciones y comprobantes de pago
 functions/index.js     Cloud Functions: cierre de votaciones, recordatorio de vencimientos, notificación de tickets,

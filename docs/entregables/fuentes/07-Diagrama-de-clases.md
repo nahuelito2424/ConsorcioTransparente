@@ -5,19 +5,19 @@ subtitulo: Las clases de la app Android (Kotlin) organizadas por capa —modelo,
 
 ## 1. Alcance y convenciones
 
-Este documento describe las clases del código de Consorcio Transparente en el commit `3491656`. El centro del análisis es la **app Android** (`app/src/main/java/com/consorciotransparente/app/`), que es donde el sistema está modelado con clases. La web (`web/src/`) está escrita en React con funciones y *hooks*, no con clases; sus tipos y módulos equivalentes se describen en la sección 9 para mostrar que las dos plataformas comparten el mismo modelo.
+Este documento describe las clases del código de Consorcio Transparente en la rama `feature/correcciones-profe` (11/12/2026), después de las correcciones del docente. El centro del análisis es la **app Android** (`app/src/main/java/com/consorciotransparente/app/`), que es donde el sistema está modelado con clases. La web (`web/src/`) está escrita en React con funciones y *hooks*, no con clases; sus tipos y módulos equivalentes se describen en la sección 9 para mostrar que las dos plataformas comparten el mismo modelo.
 
 La arquitectura de la app es **MVVM en tres capas**, sin capa de dominio ni inyección de dependencias (decisión de alcance documentada en `docs/arquitectura.md`): la **vista** (`Activity`/`Fragment`) observa a un **ViewModel**, que pide datos a un **repositorio**, que habla con Firebase. Los modelos son `data class` que se mapean 1 a 1 con documentos de Firestore.
 
 | Elemento | Cantidad | Dónde |
 |---|---|---|
-| Clases de modelo (`data class`) | 17 | `data/model/` (sección 4) |
-| Enumeraciones | 8 | `data/model/` (sección 4) |
+| Clases de modelo (`data class`) | 19 | `data/model/` (sección 4) |
+| Enumeraciones | 7 | `data/model/` (sección 4) |
 | Interfaces de repositorio | 13 | `data/repository/` (sección 5) |
 | Implementaciones Firebase | 13 | `data/repository/Firebase*Repository.kt` |
 | Implementaciones Mock (datos en memoria) | 13 + `MockDataStore` | `data/repository/mock/` |
 | ViewModels | 26 | `ui/<función>/` (sección 6) |
-| Activities y Fragments | 29 (24 + 5) | `ui/<función>/` y `MainActivity` (sección 7) |
+| Activities y Fragments | 30 (25 + 5) | `ui/<función>/` y `MainActivity` (sección 7) |
 | Adapters de listas | 12 | `ui/<función>/*Adapter.kt` |
 | Utilitarios y clases de soporte | 9 | `util/`, `ui/common/`, `ConsorcioApp` (sección 8) |
 
@@ -51,7 +51,7 @@ classDiagram
     class VoteRepository {
         <<interface>>
         +listVotes(buildingId) List~VoteTopic~
-        +submitVote(buildingId, voteId, uid, optionIndex)
+        +submitVote(buildingId, voteId, uid, optionIndex, coefficient)
         +getResultCounts(buildingId, voteId, optionCount) IntArray
     }
     class FirebaseVoteRepository
@@ -111,13 +111,15 @@ classDiagram
         +phone String
         +photoUrl String
         +birthDate Date
-        +rentAmount Double
         +expensesAmount Double
+        +coefficient Double
+        +councilMember Boolean
         +roleEnum() Role
     }
     class Role {
         <<enumeration>>
         ADMINISTRADOR
+        PROPIETARIO
         INQUILINO
         +fromString(value)$ Role
     }
@@ -125,10 +127,8 @@ classDiagram
         +id String
         +name String
         +address String
-        +chargesRent Boolean
         +chargesExpenses Boolean
         +expensesDueDay Int
-        +rentDueDay Int
         +reminderDaysBefore Int
         +amenities List~String~
         +adminUid String
@@ -155,13 +155,14 @@ classDiagram
         +status String
         +receiptUrl String
     }
-    class RentAdjustment {
+    class ExpensasLiquidacion {
         +uid String
         +period String
-        +previousAmount Double
-        +ipcPercent Double
-        +newAmount Double
-        +source String
+        +share Double
+        +reserveContribution Double
+        +individual Double
+        +total Double
+        +reserveFundPercent Double
     }
     class ResidentProfile {
         +uid String
@@ -173,7 +174,7 @@ classDiagram
     Building "1" o-- "0..*" User : buildingId
     Building "1" *-- "0..*" Expense
     Building "1" *-- "0..*" Payment
-    Building "1" *-- "0..*" RentAdjustment
+    Building "1" *-- "0..*" ExpensasLiquidacion
     Building "1" *-- "0..*" ResidentProfile
     User "1" --> "0..*" Payment : uid
 ```
@@ -191,11 +192,20 @@ classDiagram
         +closesAt Date
         +isClosed Boolean
         +createdByUid String
+        +totalUnits Int
+        +totalCoefficient Double
     }
     class VoteResponse {
         +uid String
         +optionIndex Int
+        +coefficient Double
         +votedAt Date
+    }
+    class VoteTally {
+        +options List~OptionResult~
+        +votedUnits Int
+        +approvedIndex Int
+        +tallyVote(responses, optionCount, totalUnits, totalCoefficient)$ VoteTally
     }
     class Post {
         +id String
@@ -253,6 +263,7 @@ classDiagram
         RECHAZADO
     }
     VoteTopic "1" *-- "0..*" VoteResponse : responses
+    VoteTally ..> VoteResponse : doble mayoría
     Provider "1" *-- "0..*" ProviderReview : reviews
     Ticket ..> TicketStatus
     Post ..> PostStatus
@@ -291,7 +302,7 @@ classDiagram
         +approvePayment(buildingId, paymentId, verifiedByUid)
         +rejectPayment(buildingId, paymentId, reason)
         +createMercadoPagoPreference(buildingId, period) String
-        +getCurrentRentAdjustment(buildingId, uid, period) RentAdjustment
+        +getCurrentExpensasLiquidacion(buildingId, uid, period) ExpensasLiquidacion
     }
     class FirebasePaymentRepository {
         -db FirebaseFirestore
@@ -369,7 +380,7 @@ classDiagram
         +cbu String
         +alias String
         +payment Payment
-        +rentAdjustment RentAdjustment
+        +liquidacion ExpensasLiquidacion
     }
     class AppCompatActivity {
         <<androidx>>
@@ -407,13 +418,15 @@ Todas las clases del modelo son `data class` con valores por defecto en cada atr
 
 | Clase | Archivo | Atributos | Métodos / propiedades calculadas | HU |
 |---|---|---|---|---|
-| `User` | `User.kt` | `uid`, `fullName`, `email`, `role`, `buildingId`, `unitId`, `phone`, `photoUrl`, `birthDate`, `rentAmount`, `expensesAmount` | `roleEnum(): Role` | Transversal |
-| `Building` | `Building.kt` | `id`, `name`, `address`, `chargesRent`, `chargesExpenses`, `expensesDueDay`, `rentDueDay`, `reminderDaysBefore`, `hasEncargado`, `amenities`, `adminUid`, `cbu`, `alias` | — | HU-09 |
+| `User` | `User.kt` | `uid`, `fullName`, `email`, `role`, `buildingId`, `unitId`, `phone`, `photoUrl`, `birthDate`, `expensesAmount`, `coefficient`, `councilMember` | `roleEnum(): Role` | Transversal |
+| `Building` | `Building.kt` | `id`, `name`, `address`, `chargesExpenses`, `expensesDueDay`, `reminderDaysBefore`, `hasEncargado`, `amenities`, `adminUid`, `cbu`, `alias` | — | HU-09 |
 | `Expense` | `Expense.kt` | `id`, `description`, `category`, `providerName`, `amount`, `receiptUrl`, `status`, `createdByUid`, `imputedToUid`, `createdAt` | `isVerified: Boolean` (= hay comprobante) | HU-01 |
 | `Payment` | `Payment.kt` | `id`, `uid`, `period`, `breakdown`, `amount`, `method`, `status`, `receiptUrl`, `mercadoPagoPaymentId`, `rejectionReason`, `createdAt`, `verifiedAt`, `verifiedByUid` | — | HU-03/04 |
-| `RentAdjustment` | `RentAdjustment.kt` | `id`, `uid`, `period`, `previousAmount`, `ipcPercent`, `addedAmount`, `newAmount`, `source`, `ipcPeriod`, `appliedAt` | — | IPC |
-| `VoteTopic` | `VoteTopic.kt` | `id`, `title`, `description`, `options`, `closesAt`, `isClosed`, `createdByUid`, `createdAt` | — | HU-02 |
-| `VoteResponse` | `VoteTopic.kt` | `uid`, `optionIndex`, `votedAt` | — | HU-02 |
+| `ExpensasLiquidacion` | `ExpensasLiquidacion.kt` | `uid`, `period`, `share`, `reserveContribution`, `individual`, `total`, `reserveFundPercent`, `appliedAt` | — | HU-01, fondo de reserva |
+| `VoteTopic` | `VoteTopic.kt` | `id`, `title`, `description`, `options`, `closesAt`, `isClosed`, `createdByUid`, `createdAt`, `totalUnits`, `totalCoefficient` | — | HU-02 |
+| `VoteResponse` | `VoteTopic.kt` | `uid`, `optionIndex`, `coefficient`, `votedAt` | — | HU-02 |
+| `OptionResult` | `VoteResult.kt` | `units`, `coefficient`, `unitsPct`, `coefficientPct`, `approved` | — | HU-02 |
+| `VoteTally` | `VoteResult.kt` | `options`, `votedUnits`, `approvedIndex` | `tallyVote(…)` (función de nivel superior: doble mayoría, art. 2060 CCyC) | HU-02 |
 | `Post` | `Post.kt` | `id`, `title`, `body`, `imageUrl`, `status`, `authorUid`, `authorName`, `createdAt` | — | HU-05 |
 | `Reservation` | `Reservation.kt` | `id`, `spaceName`, `date`, `timeSlot`, `reservedByUid`, `reservedByName` | — | HU-06 |
 | `Ticket` | `Ticket.kt` | `id`, `category`, `description`, `photoUrl`, `status`, `budgetAmount`, `purchaseReceiptUrl`, `paymentReceiptUrl`, `mercadoPagoPaymentId`, `reportedByUid`, `assignedToUid`, `createdAt` | — | HU-10 |
@@ -429,14 +442,13 @@ Todas las clases del modelo son `data class` con valores por defecto en cada atr
 
 | Enumeración | Valores | Miembros |
 |---|---|---|
-| `Role` | `ADMINISTRADOR`, `INQUILINO` | `fromString(value: String?): Role` (estático, devuelve `INQUILINO` si el valor no es válido) |
+| `Role` | `ADMINISTRADOR`, `PROPIETARIO`, `INQUILINO` | `fromString(value: String?): Role` (estático, devuelve `INQUILINO` si el valor no es válido) |
 | `ExpenseCategory` | `REPUESTOS`, `MANO_DE_OBRA`, `PLOMERIA`, `ELECTRICIDAD`, `GAS`, `ALBANILERIA`, `LIMPIEZA`, `OTRO` | — |
 | `ExpenseStatus` | `VERIFICADO`, `BLOQUEADO` | — |
 | `PaymentMethod` | `TRANSFERENCIA`, `MERCADO_PAGO` | — |
 | `PaymentStatus` | `A_VERIFICAR`, `PAGADO`, `RECHAZADO` | — |
 | `PostStatus` | `PENDIENTE`, `APROBADO`, `RECHAZADO` | — |
 | `TicketStatus` | `REPORTADO`, `EN_PRESUPUESTO`, `A_COBRAR`, `RESUELTO` | — |
-| `RentAdjustmentSource` | `AUTO`, `MANUAL` | — |
 
 Fuente: app/src/main/java/com/consorciotransparente/app/data/model/*.kt
 
@@ -450,12 +462,12 @@ Cada interfaz tiene dos implementaciones con el mismo nombre de prefijo: `Fireba
 | `BuildingRepository` | `getBuilding(buildingId)`, `createBuilding(building, adminUid): String`, `updateBuilding(buildingId, building)`, `getLatestLiquidacionTenants(buildingId)` | Firestore |
 | `DashboardRepository` | `loadSummary(buildingId): DashboardSummary` | Firestore |
 | `ExpenseRepository` | `listExpenses(buildingId)`, `createExpense(buildingId, description, category, providerName, amount, createdByUid, receiptImage, imputedToUid): Expense` | Firestore, Storage |
-| `VoteRepository` | `listVotes`, `getVote`, `getMyResponse`, `countVotes`, `submitVote(buildingId, voteId, uid, optionIndex)`, `getResultCounts(…): IntArray`, `createVote(buildingId, title, description, options, closesAt, createdByUid)`, `isClosed(vote): Boolean` | Firestore |
+| `VoteRepository` | `listVotes`, `getVote`, `getMyResponse`, `countVotes`, `submitVote(buildingId, voteId, uid, optionIndex, coefficient)`, `getResponses(buildingId, voteId)`, `createVote(buildingId, title, description, options, closesAt, createdByUid)`, `isClosed(vote): Boolean` | Firestore |
 | `MuroRepository` | `listApprovedPosts`, `listPendingPosts`, `createPost(buildingId, title, body, authorUid, authorName, image)`, `approvePost`, `rejectPost` | Firestore, Storage |
 | `ReservationRepository` | `listReservationsForDate(buildingId, spaceName, date)`, `listMyUpcomingReservations(buildingId, uid, todayIso)`, `reserve(…)`, `cancel(buildingId, reservationId)`, `changeSlot(…)` | Firestore |
 | `TicketRepository` | `listTickets`, `listMyTickets`, `getTicket`, `createTicket`, `setBudget`, `uploadPurchaseReceipt`, `markPaid(buildingId, ticket, receipt, markedByUid, expenseImputedToUid)`, `createTicketMercadoPagoPreference` | Firestore, Storage, Functions |
-| `PaymentRepository` | `getCurrentPayment`, `listPaymentsForBuilding`, `listMyPayments`, `uploadReceipt`, `approvePayment`, `rejectPayment`, `createMercadoPagoPreference`, `getCurrentRentAdjustment` | Firestore, Storage, Functions |
-| `ResidentRepository` | `listResidents(buildingId): List<User>`, `updateAmounts(buildingId, uid, rentAmount, expensesAmount)` | Firestore |
+| `PaymentRepository` | `getCurrentPayment`, `listPaymentsForBuilding`, `listMyPayments`, `uploadReceipt`, `approvePayment`, `rejectPayment`, `createMercadoPagoPreference`, `getCurrentExpensasLiquidacion` | Firestore, Storage, Functions |
+| `ResidentRepository` | `listResidents(buildingId): List<User>`, `updateExpenses(buildingId, uid, expensesAmount)`, `updateRole(buildingId, uid, role)` | Firestore |
 | `ProviderRepository` | `listProviders`, `getProvider`, `createProvider`, `updateProvider`, `deleteProvider`, `listReviews`, `addReview` | Firestore |
 | `ProfileRepository` | `updateProfile(uid, buildingId, fullName, phone, birthDate, photoUri): String`, `listResidentProfiles(buildingId)` | Firestore, Storage |
 | `NotificationRepository` | `subscribeToBuilding` / `unsubscribeFromBuilding`, `subscribeToBuildingStaff` / `unsubscribe…`, `subscribeToUser` / `unsubscribeFromUser` | Cloud Messaging (tópicos) |
@@ -486,7 +498,7 @@ Todos heredan de `androidx.lifecycle.ViewModel`, reciben sus repositorios por co
 | `TicketsViewModel` | `state: Resource<TicketsUiState>` | `load()` | Auth, Ticket |
 | `CreateTicketViewModel` | `state: Resource<Unit>` | `report(category, description, photo)` | Auth, Ticket |
 | `TicketDetailViewModel` | `state`, `actionState`, `mercadoPagoUrl` | `load`, `saveBudget`, `confirmPurchase`, `markPaid`, `payWithMercadoPago` | Auth, Ticket |
-| `VecinosViewModel` | `state`, `saveState` | `load()`, `saveAmounts(uid, rentAmount, expensesAmount)` | Auth, Resident, Building |
+| `VecinosViewModel` | `state`, `saveState` | `load()`, `changeRole(uid, role)`, `saveExpenses(uid, expensesAmount)` | Auth, Resident, Building |
 | `PagarViewModel` | `state`, `uploadState`, `mercadoPagoUrl` | `load()`, `uploadReceipt(receipt)`, `payWithMercadoPago()` | Auth, Building, Payment |
 | `CobrosViewModel` | `state`, `actionState` | `load()`, `approve(paymentId)`, `reject(paymentId, reason)` | Auth, Resident, Payment |
 | `HistorialPagosViewModel` | `state: Resource<List<HistorialRow>>` | `load(uid)` | Auth, Payment |
@@ -503,7 +515,7 @@ Fuente: app/src/main/java/com/consorciotransparente/app/ui/*/*ViewModel.kt
 
 | Función | Vistas | Rol que la usa |
 |---|---|---|
-| Ingreso | `LoginActivity` (lanzadora), `RegisterActivity` | Todos |
+| Ingreso | `LoginActivity` (lanzadora), `RegisterActivity`, `LegalActivity` (términos y privacidad) | Todos |
 | Contenedor | `MainActivity` (menú inferior: Inicio, Facturas, Votar, Muro, Más) | Todos |
 | Inicio | `DashboardFragment` (modo normal y modo simple) | Todos |
 | Facturas (HU-01) | `FacturasFragment`, `AddExpenseActivity` | Todos ven; carga de gastos |
@@ -512,7 +524,7 @@ Fuente: app/src/main/java/com/consorciotransparente/app/ui/*/*ViewModel.kt
 | Más | `MasFragment` (menú por rol, modo simple, cerrar sesión) | Todos |
 | Configuración (HU-09) | `BuildingConfigActivity` | Administrador (o alta de edificio) |
 | Vecinos (HU-03) | `VecinosActivity` | Administrador |
-| Pagos (HU-03/04) | `PagarActivity`, `CobrosActivity`, `HistorialPagosActivity` | Pagar: todos; Cobros: Administrador |
+| Pagos (HU-03/04) | `PagarActivity`, `CobrosActivity`, `HistorialPagosActivity` | Pagar: Propietario; Cobros: Administrador |
 | Reservas (HU-06) | `ReservasActivity` | Todos |
 | Tickets (HU-10) | `TicketsActivity`, `CreateTicketActivity`, `TicketDetailActivity` | Gestión: Administrador |
 | Proveedores (HU-08) | `ProveedoresActivity`, `ProviderDetailActivity`, `AddEditProviderActivity` | Alta/edición: Administrador |
@@ -553,11 +565,11 @@ classDiagram
         +uid string
         +role Role
         +buildingId string
-        +rentAmount number
         +expensesAmount number
         +floor string
         +letter string
         +coefficient number
+        +councilMember boolean
         +notificationsSeenAt NotificationsSeenAt
     }
     class Ticket {
@@ -591,11 +603,12 @@ Figura 6. En la web, los tipos espejan los modelos Kotlin y los hooks cumplen el
 
 | Android (Kotlin) | Web (TypeScript) | Diferencia |
 |---|---|---|
-| `data/model/*.kt` | `src/types.ts` | La web agrega `floor`, `letter`, `coefficient`, `notificationsSeenAt` y `Ticket.routing`. |
+| `data/model/*.kt` | `src/types.ts` | La web agrega `floor`, `letter`, `notificationsSeenAt`, `Ticket.routing` y `ReserveFundMovement`. |
 | `XRepository` + `FirebaseXRepository` | `src/hooks/useX.ts` | Sin interfaz ni mock: la web desarrolla contra el emulador de Firebase. |
 | `XViewModel` + `Resource<T>` | estado de React (`useState`) dentro del hook | Cada hook devuelve `{ datos, loading, error }`. |
 | `util/Period.kt`, `util/Birthdays.kt` | `src/lib/period.ts`, `src/lib/birthdays.ts` | Mismas funciones; en la web tienen tests. |
-| — | `src/lib/expensasLiquidacion.ts`, `src/lib/rendicion.ts` | Cálculo de expensas por coeficiente y rendición, sólo en la web. |
+| — | `src/lib/expensasLiquidacion.ts`, `src/lib/rendicion.ts` | Cálculo de expensas por coeficiente con fondo de reserva y rendición, sólo en la web. |
+| `data/model/VoteResult.kt` | `src/lib/votacion.ts` | Mismo cómputo de doble mayoría; en la web tiene tests (y en el servidor, `tallyDoubleMajority`). |
 | `RequireRole` por pantalla en `MasFragment` | `src/auth/RequireRole.tsx` | Qué ve cada rol lo decide el ruteo. |
 
 Fuente: web/src/types.ts · web/src/hooks/*.ts · web/src/lib/*.ts · web/src/App.tsx
@@ -604,4 +617,4 @@ Fuente: web/src/types.ts · web/src/hooks/*.ts · web/src/lib/*.ts · web/src/Ap
 
 1. **Sin capa de dominio**: las reglas de negocio viven repartidas entre los ViewModels, los repositorios y, sobre todo, `firestore.rules`. Es una decisión consciente de alcance (MVP de tesis) registrada en `docs/arquitectura.md`.
 2. **Clases heredadas**: `Liquidacion` y `LiquidacionBreakdownRow` corresponden a una colección eliminada; su lectura falla en silencio (ver DER, sección 8).
-3. **Mock como segunda implementación real**: el flavor `mock` no es un test, es una variante instalable del APK con datos en memoria (`admin@mock.com`, `inquilino@mock.com`), útil para demostraciones sin conexión.
+3. **Mock como segunda implementación real**: el flavor `mock` no es un test, es una variante instalable del APK con datos en memoria (`admin@mock.com`, `propietario@mock.com`, `inquilino@mock.com`), útil para demostraciones sin conexión.

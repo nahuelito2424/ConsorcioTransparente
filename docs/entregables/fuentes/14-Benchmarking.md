@@ -42,17 +42,18 @@ Fuente: fuentes listadas en la sección 9
 | Comprobantes de gastos visibles para el vecino | Sí | Sí | N/I | N/I | Sí | N/I | N/I | N/I | A pedido |
 | **Gasto sin comprobante bloqueado por regla del sistema** | **Sí** | N/I | N/I | N/I | N/I | N/I | N/I | N/I | No |
 | Rendición de cuentas mensual descargable | Sí (PDF) | N/I | N/I | N/I | N/I | N/I | N/I | N/I | No |
-| Votaciones online | Sí (un voto por persona) | Sí | N/I | N/I | Sí | N/I | N/I | N/I | Encuestas informales |
+| Votaciones online | Sí (un voto por unidad, doble mayoría de unidades y coeficientes) | Sí | N/I | N/I | Sí | N/I | N/I | N/I | Encuestas informales |
 | Seguimiento de quién falta votar | Sí | N/I | N/I | N/I | N/I | N/I | N/I | N/I | No |
 | Reserva de espacios comunes | Sí | N/I | Sí | N/I | Sí | N/I | Sí | Sí | Por mensaje |
 | Reclamos con estados | Sí (4 estados) | N/I | Sí | N/I | Sí (también por WhatsApp) | N/I | N/I | N/I | Por mensaje |
 | Pago de reparaciones e imputación a la unidad | Sí | N/I | Sí (multas imputadas) | N/I | N/I | N/I | N/I | N/I | No |
 | Muro o comunicados moderados | Sí (moderación previa) | N/I | N/I | N/I | Comunicados | N/I | N/I | N/I | Grupo sin moderar |
 | Directorio de proveedores con reseñas | Sí | N/I | N/I | N/I | Red de proveedores verificados | N/I | N/I | N/I | No |
-| Actualización del alquiler por IPC | Sí (automática, auditable) | N/I | N/I | N/I | Sí (indexación de alquileres) | N/I | N/I | N/I | Manual |
 | Protocolos de emergencia sin conexión | Sí | N/I | N/I | N/I | N/I | N/I | N/I | N/I | No |
 | Modo de accesibilidad para mayores | Sí | N/I | N/I | N/I | N/I | N/I | N/I | N/I | No |
-| Fondo de reserva | Diseñado | Sí | N/I | N/I | N/I | N/I | N/I | N/I | Manual |
+| Fondo de reserva | Sí (porcentaje de la expensa, retiros con comprobante) |
+| Consejo de propietarios con acceso de control | Sí (panel de sólo lectura) | N/I | N/I | N/I | N/I | N/I | N/I | N/I | Reunión y pedido de planillas |
+| Términos y política de privacidad aceptados al registrarse | Sí | N/I | N/I | N/I | N/I | N/I | N/I | N/I | — | Sí | N/I | N/I | N/I | N/I | N/I | N/I | Manual |
 | Liquidación de sueldos del personal | No | N/I | Sí | N/I | Sí | N/I | N/I | N/I | Manual |
 | Barrios cerrados / accesos con QR | No | N/I | Sí | N/I | Sí (control de accesos) | N/I | N/I | N/I | No |
 | App Android | Sí | Sí | Sí | N/I | Sí | Sí | Sí | N/I | — |
@@ -123,22 +124,22 @@ Las plataformas establecidas compiten en **automatizar la administración** (liq
 
 1. **Transparencia como regla, no como opción.** En Consorcio Transparente, un gasto sin comprobante no puede marcarse verificado ni cobrarse, y esa regla la hace cumplir el servidor (`firestore.rules`), no la buena voluntad del administrador. Coincide con la obligación de exhibir comprobantes vigente en CABA desde 2024.
 2. **Rendición abierta y descargable** para todos los vecinos, no sólo el detalle de la propia expensa.
-3. **Participación verificable**: un voto por persona garantizado por la base de datos y seguimiento de quién falta votar.
-4. **Trazabilidad del alquiler** por IPC con registro mes a mes, útil en contextos inflacionarios.
+3. **Participación verificable y conforme al Código Civil y Comercial**: un voto por unidad funcional con su coeficiente, resultado por doble mayoría (art. 2060) garantizado por la base de datos y seguimiento de quién falta votar.
+4. **Fondo de reserva trazable** (art. 2050): el aporte de cada expensa y cada retiro con su comprobante, visibles para el consejo de propietarios.
 5. **Inclusión y seguridad**: modo simple para vecinos mayores y protocolos de emergencia sin conexión, ausentes en la información pública de los competidores.
 
 6. **Registro de huéspedes de alquileres temporarios** (funcionalidad planificada): ningún competidor relevado informa una herramienta para que el propietario registre quién se aloja en su unidad alquilada por Airbnb u otras plataformas, con fecha de llegada y de salida. Ver «Propuesta de Proyecto», sección 2.2.2.
 
-**Dónde los competidores son más fuertes:** madurez y base de clientes, app de iOS, liquidación de sueldos del personal, fondo de reserva (ConsorcioAbierto), barrios cerrados con control de accesos (Octavo Piso y Redconar) y automatización con inteligencia artificial y atención por WhatsApp (Redconar). Son el punto de partida para la hoja de ruta post-MVP.
+**Dónde los competidores son más fuertes:** madurez y base de clientes, app de iOS, liquidación de sueldos del personal, estado de caja por consorcio (ConsorcioAbierto), barrios cerrados con control de accesos (Octavo Piso y Redconar) y automatización con inteligencia artificial y atención por WhatsApp (Redconar). Son el punto de partida para la hoja de ruta post-MVP.
 
 ## 7. Benchmarking de funcionalidades (formato de la cátedra)
 
 | Competidor | Funcionalidad en el mercado | Funcionalidad propuesta | Justificación de la diferencia |
 |---|---|---|---|
 | ConsorcioAbierto | Comprobantes de gastos cargados por la administración y visibles para el vecino. | Comprobante obligatorio por regla del servidor; sin comprobante el gasto queda «Bloqueado» y fuera de la liquidación. | La transparencia no depende de que el administrador cargue el archivo: el sistema no deja cobrar sin respaldo. |
-| ConsorcioAbierto | Votaciones online. | Un voto por persona garantizado por la base de datos y panel «Falta votar». | Integridad verificable del resultado y herramienta para llegar al quórum. |
+| ConsorcioAbierto | Votaciones online. | Un voto por unidad con doble mayoría garantizado por la base de datos y panel «Falta votar». | Integridad verificable del resultado y herramienta para llegar al quórum. |
 | Octavo Piso | Liquidación automática y multas imputadas a la unidad. | Expensas por coeficiente con imputación de reparaciones desde el reclamo, que decide el Administrador al saldarlo. | El costo de una reparación termina en la expensa de quien corresponde, con su comprobante. |
-| Redconar | Comprobante de cada gasto visible para el vecino; reclamos y reservas por WhatsApp con agentes de inteligencia artificial; ecosistema con sueldos, alquileres y proveedores. | Comprobante obligatorio por regla del servidor, votación con un voto por persona garantizado por la base y rendición descargable por todos; a futuro, registro de huéspedes de alquileres temporarios. | Redconar automatiza la administración; Consorcio Transparente hace que el vecino pueda verificarla. Se compite por foco, no por cantidad de módulos. |
+| Redconar | Comprobante de cada gasto visible para el vecino; reclamos y reservas por WhatsApp con agentes de inteligencia artificial; ecosistema con sueldos, alquileres y proveedores. | Comprobante obligatorio por regla del servidor, votación por unidad con doble mayoría garantizada por la base y rendición descargable por todos; a futuro, registro de huéspedes de alquileres temporarios. | Redconar automatiza la administración; Consorcio Transparente hace que el vecino pueda verificarla. Se compite por foco, no por cantidad de módulos. |
 | CONSO | Plataforma completa a ARS 2.950 + IVA por UF. | Plataforma sin servidores, propuesta a ARS 1.500 por UF. | Menor precio sostenible por la arquitectura (costo de infraestructura casi nulo en el piloto). |
 | Apps de vecinos (AdminProp, Consorcios en Red, OctoApp) | Consulta de expensas y reservas. | Además: modo simple, protocolos de emergencia sin conexión y directorio de proveedores con reseñas. | Llega a vecinos mayores y suma valor más allá del pago. |
 | WhatsApp + planilla | Comunicación sin moderación, liquidación manual. | Muro con moderación previa y liquidación automática. | Menos conflictos y menos errores de cálculo. |
@@ -146,9 +147,9 @@ Las plataformas establecidas compiten en **automatizar la administración** (liq
 ## 8. Conclusiones
 
 - Consorcio Transparente **no compite en madurez** con las plataformas establecidas, pero sí en una dimensión que ninguna publicita como regla: la **verificabilidad de los gastos**, hoy además exigida por la normativa porteña.
-- La combinación de transparencia obligatoria, participación verificable, IPC auditable, accesibilidad y protocolos offline define un posicionamiento propio: **la plataforma que los vecinos y los consejos de propietarios pueden pedirle a su administración**.
+- La combinación de transparencia obligatoria, participación verificable, fondo de reserva auditable, accesibilidad y protocolos offline define un posicionamiento propio: **la plataforma que los vecinos y los consejos de propietarios pueden pedirle a su administración**.
 - **Redconar es el competidor más completo**: más módulos (sueldos, alquileres, accesos, gestoría), automatización con inteligencia artificial y un precio publicado similar al propuesto. Consorcio Transparente no puede competirle en amplitud; se diferencia por la transparencia como regla del sistema y la participación verificable.
-- Las debilidades frente a la competencia (iOS, sueldos, fondo de reserva, accesos, inteligencia artificial) son de alcance, no de arquitectura, y están en la hoja de ruta, junto con el registro de huéspedes de alquileres temporarios.
+- Las debilidades frente a la competencia (iOS, sueldos, accesos, inteligencia artificial) son de alcance, no de arquitectura, y están en la hoja de ruta, junto con el registro de huéspedes de alquileres temporarios.
 
 ## 9. Fuentes
 

@@ -7,7 +7,7 @@ subtitulo: Viabilidad técnica, económica, operativa, legal y temporal de Conso
 
 El análisis evalúa si Consorcio Transparente puede construirse, operarse y sostenerse. Se consideran cinco dimensiones: **técnica**, **económica**, **operativa**, **legal** y **temporal**. Cada una termina con un dictamen: <span class="b ok">VIABLE</span>, <span class="b par">VIABLE CON CONDICIONES</span> o <span class="b no">NO VIABLE</span>.
 
-A diferencia de un análisis previo al desarrollo, éste se apoya en un **MVP construido y probado**. La viabilidad técnica no se proyecta: se demuestra con el código y con 93 casos de prueba aprobados. Las cifras económicas, en cambio, son **estimaciones con supuestos explícitos** (sección 3.1) y deben revisarse con datos reales del piloto.
+A diferencia de un análisis previo al desarrollo, éste se apoya en un **MVP construido y probado**. La viabilidad técnica no se proyecta: se demuestra con el código y con 161 casos de prueba aprobados. Las cifras económicas, en cambio, son **estimaciones con supuestos explícitos** (sección 3.1) y deben revisarse con datos reales del piloto.
 
 Fuente: documentos «Diseño de la arquitectura», «Casos de prueba», «Benchmarking y competencia» y «Diagrama de Gantt»
 
@@ -19,18 +19,17 @@ Fuente: documentos «Diseño de la arquitectura», «Casos de prueba», «Benchm
 |---|---|---|
 | Tecnología madura | Kotlin, React, Firebase y Mercado Pago son tecnologías consolidadas, con documentación oficial y soporte a largo plazo. | `gradle/libs.versions.toml`, `web/package.json` |
 | Conocimiento del equipo | El integrante construyó las dos aplicaciones, las reglas y las funciones de servidor. | 106 commits de código en el repositorio |
-| Funcionalidad | Las diez historias de usuario están implementadas, más rendición de cuentas, IPC y expensas dinámicas. | «Requisitos funcionales — Web» (61) y «— Mobile» (48) |
-| Seguridad | Toda regla crítica vive en `firestore.rules`; 37 casos prueban las reglas contra el emulador real. | `web/tests/firestore-rules.test.ts` |
-| Calidad | 93 casos de prueba ejecutados y aprobados (65 automatizados, 14 de punta a punta, 14 manuales). | «Casos de prueba» |
+| Funcionalidad | Las diez historias de usuario están implementadas, más rendición de cuentas, expensas por coeficiente, fondo de reserva, voto por unidad con doble mayoría y consejo de propietarios. | «Requisitos funcionales — Web» (62) y «— Mobile» (48) |
+| Seguridad | Toda regla crítica vive en `firestore.rules`; 55 casos prueban las reglas contra el emulador real. | `web/tests/firestore-rules.test.ts` |
+| Calidad | 161 casos de prueba ejecutados y aprobados: unitarios, de reglas, de punta a punta de la web, de la APK (con datos en memoria y contra Firebase) y de las Cloud Functions en ejecución. | «Casos de prueba» |
 | Escalabilidad | Firestore y Cloud Functions escalan sin administrar servidores; el modelo ya es multi-edificio. | «DER», sección 1 |
-| Integraciones | Mercado Pago (Checkout Pro + webhook firmado) y datos.gob.ar (IPC) integrados. | `functions/index.js` |
+| Integraciones | Mercado Pago (Checkout Pro + webhook firmado) integrado; las funciones se ejecutaron en el emulador hasta la llamada a la API de Mercado Pago. | `functions/index.js`, `functions/test/` |
 | Desarrollo sin infraestructura | Emulador de Firebase y variante «mock» de la APK permiten desarrollar y demostrar sin el proyecto real. | `firebase.json`, flavor `mock` |
 
 ### 2.2 Puntos pendientes
 
-- Desplegar las Cloud Functions en el plan Blaze y probar Mercado Pago con credenciales de prueba en el proyecto real.
-- Agregar pruebas automatizadas a la app Android.
-- Llevar el margen de 24 horas de las reservas a las reglas (DEF-03).
+- Desplegar las Cloud Functions en el plan Blaze y completar un pago con credenciales de prueba de Mercado Pago (las funciones ya se ejecutaron en el emulador).
+- Agregar pruebas unitarias a la app Android (hoy se prueba con recorridos automatizados por adb).
 
 **Dictamen técnico:** <span class="b ok">VIABLE</span>. El producto existe, funciona y está probado; lo pendiente es despliegue y endurecimiento, no construcción.
 
@@ -111,14 +110,16 @@ Para un edificio de 40 unidades, la suscripción cuesta ARS 60.000 por mes, fren
 | Norma | Qué exige | Cómo la cumple el sistema | Estado |
 |---|---|---|---|
 | Código Civil y Comercial, arts. 2037 a 2072 | Régimen de propiedad horizontal, expensas, asambleas y reglamento de copropiedad. | Expensas por coeficiente de copropiedad; la votación digital se presenta como **consulta y registro**, no como reemplazo del acta de asamblea salvo que el reglamento lo admita. | Cumple |
-| Art. 2050 CCyC | Fondo de reserva. | Diseñado; no implementado. | Pendiente |
+| Arts. 2048 y 2060 CCyC | Las expensas las paga el propietario; las decisiones de asamblea requieren doble mayoría de unidades y de porcentuales. | Sólo el propietario paga y vota; un voto por unidad funcional con su coeficiente y resultado por doble mayoría. El inquilino no paga expensas al consorcio ni vota. | Cumple |
+| Art. 2050 CCyC | Fondo de reserva. | Porcentaje sobre las expensas que se aparta en cada liquidación; retiros con comprobante obligatorio y libro de movimientos visible para el consejo. | Cumple |
+| Art. 2064 CCyC | Consejo de propietarios: control de la administración. | Panel de sólo lectura con recaudación y saldo del fondo para los integrantes del consejo. | Cumple |
 | Ley 941 de CABA | Administradores inscriptos y rendición de cuentas documentada. | Rendición mensual con comprobantes; gastos sin respaldo excluidos. | Cumple (apoya al administrador) |
 | Acceso a comprobantes (Defensa del Consumidor CABA, vigente desde agosto de 2024) | La liquidación debe dar acceso a los comprobantes escaneados de los gastos. | Cada gasto verificado tiene su comprobante visible para todos los vecinos. | Cumple |
-| Ley 25.326 de Protección de Datos Personales | Finalidad, consentimiento, seguridad y derechos de acceso sobre datos personales; inscripción de bases ante la Agencia de Acceso a la Información Pública. | Perfiles públicos mínimos; datos financieros visibles sólo para el titular y el Administrador; reglas de acceso por edificio. | Cumple en el diseño; falta la política de privacidad y la inscripción de la base |
+| Ley 25.326 de Protección de Datos Personales | Finalidad, consentimiento, seguridad y derechos de acceso sobre datos personales; inscripción de bases ante la Agencia de Acceso a la Información Pública. | Perfiles públicos mínimos; datos financieros visibles sólo para el titular y el Administrador; reglas de acceso por edificio; política de privacidad aceptada al registrarse (documento «Marco legal»). | Cumple; la inscripción de la base ante la AAIP es un trámite del responsable (clave fiscal), previo a operar |
 | Medios de pago | Los datos de tarjeta no deben tratarse sin certificación. | El pago con tarjeta ocurre íntegramente en Mercado Pago (Checkout Pro). | Cumple |
-| Términos y condiciones | Relación entre la plataforma, las administraciones y los vecinos. | No redactados todavía. | Pendiente |
+| Términos y condiciones | Relación entre la plataforma, las administraciones y los vecinos. | Redactados, publicados en `/terminos` y en la app, aceptados al registrarse. | Cumple |
 
-**Dictamen legal:** <span class="b par">VIABLE CON CONDICIONES</span>. El diseño está alineado con la normativa; antes de operar con clientes reales hay que redactar términos y política de privacidad e inscribir la base de datos. Conviene validar este análisis con un profesional del derecho.
+**Dictamen legal:** <span class="b par">VIABLE CON CONDICIONES</span>. El diseño está alineado con la normativa; los términos y la política de privacidad están redactados y se aceptan al registrarse; antes de operar con clientes reales hay que inscribir la base de datos ante la AAIP. Conviene validar este análisis con un profesional del derecho.
 
 ## 6. Viabilidad temporal
 
@@ -127,13 +128,14 @@ Para un edificio de 40 unidades, la suscripción cuesta ARS 60.000 por mes, fren
 | Plan de gestión presentado | Julio de 2026 | Cumplido |
 | MVP Android | 16/09/2026 | Cumplido |
 | 10 de 10 historias de usuario | 22/10/2026 | Cumplido |
-| Web para los dos roles | 01/11/2026 | Cumplido |
+| Web para Administrador e Inquilino | 01/11/2026 | Cumplido |
 | Expensas dinámicas | 28/11/2026 | Cumplido |
 | Entregables y corrección de defectos | 01/12/2026 | Cumplido |
+| Correcciones del docente (dominio, legal, pruebas, fondo de reserva) | 11/12/2026 | Cumplido |
 | Despliegue final | 11/12/2026 | Planificado |
 | Defensa | Semana del 14/12/2026 | Planificado |
 
-El desarrollo funcional está terminado antes de la fecha de defensa; lo que resta (despliegue, DEF-03, ensayo) entra en las dos semanas planificadas del documento «Diagrama de Gantt».
+El desarrollo funcional está terminado antes de la fecha de defensa; lo que resta (despliegue y ensayo) entra en las dos semanas planificadas del documento «Diagrama de Gantt».
 
 **Dictamen temporal:** <span class="b ok">VIABLE</span>.
 
@@ -143,9 +145,9 @@ El desarrollo funcional está terminado antes de la fecha de defensa; lo que res
 |---|---|---|---|---|
 | R1 | Baja adopción por resistencia de las administraciones | Alta | Alto | Llegar por el consejo de propietarios; piloto gratuito; destacar el cumplimiento de la obligación de exhibir comprobantes. |
 | R2 | Mercado Pago no se habilita a tiempo o cambia sus condiciones | Media | Medio | El pago por transferencia con comprobante ya cubre el cobro. |
-| R3 | La API del INDEC no responde un mes | Media | Bajo | Carga manual del IPC por el Administrador (`applyManualRentIpcIncrease`). |
+| R3 | Un propietario se registra sin serlo | Media | Medio | Toda cuenta nace Inquilino; sólo el Administrador asigna el rol Propietario después de verificar la titularidad. |
 | R4 | Aumento de costos de Firebase o del tipo de cambio | Media | Bajo | Costos casi nulos en la escala prevista; monitorear cuotas y presupuesto en Google Cloud. |
-| R5 | Error en una regla de seguridad que exponga datos | Baja | Alto | 37 tests de reglas contra el emulador; revisión antes de cada despliegue. |
+| R5 | Error en una regla de seguridad que exponga datos | Baja | Alto | 55 tests de reglas contra el emulador; revisión antes de cada despliegue. |
 | R6 | Dependencia de una sola persona | Alta | Medio | Documentación completa, código comentado y scripts para regenerar entregables. |
 | R7 | Cuestionamiento legal de una votación digital | Baja | Medio | Presentarla como consulta y registro; libro de actas en el backlog. |
 

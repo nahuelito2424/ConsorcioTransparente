@@ -5,7 +5,7 @@ subtitulo: Cómo está construido Consorcio Transparente: contexto, contenedores
 
 ## 1. Alcance y método
 
-Este documento describe la arquitectura de Consorcio Transparente tal como está construida en el commit `3491656` de la rama `develop` (28/11/2026). Cada afirmación se obtuvo de un archivo del repositorio, citado al pie de cada sección. Cuando un documento de diseño (`docs/*.md`, `docs/superpowers/specs/*`) y el código no coinciden, prevalece el código; las diferencias encontradas se listan en la sección 14.
+Este documento describe la arquitectura de Consorcio Transparente tal como está construida en la rama `feature/correcciones-profe` (11/12/2026), después de las correcciones del docente. Cada afirmación se obtuvo de un archivo del repositorio, citado al pie de cada sección. Cuando un documento de diseño (`docs/*.md`, `docs/superpowers/specs/*`) y el código no coinciden, prevalece el código; las diferencias encontradas se listan en la sección 14.
 
 Las vistas siguen el modelo **C4** (contexto y contenedores) y se complementan con la vista de capas, un flujo de punta a punta, el stack, la seguridad, las integraciones externas y el despliegue.
 
@@ -23,26 +23,27 @@ Fuente: git log · app/src/main/AndroidManifest.xml · web/src/App.tsx · functi
 
 ## 2. Contexto del sistema (C4, nivel 1)
 
-Consorcio Transparente es una plataforma de gestión de propiedad horizontal para edificios de CABA. Su propuesta de valor es la **transparencia** en el manejo de fondos comunes: ningún gasto se rinde sin comprobante, las decisiones se votan con un voto por persona y la rendición de cuentas está disponible para todos los vecinos.
+Consorcio Transparente es una plataforma de gestión de propiedad horizontal para edificios de CABA. Su propuesta de valor es la **transparencia** en el manejo de fondos comunes: ningún gasto se rinde sin comprobante, las decisiones se votan con un voto por unidad funcional y doble mayoría (art. 2060 CCyC) y la rendición de cuentas está disponible para todos los vecinos.
 
-Hay dos roles: **Administrador** (la administración del consorcio, Ley 941 de CABA) e **Inquilino** (vecinos, incluidos los propietarios que habitan la unidad). No hay superadministrador: el primer usuario que da de alta un edificio se convierte en su Administrador.
+Hay tres roles: **Administrador** (la administración del consorcio, Ley 941 de CABA), **Propietario** (titular de la unidad funcional: paga las expensas, art. 2048 CCyC, y vota por su unidad; algunos integran el **consejo de propietarios**, art. 2064) e **Inquilino** (ocupante de la unidad: usa los servicios del edificio, pero no paga expensas al consorcio ni vota; el alquiler es un contrato privado con el propietario y el sistema no lo gestiona). Toda cuenta nace Inquilino y el Administrador asigna el rol Propietario. No hay superadministrador: el primer usuario que da de alta un edificio se convierte en su Administrador.
 
 ```mermaid
 flowchart TB
     V["Visitante<br/>(sin sesión)"]
-    I["Inquilino<br/>paga, vota, reclama, reserva"]
+    P["Propietario<br/>paga expensas, vota por su unidad;<br/>consejo: controla la administración"]
+    I["Inquilino<br/>reclama, reserva, publica"]
     A["Administrador<br/>gestiona gastos, cobros, votaciones,<br/>moderación y proveedores"]
     CT(["<b>Consorcio Transparente</b><br/>app Android + web<br/>sobre Firebase"])
     MP["Mercado Pago<br/>Checkout Pro + webhook"]
-    IN["API Series de Tiempo<br/>datos.gob.ar (IPC del INDEC)"]
     FCM["Firebase Cloud Messaging<br/>notificaciones push"]
     V -- "ve la landing, se registra" --> CT
+    P -- "usa" --> CT
     I -- "usa" --> CT
     A -- "administra" --> CT
     CT -- "crea preferencias de pago" --> MP
     MP -- "confirma pagos (webhook)" --> CT
-    CT -- "consulta la variación mensual del IPC" --> IN
     CT -- "envía avisos por tópico" --> FCM
+    FCM -- "push" --> P
     FCM -- "push" --> I
     FCM -- "push" --> A
 ```
@@ -51,11 +52,11 @@ Figura 1. Contexto: actores y sistemas externos.
 
 | Actor o sistema | Relación con Consorcio Transparente | Dónde se ve en el código |
 |---|---|---|
-| Visitante | Ve la landing pública y crea una cuenta de Inquilino. | `web/src/pages/LandingPage.tsx`, `RegisterPage.tsx`, `RegisterActivity.kt` |
-| Inquilino | Paga alquiler/expensas, vota, publica, reserva, reclama, consulta proveedores, protocolos y rendición. | `web/src/pages/inquilino/*`, `ui/*` (Android) |
-| Administrador | Configura el edificio, asigna montos, carga gastos, aprueba pagos, crea votaciones, modera el muro, gestiona tickets y proveedores. | `web/src/pages/*Page.tsx` (panel), `ui/*` (Android) |
-| Mercado Pago | Cobra alquiler/expensas y reparaciones; avisa el resultado por webhook. | `createMercadoPagoPreference`, `createTicketMercadoPagoPreference`, `mercadoPagoWebhook` |
-| datos.gob.ar | Provee la serie `145.3_INGNACUAL_DICI_M_38` (IPC mensual, nivel general). | `fetchLatestIpcPercent` en `functions/index.js` |
+| Visitante | Ve la landing pública, lee los términos y la política de privacidad y crea una cuenta (nace Inquilino) aceptándolos. | `web/src/pages/LandingPage.tsx`, `RegisterPage.tsx`, `RegisterActivity.kt` |
+| Propietario | Paga las expensas, vota por su unidad con su coeficiente, publica, reserva, reclama; si integra el consejo, ve la recaudación y el fondo de reserva. | `web/src/pages/inquilino/*`, `ConsejoPage.tsx`, `ui/*` (Android) |
+| Inquilino | Publica, reserva, reclama, consulta proveedores, protocolos y rendición. | `web/src/pages/inquilino/*`, `ui/*` (Android) |
+| Administrador | Configura el edificio, asigna roles, coeficientes y montos, administra el fondo de reserva, carga gastos, aprueba pagos, crea votaciones, modera el muro, gestiona tickets y proveedores. | `web/src/pages/*Page.tsx` (panel), `ui/*` (Android) |
+| Mercado Pago | Cobra expensas y reparaciones; avisa el resultado por webhook. | `createMercadoPagoPreference`, `createTicketMercadoPagoPreference`, `mercadoPagoWebhook` |
 | Firebase Cloud Messaging | Entrega los avisos push a los tópicos del edificio, del staff y de cada usuario. | `NotificationRepository.kt`, `functions/index.js` |
 
 Fuente: docs/especificacion-funcional.md (secciones 1 y 2) · functions/index.js
@@ -70,12 +71,11 @@ flowchart LR
         AUTH["Firebase Authentication<br/>correo y contraseña"]
         FS[("Cloud Firestore<br/>13 colecciones<br/>firestore.rules")]
         ST[("Cloud Storage<br/>comprobantes y fotos<br/>storage.rules")]
-        CF["Cloud Functions Gen 2<br/>Node.js 20 · 11 funciones"]
+        CF["Cloud Functions Gen 2<br/>Node.js 20 · 9 funciones"]
         FCM2["Cloud Messaging"]
         HOST["Firebase Hosting<br/>consorcio-transparente.web.app"]
     end
     MP2["Mercado Pago"]
-    INDEC["datos.gob.ar"]
     AND -- "SDK Android" --> AUTH
     AND --> FS
     AND --> ST
@@ -87,7 +87,6 @@ flowchart LR
     WEB -- "httpsCallable" --> CF
     WEB -- "build publicado en" --> HOST
     CF -- "Admin SDK" --> MP2
-    CF -- "fetch IPC" --> INDEC
     MP2 -. "webhook" .-> CF
 ```
 
@@ -95,8 +94,8 @@ Figura 2. Contenedores: dos clientes sobre el mismo proyecto de Firebase, sin ba
 
 | Contenedor | Tecnología | Responsabilidad |
 |---|---|---|
-| App Android | Kotlin 2.0.21, AGP 8.11, `minSdk 24`, `targetSdk 36` | Cliente móvil para los dos roles; único cliente con el ciclo completo de tickets y la aprobación de comprobantes. |
-| Web | React 19, TypeScript 6, Vite 8, Tailwind CSS 4, React Router 7 | Cliente web para los dos roles; único con el panel de Unidades, el cálculo de expensas y el historial de IPC. |
+| App Android | Kotlin 2.0.21, AGP 8.11, `minSdk 24`, `targetSdk 36` | Cliente móvil para los tres roles; único cliente con el ciclo completo de tickets y la aprobación de comprobantes. |
+| Web | React 19, TypeScript 6, Vite 8, Tailwind CSS 4, React Router 7 | Cliente web para los tres roles; único con el panel de Unidades, el cálculo de expensas, el fondo de reserva y el panel del consejo. |
 | Firebase Authentication | Correo y contraseña | Identidad de los usuarios; el `uid` es la clave de `users/{uid}`. |
 | Cloud Firestore | Base documental | Datos de negocio; las reglas son la capa de autorización. |
 | Cloud Storage | Archivos | Imágenes de comprobantes, tickets, publicaciones y perfiles. |
@@ -118,7 +117,7 @@ Dentro de la app Android, el estilo es **MVVM en capas** (vista → ViewModel �
 |---|---|---|
 | Firebase como backend único | Servidor propio (Node + base relacional) | Una sola persona desarrolla; Firebase da autenticación, base, archivos, push y funciones sin operar servidores. |
 | Seguridad en `firestore.rules` | Validar sólo en el cliente | Un cliente modificado o una llamada directa a la API no puede saltear las reglas. |
-| Montos de pago calculados en el servidor | Confiar en el monto que manda la app | `createMercadoPagoPreference` lee `rentAmount + expensesAmount` del perfil; el cliente no envía el importe. |
+| Montos de pago calculados en el servidor | Confiar en el monto que manda la app | `createMercadoPagoPreference` lee `expensesAmount` del perfil y exige rol Propietario; el cliente no envía el importe. |
 | Ids con significado (`uid_periodo`, `espacio_fecha_franja`, `responses/{uid}`) | Transacciones o consultas previas | La unicidad la garantiza Firestore al rechazar un documento que ya existe. |
 | Sin capa de dominio ni DI en Android | Clean Architecture + Hilt/Koin | Alcance de MVP; `RepositoryProvider` alcanza para elegir real o mock. |
 | Web sin librería de componentes | Material UI, Bootstrap | Identidad visual propia («Bento Grid») compartida con Android. |
@@ -148,7 +147,7 @@ flowchart TB
         direction TB
         RU["firestore.rules / storage.rules<br/>autorización e invariantes"]
         DB[("Firestore + Storage")]
-        FN["Cloud Functions<br/>tareas programadas, pagos, IPC"]
+        FN["Cloud Functions<br/>tareas programadas, pagos, cierre de votaciones"]
         RU --> DB
         FN --> DB
     end
@@ -178,7 +177,7 @@ Este es el flujo más completo del sistema porque cruza los dos clientes, las re
 ```mermaid
 sequenceDiagram
     autonumber
-    actor I as Inquilino
+    actor I as Propietario
     participant C as App / Web
     participant F as createMercadoPagoPreference
     participant DB as Firestore
@@ -186,7 +185,7 @@ sequenceDiagram
     participant W as mercadoPagoWebhook
     I->>C: «Pagar con Mercado Pago»
     C->>F: httpsCallable({ buildingId, period })
-    F->>DB: lee users/{uid} (rentAmount + expensesAmount)
+    F->>DB: lee users/{uid} (rol PROPIETARIO, expensesAmount)
     F->>DB: crea payments/{uid}_{period} (MERCADO_PAGO, A_VERIFICAR)
     F->>MP: crea preferencia (external_reference = buildingId_uid_period)
     MP-->>F: init_point (URL de checkout)
@@ -201,12 +200,12 @@ sequenceDiagram
     DB-->>C: «Pagado el … por …»
 ```
 
-Figura 4. Pago de alquiler/expensas con Mercado Pago (HU-03 + HU-04).
+Figura 4. Pago de expensas con Mercado Pago (HU-03 + HU-04).
 
 Puntos de diseño del flujo:
 
-- **El monto nunca viaja desde el cliente.** La función lo calcula con los datos del perfil, que el Inquilino no puede modificar (la regla de `users/{uid}` le prohíbe cambiar `rentAmount`, `expensesAmount` y `coefficient`).
-- **Un pago por persona y período.** El id `{uid}_{period}` impide duplicados; si se cierra el checkout sin pagar, reintentar reutiliza el mismo documento.
+- **El monto nunca viaja desde el cliente.** La función lo calcula con los datos del perfil, que el propio usuario no puede modificar (la regla de `users/{uid}` le prohíbe cambiar `role`, `expensesAmount`, `coefficient` y `councilMember`). Ejecutado en el emulador: CF-01 a CF-08 del documento «Casos de prueba».
+- **Un pago por propietario y período.** El id `{uid}_{period}` impide duplicados; si se cierra el checkout sin pagar, reintentar reutiliza el mismo documento.
 - **El webhook es la única fuente de verdad del «PAGADO»** por Mercado Pago; el Administrador no interviene. Por transferencia, en cambio, el Administrador aprueba o rechaza el comprobante desde el Panel de cobros (Android).
 - El mismo webhook atiende los pagos de reparaciones: rutea por el prefijo de `external_reference` (`ticket_…`) hacia `resolveTicketPayment`, que marca el ticket como `RESUELTO`.
 
@@ -263,21 +262,23 @@ Firebase Authentication con correo y contraseña en los dos clientes. La sesión
 
 ### 8.2 Autorización (reglas de Firestore)
 
-Las reglas definen cinco funciones auxiliares (`isSignedIn`, `myProfile`, `myRole`, `isAdmin`, `belongsToBuilding`) y aplican estas invariantes:
+Las reglas definen siete funciones auxiliares (`isSignedIn`, `myProfile`, `myRole`, `isAdmin`, `belongsToBuilding`, `isOwner`, `isCouncilMember`) y aplican estas invariantes:
 
 | Invariante | Regla |
 |---|---|
 | Aislamiento entre edificios | Toda subcolección de `buildings/{id}` exige `belongsToBuilding(id)`. |
-| Un inquilino no ve datos financieros ajenos | `users/{uid}`: sólo lo lee el propio usuario o el Administrador de su edificio. |
-| Nadie se cambia el rol ni el monto | El propio usuario no puede modificar `role`, `rentAmount`, `expensesAmount` ni `coefficient`. |
+| Un vecino no ve datos financieros ajenos | `users/{uid}`: sólo lo lee el propio usuario o el Administrador de su edificio. |
+| Nadie se cambia el rol ni el monto | El propio usuario no puede modificar `role`, `expensesAmount`, `coefficient` ni `councilMember`; toda cuenta se crea `INQUILINO`. |
 | *Bootstrap* del Administrador | Un `INQUILINO` sin edificio puede pasar a `ADMINISTRADOR` sólo al asignarse el edificio que acaba de crear. |
 | Gasto verificado con comprobante (HU-01) | `create` de `expenses` con `status == "VERIFICADO"` exige `receiptUrl` no vacío. |
-| Un voto por persona (HU-02) | `responses/{voterUid}` exige `voterUid == request.auth.uid`; no se puede editar ni borrar. |
+| Un voto por unidad (HU-02, art. 2060 CCyC) | `responses/{voterUid}` exige `voterUid == request.auth.uid`, rol `PROPIETARIO` con coeficiente y que el coeficiente del voto sea el del perfil; no se puede editar ni borrar. |
 | Votación con 2+ opciones | `options.size() >= 2`, sólo Administrador. |
 | Moderación previa (HU-05) | Una publicación sólo se crea `PENDIENTE`; el autor no puede aprobarla. |
 | Sin doble reserva (HU-06) | El id `{espacio}_{fecha}_{franja}` hace que la segunda reserva choque. |
-| Pago por transferencia íntegro | El monto debe ser `rentAmount + expensesAmount` del propio perfil y el id `{uid}_{periodo}`. |
-| Ajustes de IPC inviolables | `rentAdjustments`: `allow write: if false` (sólo el servidor con Admin SDK). |
+| Cancelación con 24 h (HU-06) | El autor sólo borra su reserva si `request.time + 24 h` es anterior al inicio de la franja (DEF-03). |
+| Pago por transferencia íntegro | Sólo el `PROPIETARIO` paga; el monto debe ser `expensesAmount` del propio perfil y el id `{uid}_{periodo}`. |
+| Fondo de reserva auditable (art. 2050 CCyC) | `reserveFundMovements`: sólo el Administrador escribe y todo `RETIRO` exige comprobante; lo lee todo el edificio. |
+| Consejo de propietarios | `isCouncilMember()` permite leer los pagos del edificio, sin escribir. |
 | Proveedores | Lectura para cualquier usuario con sesión; escritura sólo Administrador. |
 
 ### 8.3 Archivos y datos personales
@@ -290,7 +291,7 @@ Las reglas definen cinco funciones auxiliares (`isSignedIn`, `myProfile`, `myRol
 
 ### 8.4 Verificación de las reglas
 
-`web/tests/firestore-rules.test.ts` prueba 37 casos de las reglas contra el emulador real de Firestore; la última corrida (01/12/2026) pasó completa. Ver el documento «Casos de prueba».
+`web/tests/firestore-rules.test.ts` prueba 55 casos de las reglas contra el emulador real de Firestore; la última corrida (11/12/2026) pasó completa. Ver el documento «Casos de prueba».
 
 Fuente: firestore.rules · storage.rules · web/tests/firestore-rules.test.ts · README.md (secrets)
 
@@ -308,14 +309,12 @@ Fuente: firestore.indexes.json · ConsorcioApp.kt · web/src/hooks/*.ts · fireb
 
 | Función | Tipo | Disparador | Qué hace |
 |---|---|---|---|
-| `closeExpiredVotes` | `onSchedule` | Cada 15 minutos | Cierra votaciones vencidas, guarda `finalCounts` y avisa al tópico del edificio. |
-| `sendDueDateReminders` | `onSchedule` | Todos los días 09:00 | Avisa cuando faltan `reminderDaysBefore` días para el vencimiento de alquiler/expensas. |
+| `closeExpiredVotes` | `onSchedule` | Cada 15 minutos | Cierra votaciones vencidas, computa la doble mayoría (`tallyDoubleMajority`), guarda `finalCounts`, `finalCoefficients` y `approvedIndex` y avisa el resultado al tópico del edificio. |
+| `sendDueDateReminders` | `onSchedule` | Todos los días 09:00 | Avisa cuando faltan `reminderDaysBefore` días para el vencimiento de las expensas. |
 | `sendBirthdayReminders` | `onSchedule` | Todos los días 09:00 | Avisa al edificio quién cumple años hoy. |
 | `deleteOldPosts` | `onSchedule` | Todos los días 03:00 | Borra publicaciones del muro con más de 30 días. |
-| `applyMonthlyRentIpcIncrease` | `onSchedule` | Día 1 de cada mes, 03:00 | Aplica el IPC del INDEC al alquiler de cada inquilino y registra `rentAdjustments`. |
-| `applyManualRentIpcIncrease` | `onCall` | Administrador desde Unidades (web) | Mismo cálculo con un porcentaje cargado a mano si la API falló. |
 | `onTicketCreated` | `onDocumentCreated` | Alta de un ticket | Avisa al tópico `building_{id}_staff`. |
-| `onTicketStatusChanged` | `onDocumentUpdated` | Cambio de `status` de un ticket | Avisa al tópico `user_{uid}` del inquilino. |
+| `onTicketStatusChanged` | `onDocumentUpdated` | Cambio de `status` de un ticket | Avisa al tópico `user_{uid}` de quien reportó. |
 | `createMercadoPagoPreference` | `onCall` | Botón «Pagar con Mercado Pago» | Crea el pago `A_VERIFICAR` y la preferencia de Checkout Pro. |
 | `createTicketMercadoPagoPreference` | `onCall` | Botón de pago en un ticket `A_COBRAR` | Crea la preferencia para que pague quien reportó. |
 | `mercadoPagoWebhook` | `onRequest` (HTTP pública) | Notificación de Mercado Pago | Valida la firma y marca el pago o el ticket como resuelto. |
@@ -382,19 +381,22 @@ Fuente: app/build.gradle.kts · web/.env.example · web/src/firebase.ts · util/
 | ADR-02 | Flavor `mock` con repositorios en memoria | 19/10/2026 | Se puede demostrar la app sin proyecto de Firebase. |
 | ADR-03 | Mercado Pago Checkout Pro + webhook | 21/10/2026 | Ningún dato de tarjeta toca el sistema; el monto se calcula en el servidor. |
 | ADR-04 | Web sobre el mismo proyecto de Firebase | 22/10/2026 | Paridad de funciones sin duplicar backend; cada pantalla web replica la forma de documento de Android. |
-| ADR-05 | Eliminar el rol Encargado | 10/11/2026 | Dos roles; no había permisos que lo distinguieran del Administrador. |
+| ADR-05 | Eliminar el rol Encargado | 10/11/2026 | No había permisos que lo distinguieran del Administrador. |
 | ADR-06 | Sacar la alícuota y volver a montos manuales | 11/11/2026 | Se borraron `units` y `liquidaciones`; luego el coeficiente volvió en `users`. |
-| ADR-07 | Alquiler actualizado por IPC en el servidor | 28/11/2026 | Registro auditable por inquilino y mes en `rentAdjustments`. |
+| ADR-07 | Alquiler actualizado por IPC en el servidor | 28/11/2026 | **Revertida** por ADR-09. |
 | ADR-08 | Expensas = gastos verificados × coeficiente + imputados | 28/11/2026 | Cálculo puro con tests (`lib/expensasLiquidacion.ts`); sólo gastos con comprobante entran. |
+| ADR-09 | Dominio de propiedad horizontal: sin alquiler, roles Propietario e Inquilino, voto por unidad con doble mayoría | 11/12/2026 | Corrección del docente. El consorcio no cobra alquiler (se quitaron `rentAmount`, `rentAdjustments` y las funciones de IPC); paga y vota el propietario (arts. 2048 y 2060 CCyC); consejo como marca sobre el propietario. |
+| ADR-10 | Fondo de reserva como porcentaje de la expensa | 11/12/2026 | El aporte se calcula con la expensa y se registra en `reserveFundMovements` con id = período (recalcular no duplica); retiros con comprobante. |
+| ADR-11 | Términos y política de privacidad en un solo origen | 11/12/2026 | Los markdown de `web/src/legal/` los sirven la web y la APK (como assets); la aceptación queda en el perfil con versión y fecha. |
 
 Fuente: git log · docs/roadmap.md
 
 ## 14. Limitaciones y diferencias entre la documentación y el código
 
-1. **Sin tests en Android**: las carpetas `test`/`androidTest` están vacías; la verificación de la app es manual en el emulador.
-2. **Funciones no probadas en un proyecto real con Mercado Pago**: el webhook y las preferencias se validaron con `node --check`, lectura de código y el emulador (que devuelve `unavailable` sin credenciales).
+1. **Sin tests unitarios en Android**: las carpetas `test`/`androidTest` están vacías; la app se verifica con recorridos automatizados por adb, con datos en memoria y contra el Emulator Suite (`pruebas/apk-emulador.py`).
+2. **Pago real con Mercado Pago sin completar**: todas las funciones se ejecutaron en el emulador (`functions/test/emulator-integration.cjs`, 22 casos), incluidas las validaciones de rol y monto; completar un pago y recibir el webhook firmado necesita credenciales de prueba y una URL pública.
 3. **Recordatorio de vencimiento simplificado**: compara sólo el número de día; en un mes con menos días que el día configurado no se dispara.
-4. **Asimetrías entre plataformas** (decididas, no olvidos): el ciclo completo de tickets y la aprobación de comprobantes están sólo en Android; Unidades, el cálculo de expensas, el historial de IPC y la derivación de reclamos sólo en la web.
-5. **Documentación desactualizada**: el `README.md` todavía dice que HU-03, HU-04, HU-07 y HU-08 «no tienen pantalla»; el código y `docs/roadmap.md` las muestran implementadas. La landing pública menciona «encargados», un rol que ya no existe.
+4. **Asimetrías entre plataformas** (decididas, no olvidos): el ciclo completo de tickets y la aprobación de comprobantes están sólo en Android; Unidades, el cálculo de expensas, el fondo de reserva, el panel del consejo y la derivación de reclamos sólo en la web.
+5. **Documentación**: las diferencias de la versión 1.0 (README y landing) se corrigieron.
 6. **Código heredado**: `Liquidacion.kt` y `getLatestLiquidacionTenants` leen una colección eliminada.
-7. **Fondo de reserva** (art. 2050 CCyC): diseñado en `docs/superpowers/specs/2026-11-30-fondo-de-reserva-design.md`, sin implementar.
+7. **Inscripción de la base de datos** (Ley 25.326): los términos y la política están publicados, pero la inscripción ante la AAIP es un trámite del responsable, previo a operar con datos reales (documento «Marco legal»).

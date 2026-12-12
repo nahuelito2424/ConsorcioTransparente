@@ -283,7 +283,7 @@ A diferencia de un prototipo de baja o media fidelidad, este proyecto llega a la
 
 ![Figura 1. Landing pública de la web.](capturas/web_landing.png)
 
-![Figura 2. Inicio de la app Android.](capturas/apk_inq_inicio.png "phone")
+![Figura 2. Inicio de la app Android (Propietario, contra Firebase).](capturas/apk_emu_prop_inicio.png "phone")
 
 </div>
 

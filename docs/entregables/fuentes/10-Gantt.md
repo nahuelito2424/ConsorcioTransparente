@@ -53,11 +53,12 @@ flowchart LR
     F5 --> F5b["5.2 Perfil y cumpleaños"]
     F5 --> F5c["5.3 Rendición e historial"]
     F6 --> F6a["6.1 Coeficiente de copropiedad"]
-    F6 --> F6b["6.2 Alquiler por IPC"]
+    F6 --> F6b["6.2 Alquiler por IPC (quitado el 11/12)"]
     F6 --> F6c["6.3 Expensas dinámicas"]
     F7 --> F7a["7.1 Pruebas y corrección"]
     F7 --> F7b["7.2 Documentación y entregables"]
-    F7 --> F7c["7.3 Despliegue y defensa"]
+    F7 --> F7d["7.3 Correcciones del docente"]
+    F7 --> F7c["7.4 Despliegue y defensa"]
 ```
 
 Figura 1. EDT del proyecto en siete fases.
@@ -67,10 +68,10 @@ Figura 1. EDT del proyecto en siete fases.
 | 1.1–1.3 | Planificación | Especificación funcional, plan de gestión, presentación | Nahuel Martín Ramallo |
 | 2.1–2.3 | MVP Android | APK con HU-01, 02, 05, 06, 09, 10 | Nahuel Martín Ramallo |
 | 3.1–3.4 | Pagos e integraciones | HU-03, HU-04, HU-07, HU-08; Cloud Functions | Nahuel Martín Ramallo |
-| 4.1–4.3 | Web | Web para los dos roles, tests de reglas | Nahuel Martín Ramallo |
+| 4.1–4.3 | Web | Web para Administrador e Inquilino, tests de reglas | Nahuel Martín Ramallo |
 | 5.1–5.3 | Rediseño y comunidad | Identidad «Bento Grid», perfil, cumpleaños, rendición | Nahuel Martín Ramallo |
-| 6.1–6.3 | Finanzas avanzadas | Coeficiente, IPC, cálculo de expensas | Nahuel Martín Ramallo |
-| 7.1–7.3 | Cierre | 12 documentos, pruebas, despliegue, defensa | Nahuel Martín Ramallo |
+| 6.1–6.3 | Finanzas avanzadas | Coeficiente, IPC (quitado en 7.3), cálculo de expensas | Nahuel Martín Ramallo |
+| 7.1–7.4 | Cierre | Documentos, pruebas, correcciones del docente (dominio, legal, pruebas en ejecución, fondo de reserva), despliegue, defensa | Nahuel Martín Ramallo |
 
 <div class="landscape">
 
@@ -102,9 +103,10 @@ gantt
     Web v6 a v10 (muro, visor, coeficiente, IPC, expensas) :done, e1, 2026-11-28, 1d
     Diseño del fondo de reserva               :done, e2, 2026-11-30, 1d
     section 7. Cierre
-    Pruebas de punta a punta y entregables    :active, f1, 2026-12-01, 2026-12-04
+    Pruebas de punta a punta y entregables    :done, f1, 2026-12-01, 2026-12-04
     Corrección de defectos DEF-01 y DEF-02    :done, f2, 2026-12-01, 1d
-    DEF-03 (24 h en reglas)                   :f2b, 2026-12-07, 2026-12-09
+    DEF-03 (24 h en reglas)                   :done, f2b, 2026-12-07, 2026-12-09
+    Correcciones del docente                  :done, f2c, 2026-12-11, 1d
     Despliegue final (reglas, functions, hosting) :f3, 2026-12-10, 2026-12-11
     Ensayo y defensa                          :crit, f4, 2026-12-14, 2026-12-18
 ```
@@ -165,6 +167,8 @@ Figura 3. Barras de desarrollo por plataforma, reconstruidas de los commits.
 | 01–02/11/2026 | 15 | Modernización visual, web v2 (paridad del Inquilino), Bento Grid Android. |
 | 10–11/11/2026 | 13 | Web v3 a v5, perfil y cumpleaños, logo, Mercado Pago en la web, eliminación del rol Encargado. |
 | 28/11/2026 | 5 | Web v6 a v10: muro, visor con zoom, coeficiente, IPC, expensas dinámicas. |
+| 01–09/12/2026 | — | Pruebas de punta a punta, entregables, DEF-01 a DEF-03. |
+| 11/12/2026 | 6 | Correcciones del docente: sin alquiler ni IPC, roles Propietario e Inquilino con consejo, voto por unidad con doble mayoría, fondo de reserva, términos y política de privacidad, pruebas de la APK contra Firebase y de las Cloud Functions en ejecución (DEF-04). |
 
 Fuente: git log --format='%ad|%s' --date=short
 
@@ -176,10 +180,11 @@ Fuente: git log --format='%ad|%s' --date=short
 | H2 | MVP Android funcionando | 16/09/2026 | <span class="b ok">CUMPLIDO</span> | Seis historias de punta a punta. |
 | H3 | Pagos integrados | 21/10/2026 | <span class="b ok">CUMPLIDO</span> | Transferencia y Mercado Pago. |
 | H4 | 10 de 10 historias de usuario | 22/10/2026 | <span class="b ok">CUMPLIDO</span> | HU-07 cierra el catálogo. |
-| H5 | Web publicada para los dos roles | 01/11/2026 | <span class="b ok">CUMPLIDO</span> | Paridad del Inquilino. |
+| H5 | Web publicada para Administrador e Inquilino | 01/11/2026 | <span class="b ok">CUMPLIDO</span> | Paridad del Inquilino. |
 | H6 | Identidad visual unificada | 10/11/2026 | <span class="b ok">CUMPLIDO</span> | Bento Grid en web y Android. |
 | H7 | Expensas dinámicas | 28/11/2026 | <span class="b ok">CUMPLIDO</span> | Cálculo por coeficiente con tests. |
-| H8 | Entregables documentales | 04/12/2026 | <span class="b par">EN CURSO</span> | 12 documentos de este paquete. |
+| H8 | Entregables documentales | 04/12/2026 | <span class="b ok">CUMPLIDO</span> | Documentos de este paquete. |
+| H8b | Correcciones del docente | 11/12/2026 | <span class="b ok">CUMPLIDO</span> | Dominio, marco legal, pruebas en ejecución y fondo de reserva; entregables versión 1.1. |
 | H9 | Versión final desplegada | 11/12/2026 | <span class="b no">PENDIENTE</span> | Reglas, functions y hosting en producción. |
 | H10 | Defensa de la tesis | Semana del 14/12/2026 | <span class="b no">PENDIENTE</span> | Presentación ante el tribunal. |
 
@@ -189,7 +194,7 @@ Las tareas encadenadas sin holgura fueron las que habilitaban el cobro, que es e
 
 ```mermaid
 flowchart TB
-    A["MVP Android<br/>16/09"] --> B["HU-03 transferencia<br/>20/10"] --> C["HU-04 Mercado Pago<br/>21/10"] --> D["Web v1 panel<br/>22–24/10"] --> E["Coeficiente + IPC<br/>28/11"] --> F["Expensas dinámicas<br/>28/11"] --> G["Pruebas y entregables<br/>01–04/12"] --> H["Despliegue<br/>10–11/12"] --> I["Defensa<br/>14–18/12"]
+    A["MVP Android<br/>16/09"] --> B["HU-03 transferencia<br/>20/10"] --> C["HU-04 Mercado Pago<br/>21/10"] --> D["Web v1 panel<br/>22–24/10"] --> E["Coeficiente<br/>28/11"] --> F["Expensas dinámicas<br/>28/11"] --> G["Pruebas y entregables<br/>01–04/12"] --> H["Despliegue<br/>10–11/12"] --> I["Defensa<br/>14–18/12"]
 ```
 
 Figura 4. Ruta crítica del proyecto.
@@ -204,8 +209,9 @@ Figura 4. Ruta crítica del proyecto.
 |---|---|---|---|---|---|---|
 | 7.1 | Pruebas de punta a punta y entregables (12 documentos) | 01/12 | 04/12 | 4 días | H7 | Autor |
 | 7.2 | Corregir DEF-01 (registro) y DEF-02 (Inicio en $ 0) — **hecho el 01/12** | 01/12 | 01/12 | 1 día | 7.1 | Autor |
-| 7.2b | Llevar el margen de 24 h de las reservas a las reglas (DEF-03) | 07/12 | 09/12 | 3 días | 7.2 | Autor |
-| 7.3 | Volver a correr las 93 pruebas | 09/12 | 09/12 | 1 día | 7.2 | Autor |
+| 7.2b | Llevar el margen de 24 h de las reservas a las reglas (DEF-03) — **hecho** | 07/12 | 09/12 | 3 días | 7.2 | Autor |
+| 7.2c | Correcciones del docente: dominio, marco legal, pruebas de APK contra Firebase y de Cloud Functions, fondo de reserva — **hecho** | 11/12 | 11/12 | 1 día | 7.2b | Autor |
+| 7.3 | Volver a correr las pruebas (161 casos) — **hecho** | 11/12 | 11/12 | 1 día | 7.2c | Autor |
 | 7.4 | Desplegar reglas, índices, functions (plan Blaze + secretos) y hosting | 10/12 | 11/12 | 2 días | 7.3 | Autor |
 | 7.5 | Generar el APK final y verificarlo en un teléfono real | 11/12 | 11/12 | 1 día | 7.4 | Autor |
 | 7.6 | Ensayo de la presentación y defensa | 14/12 | 18/12 | 5 días | 7.5 | Autor, tribunal |

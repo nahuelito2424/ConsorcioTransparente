@@ -100,7 +100,7 @@ function ExpenseFields({
       {setImputedToUid && residentOptions && (
         <>
           <label className="block text-xs uppercase tracking-wide text-text-secondary mb-1">
-            ¿Es un gasto individual de un inquilino?
+            ¿Es un gasto individual de una unidad?
           </label>
           <div className="mb-4">
             <Select
@@ -112,7 +112,7 @@ function ExpenseFields({
           </div>
           {imputedToUid && (
             <p className="text-xs text-text-secondary mb-4 -mt-2">
-              No se prorratea entre todos: se suma completo sólo a la liquidación de este inquilino.
+              No se prorratea entre todos: se suma completo sólo a la liquidación de este propietario.
             </p>
           )}
         </>
