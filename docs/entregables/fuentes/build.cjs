@@ -16,9 +16,10 @@ const MERMAID = pathToFileURL(path.join(VENDOR, "package/dist/mermaid.min.js")).
 const META = {
   proyecto: "Consorcio Transparente — Tesis",
   autor: "Nahuel Martín Ramallo",
+  docente: "Gabriel Ernesto Cavasso",
   carrera: "Analista de Sistemas · Escuela Da Vinci",
   version: "1.1",
-  fecha: "11 de diciembre de 2026",
+  fecha: "12 de diciembre de 2026",
   base: "rama feature/correcciones-profe: correcciones del docente (dominio, legal, pruebas, fondo de reserva)",
 };
 
@@ -74,6 +75,7 @@ function build(md) {
     ["PROYECTO", META.proyecto],
     ["DOCUMENTO", fm.titulo],
     ["AUTOR", META.autor],
+    ["DOCENTE", META.docente],
     ["CARRERA", META.carrera],
     ["VERSIÓN", META.version],
     ["FECHA", META.fecha],

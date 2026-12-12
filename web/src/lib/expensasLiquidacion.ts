@@ -19,7 +19,7 @@ export interface TenantLiquidacion {
 
 export interface ExpensasLiquidacionResult {
   /** Total de gastos VERIFICADO del período que SÍ se prorratean (excluye los
-   * imputados individualmente a un inquilino puntual). */
+   * imputados individualmente a una unidad puntual). */
   gastosComunes: number;
   /** uid -> desglose y nuevo expensesAmount (`total`), sólo si missingCoefficients
    * está vacío. */
@@ -31,13 +31,27 @@ export interface ExpensasLiquidacionResult {
   /** Si no está vacío, no se puede calcular todavía — hay que cargar el coeficiente
    * de estos inquilinos primero (pedido explícito del usuario). */
   missingCoefficients: MissingCoefficient[];
+  /** Gastos individuales del período que no se le pueden cobrar a nadie (quien reportó
+   * no tiene unidad, o su unidad no tiene propietario registrado). No bloquean el
+   * cálculo, pero GastosPage los avisa: si no, esa plata se perdería en silencio. */
+  gastosSinPropietario: Expense[];
+}
+
+/** Piso y letra son texto libre ("4", "b "): se comparan sin espacios ni mayúsculas. */
+function unitKey(r: UserProfile): string {
+  const clean = (s?: string) => (s ?? "").replace(/\s+/g, "").toUpperCase();
+  const floor = clean(r.floor);
+  const letter = clean(r.letter);
+  return floor || letter ? `${floor}|${letter}` : "";
 }
 
 /**
  * expensa_unidad = gastos comunes a prorratear × coeficiente de copropiedad de la
  * unidad (fórmula dada por el usuario) + lo que se le imputó individualmente (gastos
- * de buildings/{id}/expenses con imputedToUid == uid, que no entran en gastosComunes
- * ni se prorratean — van completos a esa única cuenta). Sólo gastos VERIFICADO (con
+ * de buildings/{id}/expenses con imputedToUid, que no entran en gastosComunes ni se
+ * prorratean — van completos a esa única unidad). Si el imputado es un INQUILINO (la app
+ * guarda a quien reportó el reclamo), lo paga el PROPIETARIO de su misma unidad: ante el
+ * consorcio el obligado es él (art. 2048 CCyC); `residents` tiene que traer a los dos. Sólo gastos VERIFICADO (con
  * comprobante, HU-01) del período pedido. Sólo valida/calcula para residentes con
  * una unidad ya asignada (floor o letter cargado, mismo criterio que
  * InicioPage.tsx/assignedResidents) — a alguien sin unidad asignada todavía no tiene
@@ -67,15 +81,27 @@ export function calcularExpensasLiquidacion(
     .filter((r) => !r.coefficient)
     .map((r) => ({ uid: r.uid, fullName: r.fullName || r.email }));
 
+  const ownerToCharge = (imputedToUid: string): string | undefined => {
+    if (assigned.some((r) => r.uid === imputedToUid)) return imputedToUid;
+    const imputed = residents.find((r) => r.uid === imputedToUid);
+    const key = imputed ? unitKey(imputed) : "";
+    return key ? assigned.find((r) => unitKey(r) === key)?.uid : undefined;
+  };
+  const individualByOwner = new Map<string, number>();
+  const gastosSinPropietario: Expense[] = [];
+  for (const e of individuales) {
+    const ownerUid = ownerToCharge(e.imputedToUid!);
+    if (ownerUid) individualByOwner.set(ownerUid, (individualByOwner.get(ownerUid) ?? 0) + e.amount);
+    else gastosSinPropietario.push(e);
+  }
+
   const perTenant: Record<string, TenantLiquidacion> = {};
   let reserveFundTotal = 0;
   if (missingCoefficients.length === 0) {
     for (const resident of assigned) {
       const rawShare = gastosComunes * ((resident.coefficient ?? 0) / 100);
       const rawReserve = rawShare * (reserveFundPercent / 100);
-      const rawIndividual = individuales
-        .filter((e) => e.imputedToUid === resident.uid)
-        .reduce((sum, e) => sum + e.amount, 0);
+      const rawIndividual = individualByOwner.get(resident.uid) ?? 0;
       const share = Math.round(rawShare);
       const individual = Math.round(rawIndividual);
       const total = Math.round(rawShare + rawReserve + rawIndividual);
@@ -87,5 +113,5 @@ export function calcularExpensasLiquidacion(
     }
   }
 
-  return { gastosComunes, perTenant, missingCoefficients, reserveFundTotal };
+  return { gastosComunes, perTenant, missingCoefficients, reserveFundTotal, gastosSinPropietario };
 }

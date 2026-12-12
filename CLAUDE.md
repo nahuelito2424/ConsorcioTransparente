@@ -50,8 +50,8 @@ concepto volvió después con su nombre técnico correcto, coeficiente de coprop
 más abajo), y ahora sí calcula: expensas = gastos comunes VERIFICADO del período ×
 coeficiente de cada propietario, más el aporte al fondo de reserva (% sobre esa parte,
 `buildings/{id}.reserveFundPercent`, art. 2050 CCyC) y lo que se le haya imputado
-individualmente — "Gastos
-del mes" tiene el botón "Calcular y aplicar" que lo escribe en
+individualmente (si se imputó a un inquilino, lo paga el propietario de su misma unidad)
+— "Gastos del mes" tiene el botón "Calcular y aplicar" que lo escribe en
 `users/{uid}.expensesAmount`, el desglose en `expensasLiquidaciones/{uid}_{periodo}` y
 el aporte en `reserveFundMovements/{periodo}` (ver `lib/expensasLiquidacion.ts`); los
 retiros del fondo exigen comprobante en `firestore.rules`. El campo de Unidades sigue

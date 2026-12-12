@@ -14,9 +14,9 @@ const { marked } = require(path.join(process.env.VENDOR, "m/package/lib/marked.c
 const SRC = __dirname;
 const OUT = path.join(SRC, "..", "PL04-Propuesta-de-Proyecto-Consorcio-Transparente.docx");
 const VERSION = "1.1";
-// Docente a cargo, tal como figura en la carátula. Vacío = la carátula muestra sólo la
-// materia (la versión 1.0 tenía cargado otro docente: corrección del 11/12/2026).
-const DOCENTE = process.env.DOCENTE || "";
+// Docente a cargo, tal como figura en la carátula (la versión 1.0 tenía cargado otro:
+// corrección del 12/12/2026).
+const DOCENTE = process.env.DOCENTE || "Gabriel Ernesto Cavasso";
 
 // Paleta tomada del PL04 de ejemplo.
 const C = {

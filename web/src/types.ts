@@ -96,9 +96,9 @@ export type ExpenseCategory =
 export type ExpenseStatus = "VERIFICADO" | "BLOQUEADO";
 
 /** buildings/{buildingId}/expenses/{expenseId}. `imputedToUid` (backlog "Expensas
- * dinámicas"): si está cargado, este gasto es individual de ese inquilino — no entra
- * en los gastos comunes a prorratear, se suma completo sólo a su propia liquidación
- * (ver lib/expensasLiquidacion.ts). Vacío/sin cargar = gasto general del edificio,
+ * dinámicas"): si está cargado, este gasto es individual de la unidad de ese residente —
+ * no entra en los gastos comunes a prorratear, se suma completo a la liquidación del
+ * propietario de esa unidad (ver lib/expensasLiquidacion.ts). Vacío/sin cargar = gasto general del edificio,
  * como siempre. */
 export interface Expense {
   id: string;

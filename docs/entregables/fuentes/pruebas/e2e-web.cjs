@@ -250,6 +250,45 @@ async function expectText(p, text, timeout = 6000) {
     return { page: p, detail: "La consejera ve la recaudación del período y el saldo del fondo de reserva; un propietario que no integra el consejo no accede." };
   }, browser);
 
+  await run("E2E-19", "El gasto individual de un inquilino lo paga el propietario de su unidad", async (b) => {
+    // Va último porque «Calcular y aplicar» cambia las expensas de la semilla. Deja en la
+    // base lo que escribe la app al saldar un ticket: el gasto imputado a quien reportó.
+    const MODS = require("path").resolve(__dirname, "../../../../web/node_modules") + "/";
+    process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
+    const { initializeApp } = require(MODS + "firebase-admin/lib/app");
+    const { getFirestore, Timestamp } = require(MODS + "firebase-admin/lib/firestore");
+    initializeApp({ projectId: "demo-consorcio-transparente" });
+    const db = getFirestore();
+    const B = "buildings/building-demo";
+    const inq = { email: "x@test.com", role: "INQUILINO", buildingId: "building-demo", unitId: "", expensesAmount: 0, coefficient: 0 };
+    await db.doc("users/e2e-inq-7c").set({ ...inq, uid: "e2e-inq-7c", fullName: "Inquilino del 7C", floor: "7", letter: "c" });
+    await db.doc("users/e2e-inq-9z").set({ ...inq, uid: "e2e-inq-9z", fullName: "Inquilino del 9Z", floor: "9", letter: "Z" });
+    const gasto = (id, description, amount, uid) => db.doc(`${B}/expenses/${id}`).set({ description, category: "PLOMERIA", providerName: "", amount, receiptUrl: "https://example.com/c.jpg", status: "VERIFICADO", createdByUid: "admin", imputedToUid: uid, createdAt: Timestamp.now() });
+    await gasto("e2e-g-7c", "Canilla rota en el 7C", 50000, "e2e-inq-7c");
+    await gasto("e2e-g-9z", "Vidrio roto en el 9Z", 8000, "e2e-inq-9z");
+
+    const p = await login(b, "admin@test.com");
+    await p.goto(BASE + "/gastos");
+    await expectText(p, "No se le cobran a nadie");
+    const aviso = await p.getByText("No se le cobran a nadie").innerText();
+    const fail = (m) => { const e = new Error(m); e.page = p; throw e; };
+    if (!aviso.includes("9Z") || aviso.includes("7C")) fail(`Aviso inesperado: ${aviso}`);
+    await p.getByRole("button", { name: /Calcular y aplicar/ }).click();
+    await expectText(p, "Expensas actualizadas para 4 propietario(s)");
+    const juan = (await db.collection("users").where("email", "==", "propietario2@test.com").get()).docs[0];
+    const hoy = new Date();
+    const per = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}`;
+    const liq = (await db.doc(`${B}/expensasLiquidaciones/${juan.id}_${per}`).get()).data();
+    if (liq.individual !== 50000 || liq.total !== liq.share + liq.reserveContribution + 50000 || juan.data().expensesAmount !== liq.total)
+      fail(`Juan (7C): individual ${liq.individual}, total ${liq.total}, expensas ${juan.data().expensesAmount}`);
+    const otros = (await db.collection(`${B}/expensasLiquidaciones`).where("period", "==", per).get()).docs.filter((d) => d.id !== `${juan.id}_${per}` && d.data().individual !== 0);
+    if (otros.length) fail("Se le cobró el gasto a otro propietario");
+    const inqui = (await db.doc("users/e2e-inq-7c").get()).data();
+    if (inqui.expensesAmount !== 0) fail("Se le cobró al inquilino");
+    await p.getByText("Expensas actualizadas para").scrollIntoViewIfNeeded();
+    return { page: p, detail: `A Juan Pereyra (propietario del 7C) se le suman los $ 50.000 completos (total $ ${liq.total.toLocaleString("es-AR")}); al inquilino y al resto, nada. El gasto del 9Z, unidad sin propietario registrado, aparece en un aviso.` };
+  }, browser);
+
   fs.writeFileSync(`${OUT}/e2e.json`, JSON.stringify({ fecha: new Date().toISOString(), results }, null, 2));
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

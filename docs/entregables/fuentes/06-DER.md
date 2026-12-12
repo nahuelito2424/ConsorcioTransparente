@@ -386,7 +386,7 @@ Cada tabla lista los campos del documento con su tipo en Firestore, si es obliga
 | `receiptUrl` | string | Sí\* si `VERIFICADO` | `""` | Foto del comprobante (Storage `receipts/{buildingId}/`). |
 | `status` | string | Sí | `BLOQUEADO` | `VERIFICADO` sólo si hay comprobante (regla HU-01). |
 | `createdByUid` | string | Sí | `""` | Quién lo cargó. |
-| `imputedToUid` | string | No | `""` | Si tiene valor, es un gasto individual de esa unidad (su propietario) y no se prorratea. |
+| `imputedToUid` | string | No | `""` | Si tiene valor, es un gasto individual de la unidad de ese residente y no se prorratea: lo paga su propietario, aunque el uid sea del inquilino que reportó. |
 | `createdAt` | timestamp | Sí | servidor | Fecha de carga; define el período del gasto. |
 
 ### 5.4 `buildings/{id}/payments/{uid}_{periodo}` — Pago

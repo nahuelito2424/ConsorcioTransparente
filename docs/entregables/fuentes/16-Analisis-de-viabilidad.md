@@ -7,7 +7,7 @@ subtitulo: Viabilidad técnica, económica, operativa, legal y temporal de Conso
 
 El análisis evalúa si Consorcio Transparente puede construirse, operarse y sostenerse. Se consideran cinco dimensiones: **técnica**, **económica**, **operativa**, **legal** y **temporal**. Cada una termina con un dictamen: <span class="b ok">VIABLE</span>, <span class="b par">VIABLE CON CONDICIONES</span> o <span class="b no">NO VIABLE</span>.
 
-A diferencia de un análisis previo al desarrollo, éste se apoya en un **MVP construido y probado**. La viabilidad técnica no se proyecta: se demuestra con el código y con 161 casos de prueba aprobados. Las cifras económicas, en cambio, son **estimaciones con supuestos explícitos** (sección 3.1) y deben revisarse con datos reales del piloto.
+A diferencia de un análisis previo al desarrollo, éste se apoya en un **MVP construido y probado**. La viabilidad técnica no se proyecta: se demuestra con el código y con 164 casos de prueba aprobados. Las cifras económicas, en cambio, son **estimaciones con supuestos explícitos** (sección 3.1) y deben revisarse con datos reales del piloto.
 
 Fuente: documentos «Diseño de la arquitectura», «Casos de prueba», «Benchmarking y competencia» y «Diagrama de Gantt»
 
@@ -21,7 +21,7 @@ Fuente: documentos «Diseño de la arquitectura», «Casos de prueba», «Benchm
 | Conocimiento del equipo | El integrante construyó las dos aplicaciones, las reglas y las funciones de servidor. | 106 commits de código en el repositorio |
 | Funcionalidad | Las diez historias de usuario están implementadas, más rendición de cuentas, expensas por coeficiente, fondo de reserva, voto por unidad con doble mayoría y consejo de propietarios. | «Requisitos funcionales — Web» (62) y «— Mobile» (48) |
 | Seguridad | Toda regla crítica vive en `firestore.rules`; 55 casos prueban las reglas contra el emulador real. | `web/tests/firestore-rules.test.ts` |
-| Calidad | 161 casos de prueba ejecutados y aprobados: unitarios, de reglas, de punta a punta de la web, de la APK contra Firebase y de las Cloud Functions en ejecución. | «Casos de prueba» |
+| Calidad | 164 casos de prueba ejecutados y aprobados: unitarios, de reglas, de punta a punta de la web, de la APK contra Firebase y de las Cloud Functions en ejecución. | «Casos de prueba» |
 | Escalabilidad | Firestore y Cloud Functions escalan sin administrar servidores; el modelo ya es multi-edificio. | «DER», sección 1 |
 | Integraciones | Mercado Pago (Checkout Pro + webhook firmado) integrado; las funciones se ejecutaron en el emulador hasta la llamada a la API de Mercado Pago. | `functions/index.js`, `functions/test/` |
 | Desarrollo sin infraestructura | Emulador de Firebase y variante «mock» de la APK permiten desarrollar y demostrar sin el proyecto real. | `firebase.json`, flavor `mock` |

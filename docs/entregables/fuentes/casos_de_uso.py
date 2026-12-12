@@ -357,7 +357,7 @@ SUBSISTEMAS = [
         ("CU-40", "Saldar un ticket con comprobante manual", "Administrador", "Cloud Storage", [A], "HU-10 / Expensas dinámicas",
          ["Ticket `A_COBRAR`."], "«Adjuntar comprobante de pago».",
          ["Adjunta el comprobante.",
-          "Responde si es un gasto general del edificio o individual de la unidad de quien reportó.",
+          "Responde si es un gasto general del edificio o individual de la unidad de quien reportó (lo paga el propietario de esa unidad, aunque el reclamo sea de su inquilino).",
           "El sistema marca el ticket `RESUELTO` y crea el gasto con la categoría mapeada.",
           "Muestra «Este ticket está resuelto y archivado para auditoría.»"],
          [], ["Gasto incorporado a la liquidación (general o individual)."], "TicketRepository.markPaid · ui/tickets/TicketDetailActivity.kt"),

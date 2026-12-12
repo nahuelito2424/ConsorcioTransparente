@@ -340,7 +340,7 @@ En la web, **Reclamos** es una bandeja de consulta: cada reclamo muestra a quié
 
 1. **Reportado**: cargá el «Monto estimado» (0 si es «a cotizar») y **Guardar presupuesto**.
 2. **En presupuesto**: cargá el «Monto real de la compra», adjuntá el comprobante y **Confirmar compra y pasar a cobrar**.
-3. **A cobrar**: el vecino puede pagarlo con Mercado Pago; o vos adjuntás el comprobante de pago y elegís si es un **gasto general del edificio** o **de una unidad**.
+3. **A cobrar**: el vecino puede pagarlo con Mercado Pago; o vos adjuntás el comprobante de pago y elegís si es un **gasto general del edificio** o **de una unidad**. Si es de una unidad y el reclamo lo hizo un inquilino, se le suma al propietario de esa unidad.
 4. **Resuelto**: queda archivado y el gasto se suma a la liquidación correspondiente.
 
 <div class="phones2">

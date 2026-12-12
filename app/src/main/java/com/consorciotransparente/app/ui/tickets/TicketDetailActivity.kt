@@ -123,11 +123,11 @@ class TicketDetailActivity : BaseActivity() {
         }
         AlertDialog.Builder(this)
             .setTitle("¿Este gasto es general o de una unidad?")
-            .setMessage("Si es un daño o gasto particular de quien reportó el ticket, se le suma completo a su propia liquidación de expensas, sin prorratear entre todos.")
+            .setMessage("Si es un gasto particular de la unidad de quien reportó el ticket, se le suma completo a las expensas del propietario de esa unidad, sin prorratear entre todos.")
             .setPositiveButton("Gasto general del edificio") { _, _ ->
                 viewModel.markPaid(buildingId, receipt, expenseImputedToUid = "")
             }
-            .setNegativeButton("Individual de quien reportó") { _, _ ->
+            .setNegativeButton("Individual de esa unidad") { _, _ ->
                 viewModel.markPaid(buildingId, receipt, expenseImputedToUid = data.ticket.reportedByUid)
             }
             .show()

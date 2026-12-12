@@ -43,8 +43,9 @@ interface TicketRepository {
      *  - null: no crea ningún gasto (el inquilino se pagó a sí mismo con su plata, no
      *    es dinero del consorcio — caso del respaldo del propio inquilino).
      *  - "" (string vacío): gasto general del edificio, se prorratea entre todos.
-     *  - un uid: gasto individual de ese inquilino, se suma completo sólo a su propia
-     *    liquidación de expensas, sin prorratear.
+     *  - un uid (quien reportó): gasto individual de su unidad, sin prorratear. Si es un
+     *    inquilino, la liquidación se lo cobra al propietario de esa misma unidad (art.
+     *    2048 CCyC) — lo resuelve lib/expensasLiquidacion.ts (web) al calcular.
      * Sólo el Admin puede elegir entre estos tres casos (ver TicketDetailActivity);
      * el inquilino nunca ve esta decisión. Recibe el [Ticket] completo (no sólo su id)
      * porque el gasto necesita su descripción/categoría/monto, y [markedByUid] porque

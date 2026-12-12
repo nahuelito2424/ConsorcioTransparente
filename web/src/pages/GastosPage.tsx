@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../auth/useAuth";
 import { useExpenses, applyExpensasLiquidacion } from "../hooks/useExpenses";
-import { useBuildingOwners } from "../hooks/useBuildingResidents";
+import { useBuildingOwners, useBuildingResidents } from "../hooks/useBuildingResidents";
 import { useBuilding } from "../hooks/useBuilding";
 import { ReserveFundSection } from "../components/ReserveFundSection";
 import { calcularExpensasLiquidacion } from "../lib/expensasLiquidacion";
@@ -256,7 +256,9 @@ function ExpensasLiquidacionSection({
   reserveFundPercent: number;
   uid: string;
 }) {
-  const residents = useBuildingOwners(buildingId);
+  // Todos, no sólo propietarios: un reclamo de un inquilino se le cobra al propietario de
+  // su unidad, y para encontrarla hace falta el piso/letra del inquilino.
+  const residents = useBuildingResidents(buildingId);
   const [applying, setApplying] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const result = calcularExpensasLiquidacion(expenses, residents, period, reserveFundPercent);
@@ -281,8 +283,15 @@ function ExpensasLiquidacionSection({
       <p className="text-sm text-text-secondary mb-3">
         Gastos comunes a prorratear este período: <strong>{currency.format(result.gastosComunes)}</strong>. Cada
         propietario paga ese total multiplicado por su coeficiente de copropiedad (Unidades), más lo que se le haya
-        imputado individualmente desde un reclamo.
+        imputado individualmente (si el reclamo lo hizo un inquilino, lo paga el propietario de esa unidad).
       </p>
+      {residents.length > 0 && result.gastosSinPropietario.length > 0 && (
+        <p className="text-sm text-tag-red-fg mb-3">
+          No se le cobran a nadie, porque su unidad no tiene un propietario registrado:{" "}
+          {result.gastosSinPropietario.map((e) => `${e.description} (${currency.format(e.amount)})`).join(", ")}.
+          Revisá el piso, la letra y el rol en Unidades.
+        </p>
+      )}
       {reserveFundPercent > 0 && result.missingCoefficients.length === 0 && (
         <p className="text-sm text-text-secondary mb-3">
           + <strong>{currency.format(result.reserveFundTotal)}</strong> ({reserveFundPercent} % de la parte

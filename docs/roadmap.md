@@ -143,6 +143,9 @@ La v11 (11/12/2026) aplica las correcciones del docente:
   contra Firebase también los recorridos que sólo se habían hecho en `mock`; apareció y
   se corrigieron DEF-05 (el Panel de cobros listaba a los inquilinos como «Pendiente») y
   DEF-06 (Inicio mostraba «Dto. -» porque leía `unitId` en vez de `floor`/`letter`).
+- **Gasto individual de un reclamo de inquilino** (DEF-07): se imputaba al inquilino y no
+  se le cobraba a nadie; `calcularExpensasLiquidacion` ahora se lo suma al propietario de la
+  misma unidad y «Gastos del mes» avisa si la unidad no tiene propietario registrado.
 
 Histórico — la v9 agregó la actualización automática del alquiler por IPC — sólo alquiler, las
 expensas siguen siendo manuales hasta el backlog "Expensas dinámicas". Fuente de
@@ -177,7 +180,7 @@ gasto" (web) o, backlog "imputación de reclamos", desde Android: al confirmar e
 manual de un ticket (`TicketDetailActivity`, sólo si lo confirma el Administrador — el
 respaldo del propio inquilino pagando con su plata no genera gasto, ver comentario de
 `markPaid` en `TicketRepository.kt`), un diálogo nuevo pregunta si es un gasto general
-del edificio o individual de quien reportó el ticket. Esto también corrigió un hueco
+del edificio o individual de la unidad de quien reportó el ticket (lo paga su propietario). Esto también corrigió un hueco
 real: un ticket pagado nunca había entrado en "gastos comunes" ni general ni individual
 — ahora cualquier ticket que el Admin marca pagado (general o individual) crea el
 `Expense` correspondiente, con la categoría del ticket mapeada a `ExpenseCategory`.

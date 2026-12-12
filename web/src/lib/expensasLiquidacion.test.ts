@@ -109,6 +109,33 @@ describe("calcularExpensasLiquidacion", () => {
     expect(totals(result.perTenant)).toEqual({ dueño: 5000 });
   });
 
+  test("un gasto imputado a un INQUILINO se le suma al propietario de su misma unidad", () => {
+    const expenses = [expense({ amount: 10000 }), expense({ amount: 500, imputedToUid: "ocupante" })];
+    const residents = [
+      resident({ uid: "ocupante", role: "INQUILINO", floor: "4", letter: "b " }),
+      resident({ uid: "otro", coefficient: 50, floor: "4", letter: "A" }),
+      resident({ uid: "dueño", coefficient: 50, floor: "4", letter: "B" }),
+    ];
+    const r = calcularExpensasLiquidacion(expenses, residents, "2026-10");
+    expect(totals(r.perTenant)).toEqual({ otro: 5000, dueño: 5500 });
+    expect(r.perTenant.dueño.individual).toBe(500);
+    expect(r.gastosSinPropietario).toEqual([]);
+  });
+
+  test("un gasto individual sin propietario a quien cobrarle se informa, no se pierde en silencio", () => {
+    const huerfano = expense({ id: "g1", amount: 500, imputedToUid: "ocupante" });
+    const sinUnidad = expense({ id: "g2", amount: 300, imputedToUid: "nuevo" });
+    const deBaja = expense({ id: "g3", amount: 200, imputedToUid: "ya-no-existe" });
+    const residents = [
+      resident({ uid: "dueño", coefficient: 100, floor: "4", letter: "B" }),
+      resident({ uid: "ocupante", role: "INQUILINO", floor: "5", letter: "C" }),
+      resident({ uid: "nuevo", role: "INQUILINO", floor: "", letter: "" }),
+    ];
+    const r = calcularExpensasLiquidacion([huerfano, sinUnidad, deBaja], residents, "2026-10");
+    expect(r.gastosSinPropietario.map((e) => e.id)).toEqual(["g1", "g2", "g3"]);
+    expect(totals(r.perTenant)).toEqual({ dueño: 0 });
+  });
+
 });
 
 describe("calcularExpensasLiquidacion — fondo de reserva (art. 2050 CCyC)", () => {

@@ -162,8 +162,9 @@ Ciclo completo de un ticket de reparación:
 Backlog "Expensas dinámicas": cuando el Administrador confirma el pago manual (no
 cuando paga el propio inquilino por Mercado Pago, que ya salió de su bolsillo), elige
 si el gasto es general del edificio (se prorratea entre todos por coeficiente de
-copropiedad) o individual de quien reportó el ticket (se suma completo sólo a su
-propia liquidación de expensas, sin prorratear) — ver `markPaid` en
+copropiedad) o individual de la unidad de quien reportó el ticket (se suma completo, sin
+prorratear, a las expensas del propietario de esa unidad, aunque el reclamo lo haya
+hecho su inquilino; si la unidad no tiene propietario registrado, «Gastos del mes» lo avisa) — ver `markPaid` en
 `TicketRepository.kt` y `lib/expensasLiquidacion.ts` (web).
 
 ## 4. Reglas de negocio transversales

@@ -23,7 +23,7 @@ interface CreateExpenseParams {
   amount: number;
   createdByUid: string;
   file: File | null;
-  /** Backlog "Expensas dinámicas": uid del inquilino si este gasto es individual
+  /** Backlog "Expensas dinámicas": uid del propietario si este gasto es individual
    * (no se prorratea) — "" (default) es un gasto general del edificio, como antes. */
   imputedToUid?: string;
 }

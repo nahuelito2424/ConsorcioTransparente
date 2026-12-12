@@ -212,7 +212,7 @@ Figura 4. Ruta crítica del proyecto.
 | 7.2 | Corregir DEF-01 (registro) y DEF-02 (Inicio en $ 0) — **hecho el 01/12** | 01/12 | 01/12 | 1 día | 7.1 | Autor |
 | 7.2b | Llevar el margen de 24 h de las reservas a las reglas (DEF-03) — **hecho** | 07/12 | 09/12 | 3 días | 7.2 | Autor |
 | 7.2c | Correcciones del docente: dominio, marco legal, pruebas de APK contra Firebase y de Cloud Functions, fondo de reserva — **hecho** | 11/12 | 11/12 | 1 día | 7.2b | Autor |
-| 7.3 | Volver a correr las pruebas (161 casos) — **hecho** | 11/12 | 11/12 | 1 día | 7.2c | Autor |
+| 7.3 | Volver a correr las pruebas (164 casos) — **hecho** | 11/12 | 11/12 | 1 día | 7.2c | Autor |
 | 7.4 | Desplegar reglas, índices, functions (plan Blaze + secretos) y hosting | 10/12 | 11/12 | 2 días | 7.3 | Autor |
 | 7.5 | Generar el APK final y verificarlo en un teléfono real | 11/12 | 11/12 | 1 día | 7.4 | Autor |
 | 7.6 | Ensayo de la presentación y defensa | 14/12 | 18/12 | 5 días | 7.5 | Autor, tribunal |
