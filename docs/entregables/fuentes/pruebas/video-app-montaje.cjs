@@ -50,9 +50,12 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
   let rol = "Administradora";
   for (let i = 0; i < tramos.length; i++) {
     const t = tramos[i];
-    if (/Inquilina/.test(t.titulo) && rol !== "Inquilina") {
+    if (/como Propietaria/.test(t.titulo)) {
+      rol = "Propietaria";
+      await card("Rol Propietario", "Inés Robledo, unidad 4B, integra el consejo", 2600);
+    } else if (/como Inquilina/.test(t.titulo)) {
       rol = "Inquilina";
-      await card("Rol Inquilino", "Inés Robledo, unidad 4B", 2600);
+      await card("Rol Inquilino", "Lucía Fariña, unidad 2A", 2600);
     }
     const src = "file:///" + path.join(DIR, t.file).replace(/\\/g, "/");
     await page.evaluate(async ([src, t, i, n, rol, rate]) => {

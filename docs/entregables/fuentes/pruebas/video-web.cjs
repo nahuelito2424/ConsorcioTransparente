@@ -98,16 +98,26 @@ async function logout(page) {
 
   // --- Presentación y landing pública ---
   await page.goto(BASE + "/", { waitUntil: "load" }); await wait(page, 1200);
-  await card(page, "Consorcio Transparente", "Demo de la aplicación web · Administrador e Inquilino");
+  await card(page, "Consorcio Transparente", "Demo de la aplicación web · Administrador, Propietario e Inquilino");
   await caption(page, "Landing pública", "Lo primero que ve un visitante: qué hace el sistema y cómo ingresar");
   await wait(page, 2000); await scroll(page, 450, 3, 1500); await top(page);
+
+  // --- Registro y marco legal ---
+  await hideCaption(page);
+  await page.goto(BASE + "/registro", { waitUntil: "load" }); await wait(page, 900);
+  await caption(page, "Registro con términos y privacidad", "No se crea ninguna cuenta sin aceptar los dos documentos; toda cuenta nace como Inquilino");
+  await wait(page, 3000);
+  await hideCaption(page);
+  await page.goto(BASE + "/privacidad", { waitUntil: "load" }); await wait(page, 900);
+  await caption(page, "Política de privacidad (Ley 25.326)", "Qué datos se guardan, para qué y cómo ejercer los derechos de acceso y supresión");
+  await wait(page, 1800); await scroll(page, 500, 2);
 
   // --- Administrador ---
   await card(page, "Rol Administrador", "Marta Gómez gestiona el edificio", 2600);
   await login(page, "admin@test.com", "Administradora");
   await caption(page, "Inicio del Administrador", "Indicadores del mes y estado de pago de cada unidad");
   await wait(page, 3000); await scroll(page, 400, 2);
-  await go(page, "Unidades", "Unidades e IPC", "Piso, letra, montos y coeficiente de cada inquilino; historial del ajuste por IPC");
+  await go(page, "Unidades", "Unidades y roles", "Rol, consejo, piso, letra, coeficiente y expensas de cada unidad. El consorcio no cobra alquiler");
   await scroll(page, 450, 2);
   await go(page, "Gastos", "Gastos del mes (HU-01)", "Todo gasto sin comprobante queda «Bloqueado» y no entra en la liquidación");
   await scroll(page, 400, 2);
@@ -116,7 +126,10 @@ async function logout(page) {
     await caption(page, "Cálculo automático de expensas", "Gastos verificados × coeficiente de cada unidad, más lo imputado a cada una");
     await click(page, calc.first(), 2500);
   }
-  await go(page, "Votaciones", "Votaciones (HU-02)", "Progreso de cada votación y quién falta votar");
+  const fondo = page.getByRole("heading", { name: /Fondo de reserva/i }).first();
+  await caption(page, "Fondo de reserva (art. 2050 CCyC)", "Un porcentaje de cada expensa va al fondo; todo retiro exige comprobante");
+  await moveTo(page, fondo); await wait(page, 3200);
+  await go(page, "Votaciones", "Votaciones (HU-02)", "Un voto por unidad y doble mayoría: unidades y coeficientes (art. 2060 CCyC)");
   await scroll(page, 400, 1);
   await go(page, "Muro", "Moderación del muro (HU-05)", "Los avisos de los vecinos se publican sólo si el Administrador los aprueba");
   const aprobar = page.getByRole("button", { name: "Aprobar" });
@@ -127,18 +140,27 @@ async function logout(page) {
   await scroll(page, 450, 2);
   await logout(page);
 
-  // --- Inquilino ---
-  await card(page, "Rol Inquilino", "Inés Robledo, unidad 4B", 2600);
-  await login(page, "inquilino1@test.com", "Inquilina");
-  await go(page, "Mis facturas", "Mis facturas (HU-03 / HU-04)", "Alquiler y expensas del mes, pago con Mercado Pago o con comprobante de transferencia");
+  // --- Propietario ---
+  await card(page, "Rol Propietario", "Inés Robledo, unidad 4B, integra el consejo", 2600);
+  await login(page, "propietario1@test.com", "Propietaria");
+  await go(page, "Mis expensas", "Mis expensas (HU-03 / HU-04)", "Expensas según el coeficiente más el fondo de reserva; pago con Mercado Pago o transferencia");
   await scroll(page, 450, 2);
-  await go(page, "Votar", "Votar desde la web (HU-02)", "Un voto por persona, garantizado por la base de datos");
+  await go(page, "Votar", "Votar desde la web (HU-02)", "Vota la unidad a través de su propietario, con su coeficiente; una sola vez");
   const opcion = page.locator("main label", { has: page.locator("input[type=radio]") }).first();
   if (await opcion.count()) {
     await click(page, opcion, 700);
     const votar = page.getByRole("button", { name: "Votar" }).first();
     if (await votar.count()) { await caption(page, "Emitir el voto", "El resultado se actualiza al instante"); await click(page, votar, 2600); }
   }
+  await go(page, /Consejo/, "Consejo de propietarios", "Recaudación del período y saldo del fondo de reserva, sólo para quienes lo integran");
+  await scroll(page, 400, 1);
+  await logout(page);
+
+  // --- Inquilino ---
+  await card(page, "Rol Inquilino", "Lucía Fariña, unidad 2A", 2600);
+  await login(page, "inquilino1@test.com", "Inquilina");
+  await caption(page, "Menú del Inquilino", "Usa el muro, los reclamos y las reservas; no paga expensas al consorcio ni vota");
+  await wait(page, 3200);
   await go(page, "Muro", "Muro de la comunidad (HU-05)", "Avisos aprobados por el Administrador");
   await caption(page, "Proponer un aviso", "Queda pendiente hasta que el Administrador lo apruebe");
   await click(page, page.getByRole("button", { name: "Publicar un aviso" }).first(), 900);

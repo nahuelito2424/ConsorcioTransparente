@@ -87,7 +87,7 @@ with tramo("Facturas del mes (HU-01)", "Un gasto sin comprobante queda «Bloquea
     pause(2); swipe_up(); pause(2.5); swipe_down(); pause(1)
     tap("buttonAddExpense", wait=3); pause(3); back(); hide_kb(); pause(1.5)
 
-with tramo("Votaciones (HU-02)", "Estado de cada votación y cantidad de votos emitidos"):
+with tramo("Votaciones (HU-02)", "Un voto por unidad y doble mayoría: unidades y coeficientes (art. 2060 CCyC)"):
     tap("votacionesFragment", wait=3); pause(2)
     tap("Pintura del hall", wait=3); pause(3.5); back(); pause(1.5)
 
@@ -96,8 +96,11 @@ with tramo("Moderación del muro (HU-05)", "Los avisos de los vecinos se publica
     tap("textModerationBanner", wait=3); pause(2)
     tap("buttonApprove", wait=3); pause(2); back(); pause(2.5)
 
-with tramo("Panel de cobros (HU-04)", "Pagos de cada unidad: aprobados, a verificar o rechazados"):
+with tramo("Panel de cobros (HU-04)", "Pago de cada propietario: aprobado, a verificar o rechazado"):
     mas("Panel de cobros"); pause(3); swipe_up(); pause(2); back(); pause(1)
+
+with tramo("Vecinos y roles", "Propietario o Inquilino, y quién integra el consejo. El consorcio no cobra alquiler"):
+    mas("^Vecinos$"); pause(3); swipe_up(); pause(2); back(); pause(1)
 
 with tramo("Tickets de mantenimiento (HU-10)", "Cada reclamo con su estado y a quién se derivó"):
     mas("Tickets de mantenimiento"); pause(3.5); back(); pause(1)
@@ -105,22 +108,33 @@ with tramo("Tickets de mantenimiento (HU-10)", "Cada reclamo con su estado y a q
 with tramo("Rendición de cuentas", "Gastos verificados por categoría, con su comprobante, descargable en PDF"):
     mas("Rendición de cuentas"); pause(3); swipe_up(); pause(2.5); back(); pause(1)
 
-# ===================== Inquilina =====================
+# ===================== Propietaria =====================
 # Sin «Cerrar sesión» en el video: en el emulador no hay Cloud Messaging, y el logout se queda
 # esperando la desuscripción de los tópicos push. Se reinicia la app limpia en su lugar.
 adb("shell", "pm", "clear", PKG)
 adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); pause(4)
-with tramo("Ingreso como Inquilina", "Inés Robledo, unidad 4B · inquilino1@test.com"):
+with tramo("Ingreso como Propietaria", "Inés Robledo, unidad 4B · propietario1@test.com"):
     adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
-    login_fields("inquilino1@test.com"); pause(3)
+    login_fields("propietario1@test.com"); pause(3)
 
-with tramo("Pagar alquiler y expensas (HU-03 / HU-04)", "Detalle de cada monto; pago con Mercado Pago o comprobante de transferencia"):
-    mas("Pagar alquiler/expensas"); pause(3); swipe_up(); pause(2.5); back(); pause(1)
+with tramo("Pagar expensas (HU-03 / HU-04)", "Detalle con el aporte al fondo de reserva; Mercado Pago o comprobante de transferencia"):
+    mas("Pagar expensas"); pause(3); swipe_up(); pause(2.5); back(); pause(1)
 
-with tramo("Votar desde el celular (HU-02)", "Un voto por persona, garantizado por la base de datos"):
+with tramo("Votar desde el celular (HU-02)", "Vota la unidad a través de su propietario, con su coeficiente"):
     tap("votacionesFragment", wait=3); pause(1.5)
     tap("Pintura del hall", wait=3); pause(1.5)
     tap("Blanco roto", wait=1.5); tap("buttonSubmit", wait=3.5); pause(2); back(); pause(1)
+
+# ===================== Inquilina =====================
+adb("shell", "pm", "clear", PKG)
+adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1"); pause(4)
+with tramo("Ingreso como Inquilina", "Lucía Fariña, unidad 2A · inquilino1@test.com"):
+    adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
+    login_fields("inquilino1@test.com"); pause(3)
+
+with tramo("El inquilino no vota ni paga al consorcio", "Expensas y voto corresponden al propietario (arts. 2048 y 2060 CCyC)"):
+    tap("votacionesFragment", wait=3); pause(1)
+    tap("Pintura del hall", wait=3); pause(3.5); back(); pause(1)
 
 with tramo("Proponer un aviso en el muro (HU-05)", "Queda pendiente hasta que el Administrador lo apruebe"):
     tap("muroFragment", wait=3); pause(1.5)

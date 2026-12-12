@@ -1,7 +1,185 @@
 {
-  "fecha": "2026-12-11 21:39",
+  "fecha": "2026-12-12 11:08",
   "apk": "app-emulator-debug.apk",
   "results": [
+    {
+      "id": "CP-A-01",
+      "title": "Ingreso del Inquilino",
+      "actor": "Inquilino",
+      "pasos": [
+        "Ingresar con inquilino1@test.com / test1234."
+      ],
+      "esperado": "Se abre Inicio con el nombre, el edificio y el menú inferior.",
+      "obtenido": "Inicio con «Hola, Lucía», el edificio, su unidad («Dto. 2A») y el menú inferior.",
+      "status": "Pasó",
+      "img": "apk_inq_inicio.png"
+    },
+    {
+      "id": "CP-A-02",
+      "title": "Ingreso con campos vacíos",
+      "actor": "Visitante",
+      "pasos": [
+        "Abrir la app sin sesión.",
+        "Tocar «Ingresar» sin completar los campos."
+      ],
+      "esperado": "Se muestra «Completá tu correo y contraseña» y no se ingresa.",
+      "obtenido": "Aparece «Completá tu correo y contraseña» y la app sigue en el ingreso.",
+      "status": "Pasó",
+      "img": "apk_login_vacio.png"
+    },
+    {
+      "id": "CP-A-03",
+      "title": "Menú «Más» según el rol",
+      "actor": "Inquilino y Administrador",
+      "pasos": [
+        "Abrir «Más» como Inquilino.",
+        "Abrir «Más» como Administrador."
+      ],
+      "esperado": "Sólo el Administrador ve «Configuración del edificio», «Vecinos» y «Panel de cobros».",
+      "obtenido": "El Inquilino no ve «Configuración del edificio», «Vecinos», «Panel de cobros» ni «Pagar expensas»; el Administrador ve los tres primeros.",
+      "status": "Pasó",
+      "img": "apk_adm_mas.png"
+    },
+    {
+      "id": "CP-A-04",
+      "title": "No se puede votar dos veces",
+      "actor": "Propietario",
+      "pasos": [
+        "Ingresar con propietario2@test.com, que ya votó.",
+        "Votar → «Pintura del hall de entrada»."
+      ],
+      "esperado": "Se muestra el resultado y no se ofrece volver a votar.",
+      "obtenido": "Se ve el resultado parcial por unidades y coeficientes y no se ofrece «Emitir voto».",
+      "status": "Pasó",
+      "img": "apk_inq_voto_resultado.png"
+    },
+    {
+      "id": "CP-A-05",
+      "title": "Proponer una publicación",
+      "actor": "Inquilino",
+      "pasos": [
+        "Muro → «Publicar».",
+        "Completar título y texto.",
+        "«Enviar a moderación»."
+      ],
+      "esperado": "El formulario avisa que hay moderación previa y la publicación se guarda como PENDIENTE.",
+      "obtenido": "El formulario avisa que la publicación pasa por moderación; al enviarla queda en Firestore con estado PENDIENTE.",
+      "status": "Pasó",
+      "img": "apk_inq_muro_publicar.png"
+    },
+    {
+      "id": "CP-A-06",
+      "title": "Cola de moderación",
+      "actor": "Administrador",
+      "pasos": [
+        "Abrir Muro.",
+        "Tocar el aviso de publicaciones pendientes."
+      ],
+      "esperado": "Se abre «Moderación del muro» con «Aprobar» y «Rechazar».",
+      "obtenido": "Se abre «Moderación del muro» con las publicaciones pendientes y los botones «Aprobar» y «Rechazar».",
+      "status": "Pasó",
+      "img": "apk_adm_moderacion.png"
+    },
+    {
+      "id": "CP-A-07",
+      "title": "Formulario de gasto con comprobante obligatorio",
+      "actor": "Administrador",
+      "pasos": [
+        "Facturas → «Cargar gasto»."
+      ],
+      "esperado": "Se abre «Nuevo gasto» con el aviso de comprobante obligatorio.",
+      "obtenido": "Se abre «Nuevo gasto» con el aviso «El comprobante es obligatorio…».",
+      "status": "Pasó",
+      "img": "apk_adm_gasto_nuevo.png"
+    },
+    {
+      "id": "CP-A-08",
+      "title": "Modo simple",
+      "actor": "Inquilino",
+      "pasos": [
+        "Más → activar «Modo simple (letra más grande)».",
+        "Ir a Inicio."
+      ],
+      "esperado": "Inicio muestra los botones «Ver mis facturas», «Reclamar un problema» y «Ver avisos» con letra grande.",
+      "obtenido": "Inicio muestra los tres botones grandes; al desactivarlo vuelve a las tarjetas.",
+      "status": "Pasó",
+      "img": "apk_inq_modo_simple.png"
+    },
+    {
+      "id": "CP-A-09",
+      "title": "Historial de pagos de 12 meses",
+      "actor": "Propietario",
+      "pasos": [
+        "Más → «Pagar expensas».",
+        "Tocar «Ver historial de meses anteriores»."
+      ],
+      "esperado": "Lista de meses con «Pagado», «Rechazado» (con motivo) y «Sin pago registrado».",
+      "obtenido": "Inés (4B) ve los meses «Pagado» y «Sin pago registrado»; Carlos (5D) ve su mes «Rechazado» con el motivo.",
+      "status": "Pasó",
+      "img": "apk_inq_historial_pagos.png"
+    },
+    {
+      "id": "CP-A-10",
+      "title": "Configuración del edificio",
+      "actor": "Administrador",
+      "pasos": [
+        "Más → «Configuración del edificio»."
+      ],
+      "esperado": "Código para invitar vecinos, datos del edificio, CBU/alias y vencimiento de expensas, sin alquiler.",
+      "obtenido": "Muestra el código para invitar vecinos, los datos del edificio y el CBU; ya no aparece la opción de cobrar alquiler.",
+      "status": "Pasó",
+      "img": "apk_adm_config_edificio.png"
+    },
+    {
+      "id": "CP-A-11",
+      "title": "Panel de cobros",
+      "actor": "Administrador",
+      "pasos": [
+        "Más → «Panel de cobros»."
+      ],
+      "esperado": "Estado de pago de cada propietario y acceso a «Ver historial».",
+      "obtenido": "Lista a los propietarios con su estado y «Ver historial»; los inquilinos no figuran porque no pagan al consorcio.",
+      "status": "Pasó",
+      "img": "apk_adm_cobros.png"
+    },
+    {
+      "id": "CP-A-12",
+      "title": "Detalle de ticket para el Administrador",
+      "actor": "Administrador",
+      "pasos": [
+        "Más → «Tickets de mantenimiento».",
+        "Abrir el ticket de plomería."
+      ],
+      "esperado": "Estado «Reportado» y «Guardar presupuesto».",
+      "obtenido": "Se ve el estado «Reportado», la descripción y «Guardar presupuesto».",
+      "status": "Pasó",
+      "img": "apk_adm_ticket_detalle.png"
+    },
+    {
+      "id": "CP-A-13",
+      "title": "Protocolo de emergencia sin conexión",
+      "actor": "Inquilino",
+      "pasos": [
+        "Activar el modo avión.",
+        "Más → «Protocolos de emergencia» → «Incendio»."
+      ],
+      "esperado": "Los pasos del protocolo se ven sin conexión.",
+      "obtenido": "Con el teléfono en modo avión se ven los pasos del protocolo: el contenido está dentro de la app.",
+      "status": "Pasó",
+      "img": "apk_inq_protocolo_incendio.png"
+    },
+    {
+      "id": "CP-A-14",
+      "title": "Métrica «Expensas del mes» en Inicio",
+      "actor": "Propietario",
+      "pasos": [
+        "Con la misma sesión, abrir Inicio."
+      ],
+      "esperado": "La tarjeta muestra las expensas de la unidad.",
+      "obtenido": "La tarjeta muestra «$ 85.459,00»: 5,75 % de los gastos verificados más el 2,5 % del fondo de reserva.",
+      "status": "Pasó",
+      "img": "apk_prop_metrica.png"
+    },
     {
       "id": "CP-A-15",
       "title": "Ingreso de la propietaria contra Firebase",
