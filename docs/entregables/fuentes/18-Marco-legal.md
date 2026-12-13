@@ -54,8 +54,10 @@ La plataforma guarda, en Firebase, datos personales de terceros (nombre, correo,
 | Medidas de seguridad documentadas | Hecho (tabla 5.5) |
 | Política de privacidad publicada y aceptada al registrarse | Hecho (sección 2) |
 | Formulario redactado campo por campo | Hecho (tabla 5.4) |
-| Presentación de los dos trámites ante la AAIP | **Pendiente — a cargo del titular**: requiere su CUIT/CUIL y clave fiscal |
-| Constancia de inscripción en la plataforma | Pendiente: se agrega a la política de privacidad cuando la AAIP otorgue el número de inscripción |
+| Presentación de los dos trámites ante la AAIP | **No se presenta todavía, por decisión**: la plataforma no trata datos reales (sólo cuentas de prueba). Se presenta antes de abrirla a usuarios reales, con el CUIT/CUIL y la clave fiscal del titular |
+| Constancia de inscripción en la plataforma | Se agrega a la política de privacidad cuando la AAIP otorgue el número de inscripción |
+
+**Por qué no se inscribe ahora.** La obligación de inscribir (arts. 3 y 21) recae sobre quien forma y explota una base de datos personales. Hoy la plataforma es el producto de un proyecto final: está publicada para demostración y su base sólo contiene cuentas de prueba creadas para las pruebas y los videos. Inscribir ahora daría de alta ante el Estado una base que todavía no existe en los hechos. Por eso se dejó todo listo (procedimiento, formulario campo por campo, medidas de seguridad y consulta previa) para presentarlo en el momento en que corresponde: **antes de que se registre el primer usuario real**. Hasta entonces, la plataforma no se difunde ni se invita a cargar datos reales.
 
 ### 5.3 Procedimiento
 
