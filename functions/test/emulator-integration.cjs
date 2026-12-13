@@ -19,7 +19,7 @@
  * - Mercado Pago: sin credenciales de prueba (secreto MERCADO_PAGO_ACCESS_TOKEN vacío)
  *   la API de MP rechaza la preferencia y la función devuelve "unavailable". Lo que sí
  *   se prueba es todo lo que pasa ANTES (auth, rol, pertenencia, monto calculado en el
- *   servidor, Payment escrito) y la validación de firma del webhook.
+ *   servidor, Payment escrito) y que un aviso sin firma válida no confirma nada.
  * - Notificaciones (FCM): no tienen emulador. Cada función que notifica lo hace en
  *   try/catch y deja un console.warn; check-logs.cjs verifica en el log de la corrida
  *   que cada trigger y cada función programada efectivamente se ejecutó.
@@ -158,9 +158,11 @@ async function main() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type: "payment", data: { id: "123" } }),
   });
-  check("CF-12", "Webhook de Mercado Pago sin firma válida responde 401", wh.status === 401, `HTTP ${wh.status}`);
+  // Sin firma válida el aviso no se rechaza: se consulta el pago a Mercado Pago, que acá
+  // (sin credenciales) falla, y el webhook devuelve 500 sin tocar nada.
+  check("CF-12", "Un aviso sin firma válida no confirma nada por sí solo: se consulta el pago a Mercado Pago", wh.status === 500, `HTTP ${wh.status}`);
   const payAfter = (await db.doc(`buildings/${B}/payments/${prop.uid}_${period}`).get()).data();
-  check("CF-13", "Un webhook rechazado no modifica ningún pago", payAfter.status === "PAGADO" && !payAfter.mercadoPagoPaymentId);
+  check("CF-13", "Ese aviso no modifica ningún pago", payAfter.status === "PAGADO" && !payAfter.mercadoPagoPaymentId);
 
   // ---------- closeExpiredVotes (HU-02, doble mayoría) ----------
   const past = Timestamp.fromDate(new Date(Date.now() - 60_000));

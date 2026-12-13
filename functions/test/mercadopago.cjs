@@ -5,8 +5,9 @@
  * Firestore, en dos modos:
  *
  * 1) Simulado (por defecto, no necesita cuenta): la API de Mercado Pago es un servidor
- *    local que responde como la real. La firma del webhook se calcula y se valida de verdad
- *    (HMAC-SHA256, con el validador del SDK).
+ *    local que responde como la real. La firma del webhook se calcula de verdad
+ *    (HMAC-SHA256) y la valida el SDK, pero no es requisito: lo que confirma un pago es
+ *    la consulta a la API (ver el comentario de mercadoPagoWebhook en index.js).
  *      firebase emulators:exec --only firestore --project demo-consorcio-transparente \
  *        "node functions/test/mercadopago.cjs"
  *
@@ -123,10 +124,10 @@ async function simulated(hook) {
   payments[102] = { id: 102, status: "pending", ...base };
   payments[103] = { id: 103, status: "approved", ...base, transaction_amount: 10 };
 
-  let st = await notify(hook, 101, { secret: "otra-clave" });
-  const st2 = await notify(hook, 101, { signedId: 999 });
-  check("CF-24", "Un aviso de un pago aprobado con firma falsa o de otro pago se rechaza y no confirma nada",
-    st === 401 && st2 === 401 && (await pay()).status === "A_VERIFICAR", `HTTP ${st} y ${st2}`);
+  let st = await notify(hook, 999, { secret: "otra-clave" });
+  const st2 = await notify(hook, "abc", { secret: "otra-clave" });
+  check("CF-24", "Un aviso con firma falsa de un pago que Mercado Pago no tiene, o con un id inválido, no confirma nada",
+    st === 500 && st2 === 400 && (await pay()).status === "A_VERIFICAR", `HTTP ${st} y ${st2}`);
 
   st = await notify(hook, 102);
   check("CF-25", "Un pago pendiente no se da por pagado", st === 200 && (await pay()).status === "A_VERIFICAR", `HTTP ${st}`);
@@ -139,9 +140,11 @@ async function simulated(hook) {
   check("CF-27", "Si la consulta a Mercado Pago falla, el webhook devuelve 500 para que reintente", st === 500 && (await pay()).status === "A_VERIFICAR", `HTTP ${st}`);
   down = false;
 
-  st = await notify(hook, 101);
+  // Sin la clave correcta, como llegan hoy los avisos reales (el panel de Mercado Pago no
+  // deja ver la clave): el pago lo confirma la consulta a la API, no la firma.
+  st = await notify(hook, 101, { secret: "otra-clave" });
   let p = await pay();
-  check("CF-28", "Aviso firmado de un pago aprobado: las expensas quedan PAGADO",
+  check("CF-28", "Aviso de un pago aprobado, aunque la firma no valide: Mercado Pago lo confirma y las expensas quedan PAGADO",
     st === 200 && p.status === "PAGADO" && p.mercadoPagoPaymentId === "101" && !!p.verifiedAt, `HTTP ${st}, status=${p.status}, pago=${p.mercadoPagoPaymentId}`);
 
   const before = p.verifiedAt.toMillis();

@@ -12,8 +12,8 @@ PASA  CF-08 — No se puede volver a pagar un período ya PAGADO (FAILED_PRECOND
 PASA  CF-09 — Sólo quien reportó el ticket puede pagarlo (PERMISSION_DENIED)
 PASA  CF-10 — Un ticket que no está A_COBRAR no se puede pagar (FAILED_PRECONDITION)
 PASA  CF-11 — Ticket A_COBRAR: llega hasta Mercado Pago ('unavailable' sin credenciales) (UNAVAILABLE)
-PASA  CF-12 — Webhook de Mercado Pago sin firma válida responde 401 (HTTP 401)
-PASA  CF-13 — Un webhook rechazado no modifica ningún pago
+PASA  CF-12 — Un aviso sin firma válida no confirma nada por sí solo: se consulta el pago a Mercado Pago (HTTP 500)
+PASA  CF-13 — Ese aviso no modifica ningún pago
 PASA  CF-14 — Votación vencida con 2 de 3 unidades y 8,95 de 12 de coeficiente: cierra y queda aprobada (approvedIndex=0, unidades=2,0, coef=8.95,0)
 PASA  CF-15 — Mayoría de coeficiente sin mayoría de unidades: cierra sin aprobar (doble mayoría) (isClosed=true, approvedIndex=null)
 PASA  CF-16 — Una votación que todavía no venció sigue abierta
@@ -30,11 +30,11 @@ RESUMEN: 5/5 casos del log pasan; 17/17 casos de la corrida.
 
 Circuito de Mercado Pago (API simulada, webhook firmado):
 PASA  CF-23 — Con credenciales, la preferencia lleva el monto del servidor y devuelve el enlace de pago (unit_price=48250.5)
-PASA  CF-24 — Un aviso de un pago aprobado con firma falsa o de otro pago se rechaza y no confirma nada (HTTP 401 y 401)
+PASA  CF-24 — Un aviso con firma falsa de un pago que Mercado Pago no tiene, o con un id inválido, no confirma nada (HTTP 500 y 400)
 PASA  CF-25 — Un pago pendiente no se da por pagado (HTTP 200)
 PASA  CF-26 — Un pago aprobado por un monto distinto no salda las expensas (HTTP 200)
 PASA  CF-27 — Si la consulta a Mercado Pago falla, el webhook devuelve 500 para que reintente (HTTP 500)
-PASA  CF-28 — Aviso firmado de un pago aprobado: las expensas quedan PAGADO (HTTP 200, status=PAGADO, pago=101)
+PASA  CF-28 — Aviso de un pago aprobado, aunque la firma no valide: Mercado Pago lo confirma y las expensas quedan PAGADO (HTTP 200, status=PAGADO, pago=101)
 PASA  CF-29 — El mismo aviso repetido no cambia el pago ya confirmado (HTTP 200)
 PASA  CF-30 — Pago de una reparación: el aviso firmado deja el ticket RESUELTO (HTTP 200, status=RESUELTO)
 RESUMEN: 8/8 casos pasan.

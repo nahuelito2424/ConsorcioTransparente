@@ -436,11 +436,22 @@ exports.createTicketMercadoPagoPreference = onCall(
 
 /**
  * HU-04/HU-10: recibe la notificación de Mercado Pago cuando un pago se confirma.
- * Público (Mercado Pago lo llama directo, sin pasar por Firebase Auth) — por eso
- * valida la firma con el validador que trae el propio SDK antes de hacer nada.
+ * Público (Mercado Pago lo llama directo, sin pasar por Firebase Auth).
+ *
+ * Por qué una firma inválida no corta el aviso: el aviso en sí no decide nada. Sólo
+ * trae el id de un pago, y lo que marca algo como pagado es la consulta de ese pago a
+ * la API de Mercado Pago con nuestro Access Token (que sólo devuelve pagos cobrados por
+ * esta cuenta), cruzada después contra el Payment o el Ticket (método, monto, estado).
+ * Un aviso falso, entonces, a lo sumo dispara una consulta que no confirma nada. La
+ * firma se sigue validando con el validador del propio SDK y queda en el log, pero no
+ * es requisito: el panel de Mercado Pago no deja ver la clave secreta del webhook
+ * (sólo restablecerla, siempre tapada), así que exigirla dejaba sin confirmar los pagos
+ * reales. El id tiene que ser numérico, como todo id de pago de Mercado Pago, para no
+ * consultar a la API con cualquier cosa.
+ *
  * Resuelve dos tipos de recurso según el prefijo de external_reference: un pago de
  * expensas (HU-04, resolveRentPayment) o un pago de reparación de ticket
- * (HU-10 Escenario 3, resolveTicketPayment). Responde 200 salvo firma inválida (401) o
+ * (HU-10 Escenario 3, resolveTicketPayment). Responde 200 salvo un id inválido (400) o
  * un error nuestro (500): la escritura de cada resolve* es idempotente, así que
  * Mercado Pago reintentando ante un 500 es seguro, y evita que un pago ya hecho quede
  * sin confirmar para siempre por un error transitorio de nuestro lado.
@@ -448,22 +459,24 @@ exports.createTicketMercadoPagoPreference = onCall(
 exports.mercadoPagoWebhook = onRequest(
   { secrets: [mercadoPagoAccessToken, mercadoPagoWebhookSecret] },
   async (req, res) => {
-    const dataId = req.query["data.id"] || req.body?.data?.id;
+    const dataId = String(req.query["data.id"] || req.body?.data?.id || "");
     try {
       WebhookSignatureValidator.validate({
         xSignature: req.headers["x-signature"],
         xRequestId: req.headers["x-request-id"],
-        dataId: String(dataId || ""),
+        dataId,
         secret: mercadoPagoWebhookSecret.value(),
       });
     } catch (err) {
-      console.warn("Firma de webhook de Mercado Pago inválida:", err.message);
-      res.status(401).send("invalid signature");
-      return;
+      console.warn("Webhook de Mercado Pago sin firma válida; se confirma consultando el pago:", err.message);
     }
 
     if (req.body?.type !== "payment" || !dataId) {
       res.status(200).send("ignored");
+      return;
+    }
+    if (!/^\d{1,20}$/.test(dataId)) {
+      res.status(400).send("invalid payment id");
       return;
     }
 

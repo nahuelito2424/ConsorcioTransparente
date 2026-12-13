@@ -193,8 +193,8 @@ Cada función corre en el emulador de Functions contra el emulador de Firestore.
 | CF-09 | Sólo quien reportó el ticket puede pagarlo | PERMISSION_DENIED | <span class="b ok">PASÓ</span> |
 | CF-10 | Un ticket que no está A_COBRAR no se puede pagar | FAILED_PRECONDITION | <span class="b ok">PASÓ</span> |
 | CF-11 | Ticket A_COBRAR: llega hasta Mercado Pago | 'unavailable' sin credenciales) (UNAVAILABLE | <span class="b ok">PASÓ</span> |
-| CF-12 | Webhook de Mercado Pago sin firma válida responde 401 | HTTP 401 | <span class="b ok">PASÓ</span> |
-| CF-13 | Un webhook rechazado no modifica ningún pago |  | <span class="b ok">PASÓ</span> |
+| CF-12 | Un aviso sin firma válida no confirma nada por sí solo: se consulta el pago a Mercado Pago | HTTP 500 | <span class="b ok">PASÓ</span> |
+| CF-13 | Ese aviso no modifica ningún pago |  | <span class="b ok">PASÓ</span> |
 | CF-14 | Votación vencida con 2 de 3 unidades y 8,95 de 12 de coeficiente: cierra y queda aprobada | approvedIndex=0, unidades=2,0, coef=8.95,0 | <span class="b ok">PASÓ</span> |
 | CF-15 | Mayoría de coeficiente sin mayoría de unidades: cierra sin aprobar | doble mayoría) (isClosed=true, approvedIndex=null | <span class="b ok">PASÓ</span> |
 | CF-16 | Una votación que todavía no venció sigue abierta |  | <span class="b ok">PASÓ</span> |
@@ -205,11 +205,11 @@ Cada función corre en el emulador de Functions contra el emulador de Firestore.
 | CF-21 | sendDueDateReminders avisa el vencimiento de expensas |  | <span class="b ok">PASÓ</span> |
 | CF-22 | sendBirthdayReminders avisa los cumpleaños del día |  | <span class="b ok">PASÓ</span> |
 | CF-23 | Con credenciales, la preferencia lleva el monto del servidor y devuelve el enlace de pago | unit_price=48250.5 | <span class="b ok">PASÓ</span> |
-| CF-24 | Un aviso de un pago aprobado con firma falsa o de otro pago se rechaza y no confirma nada | HTTP 401 y 401 | <span class="b ok">PASÓ</span> |
+| CF-24 | Un aviso con firma falsa de un pago que Mercado Pago no tiene, o con un id inválido, no confirma nada | HTTP 500 y 400 | <span class="b ok">PASÓ</span> |
 | CF-25 | Un pago pendiente no se da por pagado | HTTP 200 | <span class="b ok">PASÓ</span> |
 | CF-26 | Un pago aprobado por un monto distinto no salda las expensas | HTTP 200 | <span class="b ok">PASÓ</span> |
 | CF-27 | Si la consulta a Mercado Pago falla, el webhook devuelve 500 para que reintente | HTTP 500 | <span class="b ok">PASÓ</span> |
-| CF-28 | Aviso firmado de un pago aprobado: las expensas quedan PAGADO | HTTP 200, status=PAGADO, pago=101 | <span class="b ok">PASÓ</span> |
+| CF-28 | Aviso de un pago aprobado, aunque la firma no valide: Mercado Pago lo confirma y las expensas quedan PAGADO | HTTP 200, status=PAGADO, pago=101 | <span class="b ok">PASÓ</span> |
 | CF-29 | El mismo aviso repetido no cambia el pago ya confirmado | HTTP 200 | <span class="b ok">PASÓ</span> |
 | CF-30 | Pago de una reparación: el aviso firmado deja el ticket RESUELTO | HTTP 200, status=RESUELTO | <span class="b ok">PASÓ</span> |
 
@@ -404,8 +404,8 @@ Las pruebas de la primera corrida (01/12/2026) encontraron dos defectos; el terc
 | CF-09 | Cloud Functions | Servidor | Sólo quien reportó el ticket puede pagarlo | <span class="b ok">PASÓ</span> |
 | CF-10 | Cloud Functions | Servidor | Un ticket que no está A_COBRAR no se puede pagar | <span class="b ok">PASÓ</span> |
 | CF-11 | Cloud Functions | Servidor | Ticket A_COBRAR: llega hasta Mercado Pago | <span class="b ok">PASÓ</span> |
-| CF-12 | Cloud Functions | Servidor | Webhook de Mercado Pago sin firma válida responde 401 | <span class="b ok">PASÓ</span> |
-| CF-13 | Cloud Functions | Servidor | Un webhook rechazado no modifica ningún pago | <span class="b ok">PASÓ</span> |
+| CF-12 | Cloud Functions | Servidor | Un aviso sin firma válida no confirma nada por sí solo: se consulta el pago a Mercado Pago | <span class="b ok">PASÓ</span> |
+| CF-13 | Cloud Functions | Servidor | Ese aviso no modifica ningún pago | <span class="b ok">PASÓ</span> |
 | CF-14 | Cloud Functions | Servidor | Votación vencida con 2 de 3 unidades y 8,95 de 12 de coeficiente: cierra y queda aprobada | <span class="b ok">PASÓ</span> |
 | CF-15 | Cloud Functions | Servidor | Mayoría de coeficiente sin mayoría de unidades: cierra sin aprobar | <span class="b ok">PASÓ</span> |
 | CF-16 | Cloud Functions | Servidor | Una votación que todavía no venció sigue abierta | <span class="b ok">PASÓ</span> |
@@ -416,11 +416,11 @@ Las pruebas de la primera corrida (01/12/2026) encontraron dos defectos; el terc
 | CF-21 | Cloud Functions | Servidor | sendDueDateReminders avisa el vencimiento de expensas | <span class="b ok">PASÓ</span> |
 | CF-22 | Cloud Functions | Servidor | sendBirthdayReminders avisa los cumpleaños del día | <span class="b ok">PASÓ</span> |
 | CF-23 | Cloud Functions | Servidor | Con credenciales, la preferencia lleva el monto del servidor y devuelve el enlace de pago | <span class="b ok">PASÓ</span> |
-| CF-24 | Cloud Functions | Servidor | Un aviso de un pago aprobado con firma falsa o de otro pago se rechaza y no confirma nada | <span class="b ok">PASÓ</span> |
+| CF-24 | Cloud Functions | Servidor | Un aviso con firma falsa de un pago que Mercado Pago no tiene, o con un id inválido, no confirma nada | <span class="b ok">PASÓ</span> |
 | CF-25 | Cloud Functions | Servidor | Un pago pendiente no se da por pagado | <span class="b ok">PASÓ</span> |
 | CF-26 | Cloud Functions | Servidor | Un pago aprobado por un monto distinto no salda las expensas | <span class="b ok">PASÓ</span> |
 | CF-27 | Cloud Functions | Servidor | Si la consulta a Mercado Pago falla, el webhook devuelve 500 para que reintente | <span class="b ok">PASÓ</span> |
-| CF-28 | Cloud Functions | Servidor | Aviso firmado de un pago aprobado: las expensas quedan PAGADO | <span class="b ok">PASÓ</span> |
+| CF-28 | Cloud Functions | Servidor | Aviso de un pago aprobado, aunque la firma no valide: Mercado Pago lo confirma y las expensas quedan PAGADO | <span class="b ok">PASÓ</span> |
 | CF-29 | Cloud Functions | Servidor | El mismo aviso repetido no cambia el pago ya confirmado | <span class="b ok">PASÓ</span> |
 | CF-30 | Cloud Functions | Servidor | Pago de una reparación: el aviso firmado deja el ticket RESUELTO | <span class="b ok">PASÓ</span> |
 | CP-R-01 | Reglas | Reglas de seguridad | el propio Inquilino puede escribir su piso y letra | <span class="b ok">PASÓ</span> |

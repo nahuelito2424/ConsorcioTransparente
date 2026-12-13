@@ -193,7 +193,7 @@ sequenceDiagram
     C->>MP: abre Checkout Pro (Custom Tab / pestaña)
     I->>MP: paga
     MP->>W: POST notificación de pago
-    W->>W: valida la firma (WebhookSignatureValidator)
+    W->>W: valida la firma (WebhookSignatureValidator), sólo se registra
     W->>MP: consulta el pago
     W->>DB: payments/{id}.status = PAGADO
     C->>DB: al volver, recarga el estado
@@ -317,7 +317,7 @@ Fuente: firestore.indexes.json · ConsorcioApp.kt · web/src/hooks/*.ts · fireb
 | `onTicketStatusChanged` | `onDocumentUpdated` | Cambio de `status` de un ticket | Avisa al tópico `user_{uid}` de quien reportó. |
 | `createMercadoPagoPreference` | `onCall` | Botón «Pagar con Mercado Pago» | Crea el pago `A_VERIFICAR` y la preferencia de Checkout Pro. |
 | `createTicketMercadoPagoPreference` | `onCall` | Botón de pago en un ticket `A_COBRAR` | Crea la preferencia para que pague quien reportó. |
-| `mercadoPagoWebhook` | `onRequest` (HTTP pública) | Notificación de Mercado Pago | Valida la firma y marca el pago o el ticket como resuelto. |
+| `mercadoPagoWebhook` | `onRequest` (HTTP pública) | Notificación de Mercado Pago | Consulta el pago a Mercado Pago (la firma se valida y se registra) y marca el pago o el ticket como resuelto. |
 
 ### Tópicos de notificación
 

@@ -297,9 +297,12 @@ como Admin e Inquilino.
 
 ✅ **HU-04 — Mercado Pago (sólo HU-03)** resuelta: `createMercadoPagoPreference`
 (callable) calcula el monto server-side y genera la preferencia de Checkout Pro;
-`mercadoPagoWebhook` (HTTP pública, primera del proyecto) valida la firma con el
-validador del propio SDK `mercadopago` y marca el pago `PAGADO` sin intervención del
-Administrador. El cliente abre la URL de checkout en una Custom Tab
+`mercadoPagoWebhook` (HTTP pública, primera del proyecto) consulta el pago a la API de
+Mercado Pago y lo marca `PAGADO` sin intervención del Administrador (la firma se valida
+con el validador del SDK `mercadopago` y queda en el log, pero no es requisito desde que
+el panel de Mercado Pago dejó de mostrar la clave secreta — ver `docs/arquitectura.md`).
+Probado de punta a punta en producción el 12/12/2026: pago de prueba aprobado en el
+checkout real, aviso de Mercado Pago recibido y expensas en `PAGADO`. El cliente abre la URL de checkout en una Custom Tab
 (`androidx.browser`), sin SDK nativo de pagos. El flavor mock marca el pago `PAGADO`
 al instante (sin red) para poder demostrar el flujo sin cuenta real. Sin un proyecto de
 Firebase real ni credenciales de Mercado Pago en este entorno, las dos Cloud Functions

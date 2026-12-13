@@ -165,11 +165,18 @@ pública (`onRequest`):
   "ticket_{buildingId}_{ticketId}"` (el prefijo `ticket_` es lo que usa el webhook para
   rutear).
 - `mercadoPagoWebhook` (HU-04/HU-10, HTTP pública) — recibe la confirmación de pago de
-  Mercado Pago, valida su firma (`WebhookSignatureValidator` del SDK `mercadopago`) y
-  rutea por el prefijo de `external_reference` hacia `resolveRentPayment` (marca el
-  `Payment` `PAGADO`) o `resolveTicketPayment` (marca el `Ticket` `RESUELTO`). Es la
-  primera función HTTP pública del proyecto; requiere los secrets
-  `MERCADO_PAGO_ACCESS_TOKEN` y `MERCADO_PAGO_WEBHOOK_SECRET` (ver README).
+  Mercado Pago, consulta ese pago a la API con el access token y rutea por el prefijo
+  de `external_reference` hacia `resolveRentPayment` (marca el `Payment` `PAGADO`) o
+  `resolveTicketPayment` (marca el `Ticket` `RESUELTO`). La firma
+  (`WebhookSignatureValidator` del SDK `mercadopago`) se valida y se registra, pero no
+  es requisito: el panel de Mercado Pago no deja ver la clave secreta, y un aviso falso
+  no puede confirmar nada porque lo que decide es la consulta a la API (que sólo
+  devuelve pagos cobrados por esta cuenta), cruzada con método, monto y estado. El id
+  del pago tiene que ser numérico (si no, 400). Es la primera función HTTP pública del
+  proyecto; requiere los secrets `MERCADO_PAGO_ACCESS_TOKEN` y
+  `MERCADO_PAGO_WEBHOOK_SECRET`, y la URL propia en `MERCADO_PAGO_WEBHOOK_URL`
+  (`functions/.env.<proyecto>`, se manda como `notification_url` en cada preferencia;
+  ver README).
 
 Los clientes Android se suscriben a los tópicos de notificación en
 `MainActivity.onResume` (ver `NotificationRepository`), según buildingId/rol/uid del

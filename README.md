@@ -121,7 +121,14 @@ reemplazarlo, la app compila pero ningún llamado a Firebase va a funcionar.
    corresponda) en *Tus integraciones → Credenciales*; el webhook secret, de
    *Tus integraciones → Webhooks → Configurar notificaciones* (ahí mismo cargás la URL
    pública de `mercadoPagoWebhook` una vez desplegada, para que Mercado Pago sepa a
-   dónde avisar).
+   dónde avisar). Si el panel no deja ver la clave (pasa: muestra sólo puntitos y el
+   botón de restablecerla), el webhook funciona igual: la firma se registra en el log
+   pero no es requisito, porque lo que confirma cada pago es la consulta a la API de
+   Mercado Pago con el access token (ver el comentario de `mercadoPagoWebhook`).
+   La URL del webhook también viaja en cada preferencia (`notification_url`, tiene
+   prioridad sobre la del panel): se toma de `MERCADO_PAGO_WEBHOOK_URL` en
+   `functions/.env.<id-del-proyecto>` (no es secreta; la del proyecto real ya está en
+   `functions/.env.consorcio-transparente`). Sin ese archivo, Mercado Pago no avisa.
    **Pago de prueba sin publicar nada** (sandbox de Mercado Pago, no mueve plata real):
    1. En [Mercado Pago Developers](https://www.mercadopago.com.ar/developers/panel/app), entrá
       a *Tus integraciones*, creá una aplicación de Checkout Pro y, en *Cuentas de prueba*,
