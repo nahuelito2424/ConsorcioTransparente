@@ -7,13 +7,14 @@ subtitulo: Estrategia de pruebas, entorno, resultados de las corridas y catálog
 
 Este documento describe cómo se prueba Consorcio Transparente y presenta los casos de prueba tal como existen y se ejecutaron. No contiene casos inventados para el documento: los automatizados se toman de los tests del repositorio; los de punta a punta, de un script de Playwright que recorre la web real contra el emulador de Firebase; los de la APK, de recorridos en un emulador Android; y los de Cloud Functions, de una prueba de integración que ejecuta cada función en el emulador de Functions.
 
-**Versión 1.1 (11/12/2026).** Incorpora las correcciones del docente: el dominio sin alquiler, con roles Propietario e Inquilino y consejo; las pruebas de la APK **contra Firebase** (flavor `emulator`) en todos sus recorridos (antes se habían hecho sobre la variante `mock`, con datos en memoria); la ejecución real de las Cloud Functions y de la llamada a Mercado Pago; y la corrección de DEF-03. Los casos automatizados, de punta a punta y de la APK contra Firebase corresponden a la corrida final del **12/12/2026** y los de Cloud Functions a la del mismo día, sobre la rama `feature/correcciones-profe`. Los recorridos CP-A-01 a CP-A-14, que el 01/12/2026 se habían hecho con la variante `mock`, se volvieron a ejecutar contra Firebase con los roles corregidos.
+**Versión 1.1 (11/12/2026).** Incorpora las correcciones del docente: el dominio sin alquiler, con roles Propietario e Inquilino y consejo; las pruebas de la APK **contra Firebase** (flavor `emulator`) en todos sus recorridos (antes se habían hecho sobre la variante `mock`, con datos en memoria); la ejecución real de las Cloud Functions y de la llamada a Mercado Pago; y la corrección de DEF-03. El **13/12/2026** se agregó la verificación del pago con Mercado Pago en producción (sección 5.6 y DEF-08). Los casos automatizados, de punta a punta y de la APK contra Firebase corresponden a la corrida final del **12/12/2026** y los de Cloud Functions a la del mismo día, sobre la rama `feature/correcciones-profe`. Los recorridos CP-A-01 a CP-A-14, que el 01/12/2026 se habían hecho con la variante `mock`, se volvieron a ejecutar contra Firebase con los roles corregidos.
 
 | Dato | Valor |
 |---|---|
 | Casos de prueba ejecutados | 172 |
 | Pasaron | 172 (100 %) |
-| Fallaron | 0 (los 7 defectos encontrados se corrigieron, sección 6) |
+| Fallaron | 0 (los 8 defectos encontrados se corrigieron, sección 6) |
+| Verificación manual en producción (Mercado Pago) | 3, aparte de los 172 (sección 5.6) |
 | Automatizados (Vitest) | 103: 55 de reglas de seguridad y 48 unitarios |
 | De punta a punta (web, Playwright) | 19 |
 | APK Android contra Firebase (flavor emulator) | 20 |
@@ -328,9 +329,21 @@ Cada caso intenta una lectura o escritura con un usuario autenticado concreto co
 | CP-U-47 | `tallyVote — doble mayoría (art. 2060 CCyC)` | ignora índices fuera de rango y votos sin coeficiente no suman peso | <span class="b ok">PASÓ</span> |
 | CP-U-48 | `tallyVote — doble mayoría (art. 2060 CCyC)` | suma coeficientes decimales sin error de coma flotante | <span class="b ok">PASÓ</span> |
 
+### 5.6 Pago con Mercado Pago en producción
+
+Verificación manual del 12 y 13/12/2026 sobre lo publicado: la web `consorcio-transparente.web.app` y las Cloud Functions del proyecto `consorcio-transparente` (Node.js 22, us-central1). Mercado Pago se usó con **credenciales de prueba** de una aplicación de Checkout Pro: el checkout y la API son los reales, pero no se mueve dinero. No se suma a los 172 casos automatizados.
+
+| ID | Caso | Pasos | Resultado obtenido | Resultado |
+|---|---|---|---|---|
+| PROD-01 | La propietaria inicia el pago de sus expensas | Inés Robledo (Propietario, 4B, expensas 2026-12 de $ 25.000) toca «Pagar con Mercado Pago» en «Mis expensas». | `createMercadoPagoPreference` crea la preferencia con el monto del servidor y la `notification_url` del webhook, y abre el checkout de Mercado Pago con «Expensas 2026-12» por $ 25.000. | <span class="b ok">PASÓ</span> |
+| PROD-02 | Pago aprobado en el checkout | En el checkout, «Tarjeta» con la tarjeta de prueba de Mercado Pago y titular APRO, en una cuota. | «¡Listo! Tu pago ya se acreditó», operación 194989831890 por $ 25.000. | <span class="b ok">PASÓ</span> |
+| PROD-03 | Mercado Pago avisa y las expensas quedan pagadas | Mercado Pago notifica el pago a `mercadoPagoWebhook`; el webhook consulta la operación a la API de Mercado Pago. | El aviso llegó al webhook publicado. La primera vez la función lo rechazó por la firma (DEF-08); con la corrección, ese mismo aviso se volvió a enviar al webhook, que consultó la operación, la encontró aprobada por $ 25.000 y dejó las expensas 2026-12 de Inés en **Pagado**, visible en la web. | <span class="b ok">PASÓ</span> |
+
+Fuente: registros de `mercadoPagoWebhook` (Cloud Logging) · Firestore `buildings/{id}/payments/{uid}_2026-12` · functions/index.js
+
 ## 6. Defectos encontrados
 
-Las pruebas de la primera corrida (01/12/2026) encontraron dos defectos; el tercero surgió de la revisión del código los tres siguientes de las pruebas de la APK contra Firebase del 11 y 12/12/2026, y el último de la revisión del dominio del 12/12/2026. Los siete están corregidos y sus casos se volvieron a ejecutar con resultado aprobado.
+Las pruebas de la primera corrida (01/12/2026) encontraron dos defectos; el tercero surgió de la revisión del código los tres siguientes de las pruebas de la APK contra Firebase del 11 y 12/12/2026, el séptimo de la revisión del dominio del 12/12/2026 y el último del pago con Mercado Pago en producción (13/12/2026). Los ocho están corregidos y sus casos se volvieron a ejecutar con resultado aprobado.
 
 | ID | Caso | Severidad | Descripción | Causa | Corrección | Estado |
 |---|---|---|---|---|---|---|
@@ -341,10 +354,11 @@ Las pruebas de la primera corrida (01/12/2026) encontraron dos defectos; el terc
 | DEF-05 | CP-A-11 | Media | El «Panel de cobros» de la APK listaba también a los inquilinos, como «Pendiente», aunque no pagan expensas; y los pagos rechazados figuraban como «Pendiente». | `CobrosViewModel.kt` armaba una fila por residente sin filtrar por rol; `CobroAdapter.kt` no contemplaba el estado RECHAZADO. | El panel lista sólo propietarios y muestra «Rechazado», igual que la web. | <span class="b ok">CORREGIDO</span> |
 | DEF-06 | CP-A-01 | Baja | En Inicio de la APK la unidad aparecía siempre como «Dto. -». | `DashboardFragment.kt` leía `users.unitId`, un campo heredado que ya no se carga; la unidad está en `floor` y `letter`. | `User.unitLabel()` arma la unidad con piso y letra («4B»), igual que la web. | <span class="b ok">CORREGIDO</span> |
 | DEF-07 | Revisión de código | Media | Si el reclamo lo había hecho un inquilino y el Administrador marcaba el gasto como individual, no se le cobraba a nadie. | La app guarda en `imputedToUid` a quien reportó, y `calcularExpensasLiquidacion` sólo sumaba los gastos imputados a un propietario. | El cálculo busca al propietario de la misma unidad (piso y letra) y le suma el gasto (art. 2048 CCyC); si la unidad no tiene propietario registrado, «Gastos del mes» lo avisa. Verificado por 2 casos unitarios y E2E-19. | <span class="b ok">CORREGIDO</span> |
+| DEF-08 | PROD-03 | Alta | Con Mercado Pago real, un pago aprobado quedaba «A verificar»: el webhook no se enteraba o rechazaba el aviso. | Las preferencias no llevaban `notification_url` (faltaba `MERCADO_PAGO_WEBHOOK_URL` en el proyecto real) y la URL cargada en el panel de Mercado Pago no avisó; y el webhook exigía la firma, pero el panel de Mercado Pago no deja ver la clave secreta (sólo restablecerla), así que todo aviso real se rechazaba con 401. | `functions/.env.consorcio-transparente` fija la URL que viaja en cada preferencia; el webhook confirma cada pago consultándolo a la API de Mercado Pago con el access token y cruzándolo con método, monto y estado (la firma se valida y se registra, pero no es requisito) y rechaza un id no numérico. Verificado por CF-12, CF-24, CF-28 y PROD-03. | <span class="b ok">CORREGIDO</span> |
 
 ## 7. Limitaciones
 
-1. **Pago real con Mercado Pago**: las Cloud Functions se ejecutaron (sección 5.3) y la APK llegó hasta la API de Mercado Pago (CP-A-17), y el pago aprobado con webhook firmado se probó contra un Mercado Pago simulado (CF-23 a CF-30). Falta un pago en el sandbox de Mercado Pago, que necesita una cuenta de prueba (`mercadopago.cjs --sandbox`), y que sea Mercado Pago quien llame al webhook, que necesita una URL pública. La configuración de los secretos está en el `README.md` de la raíz.
+1. **Mercado Pago en producción, con alcance acotado**: el pago de expensas se probó de punta a punta en producción con credenciales de prueba (PROD-01 a PROD-03), sin dinero real. No se probaron en producción el pago de un reclamo (lo cubre CF-30 contra la API simulada) ni el pago iniciado desde la APK (CP-A-17 llega hasta la Cloud Function contra el emulador; el webhook y la confirmación son los mismos). El aviso de la operación 194989831890 llegó antes de la corrección de DEF-08 y se reenvió al webhook corregido; el próximo pago lo confirma el aviso de Mercado Pago sin intervención.
 2. **Notificaciones push**: FCM no tiene emulador; se verificó que cada función llega al envío (CF-18 a CF-22), no la llegada al teléfono.
 3. **App Android sin tests unitarios**: se cubre con recorridos automatizados por adb, que dependen de la interfaz.
 4. **Validación nativa del navegador**: en tres formularios (registro, votación, proveedor) el atributo `required`/`minLength` del HTML bloquea el envío antes que el mensaje propio de la app; los casos E2E-02, E2E-09 y E2E-13 verifican ese comportamiento, que es el que ve el usuario.
@@ -526,3 +540,6 @@ Las pruebas de la primera corrida (01/12/2026) encontraron dos defectos; el terc
 | CP-U-46 | Unitaria | Doble mayoría | exactamente la mitad no alcanza: hace falta más de la mitad | <span class="b ok">PASÓ</span> |
 | CP-U-47 | Unitaria | Doble mayoría | ignora índices fuera de rango y votos sin coeficiente no suman peso | <span class="b ok">PASÓ</span> |
 | CP-U-48 | Unitaria | Doble mayoría | suma coeficientes decimales sin error de coma flotante | <span class="b ok">PASÓ</span> |
+| PROD-01 | Producción (manual) | Propietario | La propietaria inicia el pago de sus expensas | <span class="b ok">PASÓ</span> |
+| PROD-02 | Producción (manual) | Propietario | Pago aprobado en el checkout | <span class="b ok">PASÓ</span> |
+| PROD-03 | Producción (manual) | Servidor | Mercado Pago avisa y las expensas quedan pagadas | <span class="b ok">PASÓ</span> |
